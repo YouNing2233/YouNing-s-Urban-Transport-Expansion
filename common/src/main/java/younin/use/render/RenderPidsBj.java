@@ -20,7 +20,7 @@ import net.minecraft.core.BlockPos;
  * 北京地铁 PIDS 渲染器：整屏一张烘焙贴图。
  * 移植自天津地铁 MTR3 适配版（ZiYueCommentary，MIT）的 PIDS 渲染结构。
  */
-public class RenderPidsBj<T extends BlockPidsBj.TileEntityPidsBj> extends BlockEntityRendererMapper<T> implements IGui {
+public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends BlockEntityRendererMapper<T> implements IGui {
     private static final float CANVAS_W = 1920F;
     private static final float CANVAS_H = 885F;
     private static final float PX_PER_BLOCK = 1920F / 0.9375F;
@@ -59,7 +59,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityPidsBj> extends BlockE
         matrices.popPose();
     }
 
-    private static java.util.List<mtr.data.ScheduleEntry> arrivals(BlockPidsBj.TileEntityPidsBj entity) {
+    private static java.util.List<mtr.data.ScheduleEntry> arrivals(BlockPidsBj.TileEntityBlockPidsBj entity) {
         final java.util.List<mtr.data.ScheduleEntry> list = new java.util.ArrayList<>();
         final java.util.Set<Long> platformIds = entity.getPlatformIds();
         final java.util.Map<Long, java.util.Set<mtr.data.ScheduleEntry>> all = mtr.client.ClientData.SCHEDULES_FOR_PLATFORM;
@@ -78,7 +78,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityPidsBj> extends BlockE
         return list;
     }
 
-    private static mtr.data.Route route(BlockPidsBj.TileEntityPidsBj entity) {
+    private static mtr.data.Route route(BlockPidsBj.TileEntityBlockPidsBj entity) {
         final java.util.Set<Long> platformIds = entity.getPlatformIds();
         for (final mtr.data.Route route : mtr.client.ClientData.ROUTES) {
             for (final long platformId : platformIds) {
@@ -90,12 +90,12 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityPidsBj> extends BlockE
         return null;
     }
 
-    private static String lineNumber(BlockPidsBj.TileEntityPidsBj entity) {
+    private static String lineNumber(BlockPidsBj.TileEntityBlockPidsBj entity) {
         final mtr.data.Route route = route(entity);
         return route == null || route.name == null ? "" : route.name.replaceAll("[^0-9]", "");
     }
 
-    private static String lineName(BlockPidsBj.TileEntityPidsBj entity) {
+    private static String lineName(BlockPidsBj.TileEntityBlockPidsBj entity) {
         return "号线";
     }
 
@@ -118,7 +118,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityPidsBj> extends BlockE
     }
 
     /** 单面版：只画朝向面。 */
-    public static class Single extends RenderPidsBj<BlockPidsBjSingle.TileEntityPidsBjSingle> {
+    public static class Single extends RenderPidsBj<BlockPidsBjSingle.TileEntityBlockPidsBjSingle> {
         public Single(net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher dispatcher) {
             super(dispatcher);
         }

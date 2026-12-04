@@ -34,14 +34,14 @@ public final class UseBlockEntityTypes {
     //                 .of(BlockPSDTopWide.TileEntityPSDTopWide::new, UseItems.PSD_TOP_WIDE.get())
     //                 .build(null));
 
-    public static final RegistrySupplier<BlockEntityType<BlockPidsBj.TileEntityPidsBj>> PIDS_BJ =
+    public static final RegistrySupplier<BlockEntityType<BlockPidsBj.TileEntityBlockPidsBj>> PIDS_BJ =
             BLOCK_ENTITY_TYPES.register("pids_bj", () -> BlockEntityType.Builder
-                    .of(BlockPidsBj.TileEntityPidsBj::new, UseItems.PIDS_BJ.get())
+                    .of(BlockPidsBj.TileEntityBlockPidsBj::new, UseItems.PIDS_BJ.get())
                     .build(null));
 
-    public static final RegistrySupplier<BlockEntityType<BlockPidsBjSingle.TileEntityPidsBjSingle>> PIDS_BJ_SINGLE =
+    public static final RegistrySupplier<BlockEntityType<BlockPidsBjSingle.TileEntityBlockPidsBjSingle>> PIDS_BJ_SINGLE =
             BLOCK_ENTITY_TYPES.register("pids_bj_single", () -> BlockEntityType.Builder
-                    .of(BlockPidsBjSingle.TileEntityPidsBjSingle::new, UseItems.PIDS_BJ_SINGLE.get())
+                    .of(BlockPidsBjSingle.TileEntityBlockPidsBjSingle::new, UseItems.PIDS_BJ_SINGLE.get())
                     .build(null));
 
     private UseBlockEntityTypes() {
