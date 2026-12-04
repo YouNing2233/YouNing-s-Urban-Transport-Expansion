@@ -70,6 +70,10 @@ public final class UseItems {
     // public static final RegistrySupplier<Item> PSD_TOP_WIDE_ITEM = ITEMS.register("psd_top_wide",
     //         () -> new BlockItem(PSD_TOP_WIDE.get(), new Item.Properties()));
 
+    static {
+        CreativeTabRegistry.append(BEIJING_TAB, PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get());
+    }
+
     private UseItems() {
     }
 

@@ -1,5 +1,7 @@
 {
   "block.use.apg_door_wide": "Three-leaf PSD Door (Half Height)",
+  "block.use.pids_bj": "Passenger Information Display (Beijing)",
+  "block.use.pids_bj_single": "Passenger Information Display (Beijing, Single)",
   "block.use.psd_door_wide": "Three-leaf PSD Door (Full Height)",
   "block.use.psd_top_wide": "Platform Screen Door Top (Wide)",
   "block.use.use_emblem": "USE Emblem",

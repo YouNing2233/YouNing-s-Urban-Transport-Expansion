@@ -27,10 +27,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import younin.use.UseBlockEntityTypes;
 import younin.use.UseItems;
-import younin.use.UseItems;
 import mtr.client.ClientData;
 import younin.use.client.ScrollingText;
-import younin.use.packet.PacketGuiServer;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -98,7 +96,7 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
         final net.minecraft.world.level.block.entity.BlockEntity be = world.getBlockEntity(dataPos);
         if (!(be instanceof TileEntityBlockPidsBj entity)) return InteractionResult.PASS;
 
-        if (player.isHolding(Items.BRUSH.get()) || player.isHolding(ItemList.WRENCH.get())) {
+        if (player.isHolding(Items.BRUSH.get()) || player.isHolding(UseItems.DISPATCHER_BATON.get())) {
             if (!world.isClientSide) {
                 entity.setChanged();
                 PacketGuiServer.openPIDSTianjinScreenS2C((net.minecraft.server.level.ServerPlayer) player, dataPos);
@@ -158,7 +156,7 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
         public static final String ONLY_FIRST_LAST_TRAIN_ID = "only_first_last_train";
 
         public TileEntityBlockPidsBj(BlockPos pos, BlockState state) {
-            this(BlockEntityTypes.PIDS_BJ_TILE_ENTITY.get(), pos, state);
+            this(UseBlockEntityTypes.PIDS_BJ.get(), pos, state);
         }
 
         /**

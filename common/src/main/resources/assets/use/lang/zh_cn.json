@@ -1,5 +1,7 @@
 {
   "block.use.apg_door_wide": "三扇宽屏蔽门（半高）",
+  "block.use.pids_bj": "乘客资讯显示屏（北京）",
+  "block.use.pids_bj_single": "乘客资讯显示屏（北京、单面）",
   "block.use.psd_door_wide": "三扇宽屏蔽门（全高）",
   "block.use.psd_top_wide": "屏蔽门吊板（三格）",
   "block.use.use_emblem": "USE标识",

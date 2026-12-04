@@ -14,6 +14,7 @@ import younin.use.block.BlockPidsBj;
 import younin.use.block.BlockPidsBjSingle;
 import younin.use.client.BjPidsPainter;
 import younin.use.client.BjPidsTextures;
+import net.minecraft.core.BlockPos;
 
 /**
  * 北京地铁 PIDS 渲染器：整屏一张烘焙贴图。
@@ -35,10 +36,16 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityPidsBj> extends BlockE
         }
 
         final Direction facing = IBlock.getStatePropertySafe(entity.getLevel().getBlockState(entity.getBlockPos()), BlockPidsBj.FACING);
-        final ResourceLocation texture = BjPidsTextures.of(entity.getBlockPos().asLong() + "/" + System.currentTimeMillis() / 5000L,
-                BjPidsPainter.paintNormal("2026年1月1日", "00:00", "", "",
-                new String[][]{{"本次列车", "0", "分钟", "终点站", "", ""}, {"本次列车", "0", "分钟", "终点站", "", ""}},
-                "", "欢迎乘坐北京地铁"));
+        final java.util.List<mtr.data.ScheduleEntry> entries = arrivals(entity);
+        final String lineNumber = lineNumber(entity);
+        final String lineName = lineName(entity);
+        final String[][] cards = new String[][]{card(entries, 0), card(entries, 1)};
+        final ResourceLocation texture = BjPidsTextures.of(
+                entity.getBlockPos().asLong() + "/" + lineNumber + "/" + (entries.isEmpty() ? "" : entries.get(0).arrivalMillis / 60000L),
+                BjPidsPainter.paintNormal(
+                        new java.text.SimpleDateFormat("yyyy年M月d日", java.util.Locale.CHINA).format(new java.util.Date()),
+                        new java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(new java.util.Date()),
+                        lineNumber, lineName, cards, "", "欢迎乘坐北京地铁"));
 
         matrices.pushPose();
         matrices.translate(0.5, 0.85, 0.5);
@@ -50,6 +57,64 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityPidsBj> extends BlockE
         final VertexConsumer consumer = vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true));
         IDrawing.drawTexture(matrices, consumer, 0, 0, 0, CANVAS_W, CANVAS_H, 0, 0, 0, 1, 1, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
         matrices.popPose();
+    }
+
+    private static java.util.List<mtr.data.ScheduleEntry> arrivals(BlockPidsBj.TileEntityPidsBj entity) {
+        final java.util.List<mtr.data.ScheduleEntry> list = new java.util.ArrayList<>();
+        final java.util.Set<Long> platformIds = entity.getPlatformIds();
+        final java.util.Map<Long, java.util.Set<mtr.data.ScheduleEntry>> all = mtr.client.ClientData.SCHEDULES_FOR_PLATFORM;
+        final long now = System.currentTimeMillis();
+        for (final java.util.Map.Entry<Long, java.util.Set<mtr.data.ScheduleEntry>> e : all.entrySet()) {
+            if (!platformIds.contains(e.getKey())) {
+                continue;
+            }
+            for (final mtr.data.ScheduleEntry entry : e.getValue()) {
+                if (entry.arrivalMillis >= now) {
+                    list.add(entry);
+                }
+            }
+        }
+        list.sort(java.util.Comparator.comparingLong(entry -> entry.arrivalMillis));
+        return list;
+    }
+
+    private static mtr.data.Route route(BlockPidsBj.TileEntityPidsBj entity) {
+        final java.util.Set<Long> platformIds = entity.getPlatformIds();
+        for (final mtr.data.Route route : mtr.client.ClientData.ROUTES) {
+            for (final long platformId : platformIds) {
+                if (route.containsPlatformId(platformId)) {
+                    return route;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String lineNumber(BlockPidsBj.TileEntityPidsBj entity) {
+        final mtr.data.Route route = route(entity);
+        return route == null || route.name == null ? "" : route.name.replaceAll("[^0-9]", "");
+    }
+
+    private static String lineName(BlockPidsBj.TileEntityPidsBj entity) {
+        return "号线";
+    }
+
+    private static String[] card(java.util.List<mtr.data.ScheduleEntry> entries, int index) {
+        if (index >= entries.size()) {
+            return new String[]{"本次列车", "--", "分钟", "终点站", "--", ""};
+        }
+        final mtr.data.ScheduleEntry entry = entries.get(index);
+        final long minutes = Math.max(0, (entry.arrivalMillis - System.currentTimeMillis()) / 60000L);
+        final mtr.data.Route route = mtr.client.ClientData.DATA_CACHE.routeIdMap.get(entry.routeId);
+        String destination = "";
+        if (route != null) {
+            try {
+                final int platformIndex = index;
+                destination = mtr.client.ClientData.DATA_CACHE.getFormattedRouteDestination(route, entry.currentStationIndex, "").split("\\|")[0];
+            } catch (Exception ignored) {
+            }
+        }
+        return new String[]{"本次列车", String.valueOf(minutes), "分钟", "终点站", destination, entry.trainCars + "编组"};
     }
 
     /** 单面版：只画朝向面。 */

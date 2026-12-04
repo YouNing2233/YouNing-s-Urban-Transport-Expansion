@@ -1,0 +1,8 @@
+{
+    "variants": {
+        "facing=north": { "model": "use:block/pids_bj" },
+        "facing=east":  { "model": "use:block/pids_bj", "y":  90},
+        "facing=south": { "model": "use:block/pids_bj", "y": 180 },
+        "facing=west":  { "model": "use:block/pids_bj", "y": 270 }
+    }
+}
