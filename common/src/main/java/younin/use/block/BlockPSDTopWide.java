@@ -45,7 +45,7 @@ public class BlockPSDTopWide extends BlockPSDTop {
     @Override
     public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult) {
         return IBlock.checkHoldingItem(world, player, item -> {
-            if (item == UseItems.DISPATCHER_BATON.get()) {
+            if (item == mtr.Items.BRUSH.get()) {
                 // 调度棒：整组在「站名 / 下一站」之间切换
                 final Style next = IBlock.getStatePropertySafe(state, STYLE) == Style.NEXT_STATION ? Style.STATION_NAME : Style.NEXT_STATION;
                 cycleGroup(world, pos, groupState -> groupState.setValue(STYLE, next));
@@ -53,7 +53,7 @@ public class BlockPSDTopWide extends BlockPSDTop {
                 // 刷子：整组一起切换箭头方向（与 MTR 原版一致）
                 cycleGroup(world, pos, groupState -> groupState.cycle(ARROW_DIRECTION));
             }
-        }, null, UseItems.DISPATCHER_BATON.get(), Items.BRUSH.get());
+        }, null, mtr.Items.BRUSH.get(), Items.BRUSH.get());
     }
 
     /** 对当前吊板以及左右相邻的同一组吊板一起执行 {@code operator}。 */

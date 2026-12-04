@@ -15,7 +15,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import younin.use.block.BlockPidsBj;
 import younin.use.block.BlockPidsBjSingle;
 import younin.use.block.UseEmblem;
-import younin.use.item.DispatcherBaton;
 
 public final class UseItems {
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Use.MOD_ID, Registries.BLOCK);
@@ -44,9 +43,6 @@ public final class UseItems {
 
     public static final RegistrySupplier<Item> PIDS_BJ_SINGLE_ITEM = ITEMS.register("pids_bj_single",
             () -> new BlockItem(PIDS_BJ_SINGLE.get(), new Item.Properties()));
-
-    public static final RegistrySupplier<Item> DISPATCHER_BATON = ITEMS.register("dispatcher_baton",
-            () -> new DispatcherBaton(new Item.Properties()));
 
     // ── 三扇宽屏蔽门 / 三格吊板（按要求暂停注册）────────────────────
     // 代码仍保留在 block/、item/、render/ 下，恢复时把下面注释放开，

@@ -120,7 +120,7 @@ public class BlockPSDDoorWide extends BlockPSDAPGDoorBase implements BlockFlagDo
     @Override
     public InteractionResult use(BlockState blockState, Level world, BlockPos pos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult) {
         // 调度棒：整组（上下两半 × 三扇）一起切换开法，并给操作者一行提示
-        if (player.getItemInHand(interactionHand).is(UseItems.DISPATCHER_BATON.get())) {
+        if (player.getItemInHand(interactionHand).is(mtr.Items.BRUSH.get())) {
             if (!world.isClientSide) {
                 final Direction sideDirection = IBlock.getSideDirection(blockState);
 

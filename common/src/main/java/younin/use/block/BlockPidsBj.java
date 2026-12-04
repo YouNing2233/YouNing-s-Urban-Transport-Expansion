@@ -96,7 +96,7 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
         final net.minecraft.world.level.block.entity.BlockEntity be = world.getBlockEntity(dataPos);
         if (!(be instanceof TileEntityBlockPidsBj entity)) return InteractionResult.PASS;
 
-        if (player.isHolding(Items.BRUSH.get()) || player.isHolding(UseItems.DISPATCHER_BATON.get())) {
+        if (player.isHolding(Items.BRUSH.get()) || player.isHolding(mtr.Items.BRUSH.get())) {
             if (!world.isClientSide) {
                 entity.setChanged();
                 PacketGuiServer.openPIDSTianjinScreenS2C((net.minecraft.server.level.ServerPlayer) player, dataPos);
