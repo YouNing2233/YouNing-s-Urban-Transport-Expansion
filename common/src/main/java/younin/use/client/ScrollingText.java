@@ -5,6 +5,7 @@
  */
 package younin.use.client;
 
+import mtr.client.ClientCache;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mtr.MTRClient;
@@ -24,7 +25,7 @@ import java.util.function.Supplier;
 public class ScrollingText implements IGui {
 
     protected float ticksOffset;
-    protected Supplier<ClientCache.DynamicResource> imageSupplier;
+    protected Supplier<mtr.client.ClientCache.DynamicResource> imageSupplier;
     protected VertexConsumer vertexConsumer;
 
     protected final float availableWidth;
@@ -40,7 +41,7 @@ public class ScrollingText implements IGui {
         this.isFullPixel = isFullPixel;
     }
 
-    public void changeImage(Supplier<ClientCache.DynamicResource> imageSupplier) {
+    public void changeImage(Supplier<mtr.client.ClientCache.DynamicResource> imageSupplier) {
         if (this.imageSupplier != imageSupplier) {
             this.imageSupplier = imageSupplier;
             ticksOffset = MTRClient.getGameTick();
@@ -61,7 +62,7 @@ public class ScrollingText implements IGui {
      */
     public boolean scrollText(PoseStack matrices, Direction facing) {
         if (imageSupplier != null && imageSupplier.get() != null && vertexConsumer != null) {
-            final ClientCache.DynamicResource dynamicResource = imageSupplier.get();
+            final mtr.client.ClientCache.DynamicResource dynamicResource = imageSupplier.get();
             final int pixelScale = isFullPixel ? 1 : mtr.client.RouteMapGenerator.PIXEL_SCALE;
             final float scale = availableHeight / dynamicResource.height;
             final int widthSteps = (int) Math.floor(availableWidth / scale / pixelScale);
