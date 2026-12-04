@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import younin.use.Use;
 import younin.use.UseBlockEntityTypes;
+import younin.use.UseItems;
 
 import java.util.function.UnaryOperator;
 
