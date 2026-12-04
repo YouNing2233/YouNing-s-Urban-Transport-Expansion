@@ -19,7 +19,6 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import younin.use.Use;
 import younin.use.UseBlockEntityTypes;
-import younin.use.UseItems;
 
 import java.util.function.UnaryOperator;
 
@@ -103,7 +102,7 @@ public class BlockPSDTopWide extends BlockPSDTop {
     }
 
     /** 依据下方门方块计算朝向与左右位置。 */
-    public static BlockState getActualState(LevelAccessor world, BlockPos pos) {
+    public BlockState getActualState(LevelAccessor world, BlockPos pos) {
         final BlockState stateBelow = world.getBlockState(pos.below());
         final Block blockBelow = stateBelow.getBlock();
 
@@ -118,7 +117,7 @@ public class BlockPSDTopWide extends BlockPSDTop {
             }
         }
 
-        BlockState state = UseItems.PSD_TOP_WIDE.get().defaultBlockState().setValue(AIR_LEFT, false).setValue(AIR_RIGHT, false);
+        BlockState state = defaultBlockState().setValue(AIR_LEFT, false).setValue(AIR_RIGHT, false);
         if (facing != null) {
             state = state.setValue(FACING, facing);
         }
@@ -131,7 +130,7 @@ public class BlockPSDTopWide extends BlockPSDTop {
     public static class TileEntityPSDTopWide extends BlockPSDTop.TileEntityRouteBase {
 
         public TileEntityPSDTopWide(BlockPos pos, BlockState state) {
-            super(UseBlockEntityTypes.PSD_TOP_WIDE.get(), pos, state);
+            super((net.minecraft.world.level.block.entity.BlockEntityType<?>) null, pos, state);
         }
     }
 

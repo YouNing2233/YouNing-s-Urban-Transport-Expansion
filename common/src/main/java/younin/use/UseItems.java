@@ -1,24 +1,19 @@
 package younin.use;
 
+import dev.architectury.registry.CreativeTabRegistry;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.level.block.Block;
-import younin.use.block.BlockAPGDoorWide;
-import younin.use.block.BlockPSDDoorWide;
-import younin.use.block.BlockPSDTopWide;
-import younin.use.block.UseEmblem;
-import younin.use.item.DispatcherBaton;
-import younin.use.item.ItemWideApgDoor;
-import younin.use.item.ItemWidePsdDoor;
-import dev.architectury.registry.CreativeTabRegistry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import younin.use.block.UseEmblem;
+import younin.use.item.DispatcherBaton;
 
 public final class UseItems {
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Use.MOD_ID, Registries.BLOCK);
@@ -39,25 +34,27 @@ public final class UseItems {
     public static final RegistrySupplier<Item> DISPATCHER_BATON = ITEMS.register("dispatcher_baton",
             () -> new DispatcherBaton(new Item.Properties()));
 
-    // ── 三扇宽屏蔽门（北京地铁）────────────────────────────────────
-    public static final RegistrySupplier<Block> PSD_DOOR_WIDE = BLOCKS.register("psd_door_wide",
-            BlockPSDDoorWide::new);
-
-    public static final RegistrySupplier<Block> APG_DOOR_WIDE = BLOCKS.register("apg_door_wide",
-            BlockAPGDoorWide::new);
-
-    public static final RegistrySupplier<Item> PSD_DOOR_WIDE_ITEM = ITEMS.register("psd_door_wide",
-            () -> new ItemWidePsdDoor(PSD_DOOR_WIDE, new Item.Properties().stacksTo(1)));
-
-    public static final RegistrySupplier<Item> APG_DOOR_WIDE_ITEM = ITEMS.register("apg_door_wide",
-            () -> new ItemWideApgDoor(APG_DOOR_WIDE, new Item.Properties().stacksTo(1)));
-
-    // 三格吊板：随门自动放置，物品只用于掉落与物品栏
-    public static final RegistrySupplier<Block> PSD_TOP_WIDE = BLOCKS.register("psd_top_wide",
-            BlockPSDTopWide::new);
-
-    public static final RegistrySupplier<Item> PSD_TOP_WIDE_ITEM = ITEMS.register("psd_top_wide",
-            () -> new BlockItem(PSD_TOP_WIDE.get(), new Item.Properties()));
+    // ── 三扇宽屏蔽门 / 三格吊板（按要求暂停注册）────────────────────
+    // 代码仍保留在 block/、item/、render/ 下，恢复时把下面注释放开，
+    // 并同步放开 UseBlockEntityTypes 与 UseClient 里对应的行。
+    //
+    // public static final RegistrySupplier<Block> PSD_DOOR_WIDE = BLOCKS.register("psd_door_wide",
+    //         BlockPSDDoorWide::new);
+    //
+    // public static final RegistrySupplier<Block> APG_DOOR_WIDE = BLOCKS.register("apg_door_wide",
+    //         BlockAPGDoorWide::new);
+    //
+    // public static final RegistrySupplier<Item> PSD_DOOR_WIDE_ITEM = ITEMS.register("psd_door_wide",
+    //         () -> new ItemWidePsdDoor(PSD_DOOR_WIDE, new Item.Properties().stacksTo(1)));
+    //
+    // public static final RegistrySupplier<Item> APG_DOOR_WIDE_ITEM = ITEMS.register("apg_door_wide",
+    //         () -> new ItemWideApgDoor(APG_DOOR_WIDE, new Item.Properties().stacksTo(1)));
+    //
+    // public static final RegistrySupplier<Block> PSD_TOP_WIDE = BLOCKS.register("psd_top_wide",
+    //         BlockPSDTopWide::new);
+    //
+    // public static final RegistrySupplier<Item> PSD_TOP_WIDE_ITEM = ITEMS.register("psd_top_wide",
+    //         () -> new BlockItem(PSD_TOP_WIDE.get(), new Item.Properties()));
 
     private UseItems() {
     }
@@ -68,6 +65,6 @@ public final class UseItems {
         TABS.register();
         UseBlockEntityTypes.register();
         CreativeTabRegistry.append(MAIN_TAB, DISPATCHER_BATON.get(), USE_EMBLEM_ITEM.get());
-        CreativeTabRegistry.append(BEIJING_TAB, PSD_DOOR_WIDE_ITEM.get(), APG_DOOR_WIDE_ITEM.get());
+        // CreativeTabRegistry.append(BEIJING_TAB, PSD_DOOR_WIDE_ITEM.get(), APG_DOOR_WIDE_ITEM.get());
     }
 }

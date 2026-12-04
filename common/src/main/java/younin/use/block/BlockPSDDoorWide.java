@@ -78,7 +78,7 @@ public class BlockPSDDoorWide extends BlockPSDAPGDoorBase implements BlockFlagDo
 
     @Override
     public Item asItem() {
-        return UseItems.PSD_DOOR_WIDE_ITEM.get();
+        return net.minecraft.world.item.Items.AIR;
     }
 
     @Override
@@ -184,7 +184,7 @@ public class BlockPSDDoorWide extends BlockPSDAPGDoorBase implements BlockFlagDo
         public int openMode = OPEN_MODE_LEFT;
 
         public TileEntityPSDDoorWide(BlockPos pos, BlockState state) {
-            this(UseBlockEntityTypes.PSD_DOOR_WIDE.get(), pos, state);
+            this((net.minecraft.world.level.block.entity.BlockEntityType<?>) null, pos, state);
         }
 
         protected TileEntityPSDDoorWide(BlockEntityType<?> type, BlockPos pos, BlockState state) {

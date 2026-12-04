@@ -26,7 +26,7 @@ public class BlockAPGDoorWide extends BlockPSDDoorWide implements BlockFlagApg {
 
     @Override
     public Item asItem() {
-        return UseItems.APG_DOOR_WIDE_ITEM.get();
+        return net.minecraft.world.item.Items.AIR;
     }
 
     @Override
@@ -37,7 +37,7 @@ public class BlockAPGDoorWide extends BlockPSDDoorWide implements BlockFlagApg {
     public static class TileEntityAPGDoorWide extends TileEntityPSDDoorWide {
 
         public TileEntityAPGDoorWide(BlockPos pos, BlockState state) {
-            this(UseBlockEntityTypes.APG_DOOR_WIDE.get(), pos, state);
+            this((net.minecraft.world.level.block.entity.BlockEntityType<?>) null, pos, state);
         }
 
         protected TileEntityAPGDoorWide(BlockEntityType<?> type, BlockPos pos, BlockState state) {

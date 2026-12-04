@@ -1,32 +1,35 @@
 package younin.use;
 
 import dev.architectury.registry.registries.DeferredRegister;
-import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import younin.use.block.BlockAPGDoorWide;
-import younin.use.block.BlockPSDDoorWide;
-import younin.use.block.BlockPSDTopWide;
 
+/**
+ * 方块实体类型注册。
+ *
+ * <p>三扇门 / 三格吊板已按要求暂停注册（代码保留在 {@code block/}、{@code render/} 下，
+ * 恢复时把下面被注释的字段与 {@code UseItems}、{@code UseClient} 里对应行一起放开即可）。</p>
+ */
 public final class UseBlockEntityTypes {
 
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
             DeferredRegister.create(Use.MOD_ID, Registries.BLOCK_ENTITY_TYPE);
 
-    public static final RegistrySupplier<BlockEntityType<BlockPSDDoorWide.TileEntityPSDDoorWide>> PSD_DOOR_WIDE =
-            BLOCK_ENTITY_TYPES.register("psd_door_wide", () -> BlockEntityType.Builder
-                    .of(BlockPSDDoorWide.TileEntityPSDDoorWide::new, UseItems.PSD_DOOR_WIDE.get())
-                    .build(null));
-
-    public static final RegistrySupplier<BlockEntityType<BlockAPGDoorWide.TileEntityAPGDoorWide>> APG_DOOR_WIDE =
-            BLOCK_ENTITY_TYPES.register("apg_door_wide", () -> BlockEntityType.Builder
-                    .of(BlockAPGDoorWide.TileEntityAPGDoorWide::new, UseItems.APG_DOOR_WIDE.get())
-                    .build(null));
-
-    public static final RegistrySupplier<BlockEntityType<BlockPSDTopWide.TileEntityPSDTopWide>> PSD_TOP_WIDE =
-            BLOCK_ENTITY_TYPES.register("psd_top_wide", () -> BlockEntityType.Builder
-                    .of(BlockPSDTopWide.TileEntityPSDTopWide::new, UseItems.PSD_TOP_WIDE.get())
-                    .build(null));
+    // ── 三扇宽屏蔽门 / 三格吊板（暂停注册）───────────────────
+    // public static final RegistrySupplier<BlockEntityType<BlockPSDDoorWide.TileEntityPSDDoorWide>> PSD_DOOR_WIDE =
+    //         BLOCK_ENTITY_TYPES.register("psd_door_wide", () -> BlockEntityType.Builder
+    //                 .of(BlockPSDDoorWide.TileEntityPSDDoorWide::new, UseItems.PSD_DOOR_WIDE.get())
+    //                 .build(null));
+    //
+    // public static final RegistrySupplier<BlockEntityType<BlockAPGDoorWide.TileEntityAPGDoorWide>> APG_DOOR_WIDE =
+    //         BLOCK_ENTITY_TYPES.register("apg_door_wide", () -> BlockEntityType.Builder
+    //                 .of(BlockAPGDoorWide.TileEntityAPGDoorWide::new, UseItems.APG_DOOR_WIDE.get())
+    //                 .build(null));
+    //
+    // public static final RegistrySupplier<BlockEntityType<BlockPSDTopWide.TileEntityPSDTopWide>> PSD_TOP_WIDE =
+    //         BLOCK_ENTITY_TYPES.register("psd_top_wide", () -> BlockEntityType.Builder
+    //                 .of(BlockPSDTopWide.TileEntityPSDTopWide::new, UseItems.PSD_TOP_WIDE.get())
+    //                 .build(null));
 
     private UseBlockEntityTypes() {
     }
