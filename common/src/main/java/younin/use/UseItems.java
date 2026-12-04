@@ -12,6 +12,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import younin.use.block.BlockPidsBj;
+import younin.use.block.BlockPidsBjSingle;
 import younin.use.block.UseEmblem;
 import younin.use.item.DispatcherBaton;
 
@@ -30,6 +32,18 @@ public final class UseItems {
 
     public static final RegistrySupplier<Item> USE_EMBLEM_ITEM = ITEMS.register("use_emblem",
             () -> new BlockItem(USE_EMBLEM.get(), new Item.Properties()));
+
+    public static final RegistrySupplier<Block> PIDS_BJ = BLOCKS.register("pids_bj",
+            () -> new BlockPidsBj(BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion()));
+
+    public static final RegistrySupplier<Block> PIDS_BJ_SINGLE = BLOCKS.register("pids_bj_single",
+            () -> new BlockPidsBjSingle(BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion()));
+
+    public static final RegistrySupplier<Item> PIDS_BJ_ITEM = ITEMS.register("pids_bj",
+            () -> new BlockItem(PIDS_BJ.get(), new Item.Properties()));
+
+    public static final RegistrySupplier<Item> PIDS_BJ_SINGLE_ITEM = ITEMS.register("pids_bj_single",
+            () -> new BlockItem(PIDS_BJ_SINGLE.get(), new Item.Properties()));
 
     public static final RegistrySupplier<Item> DISPATCHER_BATON = ITEMS.register("dispatcher_baton",
             () -> new DispatcherBaton(new Item.Properties()));

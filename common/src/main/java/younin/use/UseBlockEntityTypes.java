@@ -1,6 +1,9 @@
 package younin.use;
 
 import dev.architectury.registry.registries.DeferredRegister;
+import dev.architectury.registry.registries.RegistrySupplier;
+import younin.use.block.BlockPidsBj;
+import younin.use.block.BlockPidsBjSingle;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
@@ -30,6 +33,16 @@ public final class UseBlockEntityTypes {
     //         BLOCK_ENTITY_TYPES.register("psd_top_wide", () -> BlockEntityType.Builder
     //                 .of(BlockPSDTopWide.TileEntityPSDTopWide::new, UseItems.PSD_TOP_WIDE.get())
     //                 .build(null));
+
+    public static final RegistrySupplier<BlockEntityType<BlockPidsBj.TileEntityPidsBj>> PIDS_BJ =
+            BLOCK_ENTITY_TYPES.register("pids_bj", () -> BlockEntityType.Builder
+                    .of(BlockPidsBj.TileEntityPidsBj::new, UseItems.PIDS_BJ.get())
+                    .build(null));
+
+    public static final RegistrySupplier<BlockEntityType<BlockPidsBjSingle.TileEntityPidsBjSingle>> PIDS_BJ_SINGLE =
+            BLOCK_ENTITY_TYPES.register("pids_bj_single", () -> BlockEntityType.Builder
+                    .of(BlockPidsBjSingle.TileEntityPidsBjSingle::new, UseItems.PIDS_BJ_SINGLE.get())
+                    .build(null));
 
     private UseBlockEntityTypes() {
     }

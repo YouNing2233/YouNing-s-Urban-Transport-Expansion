@@ -2,6 +2,10 @@ package younin.use.client;
 
 import dev.architectury.registry.client.rendering.BlockEntityRendererRegistry;
 import dev.architectury.registry.client.rendering.RenderTypeRegistry;
+import net.minecraft.client.renderer.RenderType;
+import younin.use.UseBlockEntityTypes;
+import younin.use.UseItems;
+import younin.use.render.RenderPidsBj;
 
 /**
  * 客户端注册：方块实体渲染器与渲染层。Fabric / Forge 都由 Use.initClient() 调进来。
@@ -14,6 +18,9 @@ public final class UseClient {
     }
 
     public static void register() {
+        BlockEntityRendererRegistry.register(UseBlockEntityTypes.PIDS_BJ.get(), RenderPidsBj::new);
+        BlockEntityRendererRegistry.register(UseBlockEntityTypes.PIDS_BJ_SINGLE.get(), RenderPidsBj.Single::new);
+        RenderTypeRegistry.register(RenderType.cutout(), UseItems.PIDS_BJ.get(), UseItems.PIDS_BJ_SINGLE.get());
         // ── 三扇宽屏蔽门 / 三格吊板（暂停注册）───────────────────
         // BlockEntityRendererRegistry.register(UseBlockEntityTypes.PSD_DOOR_WIDE.get(), RenderWidePsdDoor::new);
         // BlockEntityRendererRegistry.register(UseBlockEntityTypes.APG_DOOR_WIDE.get(), RenderWideApgDoor::new);
