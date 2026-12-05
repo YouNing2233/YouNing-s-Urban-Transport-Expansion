@@ -120,7 +120,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     /** 单面版：只画朝向面。 */
     public static class Single extends RenderPidsBj<BlockPidsBjSingle.TileEntityBlockPidsBjSingle> {
         public Single(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context context) {
-            super(context.getBlockEntityRenderDispatcher());
+            super(context);
         }
     }
 }
