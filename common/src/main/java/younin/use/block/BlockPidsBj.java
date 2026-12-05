@@ -99,7 +99,7 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
         if (player.isHolding(Items.BRUSH.get()) || player.isHolding(mtr.Items.BRUSH.get())) {
             if (!world.isClientSide) {
                 entity.setChanged();
-                PacketGuiServer.openPIDSTianjinScreenS2C((net.minecraft.server.level.ServerPlayer) player, dataPos);
+                // 配置界面暂未实现
             }
             return InteractionResult.SUCCESS;
         }

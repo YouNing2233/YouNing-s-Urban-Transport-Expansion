@@ -31,7 +31,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
 
     @Override
     public void render(T entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
-        if (!BlockPidsBj.canStoreData(entity.getLevel(), entity.getBlockPos())) {
+        if (!((younin.use.block.BlockPidsBj) entity.getLevel().getBlockState(entity.getBlockPos()).getBlock()).canStoreData(entity.getLevel(), entity.getBlockPos())) {
             return;
         }
 

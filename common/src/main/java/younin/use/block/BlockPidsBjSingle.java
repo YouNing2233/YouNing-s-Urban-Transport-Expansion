@@ -109,7 +109,7 @@ public class BlockPidsBjSingle extends BlockPidsBj {
     public static class TileEntityBlockPidsBjSingle extends TileEntityBlockPidsBj {
 
         public TileEntityBlockPidsBjSingle(BlockPos pos, BlockState state) {
-            super(BlockEntityTypes.PIDS_BJ_SINGLE_TILE_ENTITY.get(), pos, state);
+            super(UseBlockEntityTypes.PIDS_BJ_SINGLE.get(), pos, state);
         }
 
         /**

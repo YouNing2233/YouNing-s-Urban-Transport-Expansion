@@ -44,9 +44,6 @@ public interface IDrawingExtends
         final Style style;
         if (useMinecraftFont) {
             style = Style.EMPTY;
-        } else if (Config.USE_TIANJIN_METRO_FONT.get()) {
-            style = Style.EMPTY.withFont(new ResourceLocation(Use.MOD_ID, "use"));
-            y += 0.05f;
         } else if (mtr.client.Config.useMTRFont()) {
             style = Style.EMPTY.withFont(new ResourceLocation(MTR.MOD_ID, "mtr"));
         } else {
@@ -115,7 +112,7 @@ public interface IDrawingExtends
                 matrices.popPose();
             }
 
-            offset += (float) (IGui.LINE_HEIGHT * (Config.USE_TIANJIN_METRO_FONT.get() ? 0.8 : 1) * extraScale);
+            offset += (float) (IGui.LINE_HEIGHT * (false ? 0.8 : 1) * extraScale);
         }
 
         matrices.popPose();
@@ -134,10 +131,7 @@ public interface IDrawingExtends
      */
     static void drawStringWithFont(PoseStack matrices, Font textRenderer, MultiBufferSource.BufferSource immediate, String text, IGui.HorizontalAlignment horizontalAlignment, IGui.VerticalAlignment verticalAlignment, IGui.HorizontalAlignment xAlignment, float x, float y, float maxWidth, float maxHeight, float scale, int textColorCjk, int textColor, float fontSizeRatio, boolean shadow, int light, IDrawing.DrawingCallback drawingCallback) {
         final Style style;
-        if (Config.USE_TIANJIN_METRO_FONT.get()) {
-            style = Style.EMPTY.withFont(new ResourceLocation(Use.MOD_ID, "use"));
-            y += 0.05f;
-        } else if (mtr.client.Config.useMTRFont()) {
+        if (mtr.client.Config.useMTRFont()) {
             style = Style.EMPTY.withFont(new ResourceLocation(MTR.MOD_ID, "mtr"));
         } else {
             style = Style.EMPTY;
@@ -207,7 +201,7 @@ public interface IDrawingExtends
                 matrices.popPose();
             }
 
-            offset += (float) (IGui.LINE_HEIGHT * (Config.USE_TIANJIN_METRO_FONT.get() ? 0.8 : 1) * extraScale);
+            offset += (float) (IGui.LINE_HEIGHT * (false ? 0.8 : 1) * extraScale);
         }
 
         matrices.popPose();

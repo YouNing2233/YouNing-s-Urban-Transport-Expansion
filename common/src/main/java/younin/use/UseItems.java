@@ -33,10 +33,10 @@ public final class UseItems {
             () -> new BlockItem(USE_EMBLEM.get(), new Item.Properties()));
 
     public static final RegistrySupplier<Block> PIDS_BJ = BLOCKS.register("pids_bj",
-            () -> new BlockPidsBj(BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion()));
+            () -> new BlockPidsBj());
 
     public static final RegistrySupplier<Block> PIDS_BJ_SINGLE = BLOCKS.register("pids_bj_single",
-            () -> new BlockPidsBjSingle(BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion()));
+            () -> new BlockPidsBjSingle());
 
     public static final RegistrySupplier<Item> PIDS_BJ_ITEM = ITEMS.register("pids_bj",
             () -> new BlockItem(PIDS_BJ.get(), new Item.Properties()));
@@ -78,7 +78,7 @@ public final class UseItems {
         ITEMS.register();
         TABS.register();
         UseBlockEntityTypes.register();
-        CreativeTabRegistry.append(MAIN_TAB, DISPATCHER_BATON.get(), USE_EMBLEM_ITEM.get());
+        CreativeTabRegistry.append(MAIN_TAB, USE_EMBLEM_ITEM.get());
         // CreativeTabRegistry.append(BEIJING_TAB, PSD_DOOR_WIDE_ITEM.get(), APG_DOOR_WIDE_ITEM.get());
     }
 }
