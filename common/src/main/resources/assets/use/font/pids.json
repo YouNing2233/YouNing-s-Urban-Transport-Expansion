@@ -1,0 +1,11 @@
+{
+    "providers": [
+        {
+            "type": "ttf",
+            "file": "tjmetro:hywenhei-85w.ttf",
+            "shift": [ 0, 1 ],
+            "size": 16,
+            "oversample": 4
+        }
+    ]
+}

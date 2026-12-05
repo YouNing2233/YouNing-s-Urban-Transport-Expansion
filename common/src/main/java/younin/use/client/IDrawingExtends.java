@@ -131,11 +131,7 @@ public interface IDrawingExtends
      */
     static void drawStringWithFont(PoseStack matrices, Font textRenderer, MultiBufferSource.BufferSource immediate, String text, IGui.HorizontalAlignment horizontalAlignment, IGui.VerticalAlignment verticalAlignment, IGui.HorizontalAlignment xAlignment, float x, float y, float maxWidth, float maxHeight, float scale, int textColorCjk, int textColor, float fontSizeRatio, boolean shadow, int light, IDrawing.DrawingCallback drawingCallback) {
         final Style style;
-        if (mtr.client.Config.useMTRFont()) {
-            style = Style.EMPTY.withFont(new ResourceLocation(MTR.MOD_ID, "mtr"));
-        } else {
-            style = Style.EMPTY;
-        }
+        style = Style.EMPTY.withFont(new ResourceLocation(Use.MOD_ID, "use")); // 统一使用等线字体
 
         text = text;
         final String[] stringSplit = text.split("\\|");

@@ -69,6 +69,21 @@ public final class BjPidsPainter {
         return fallback;
     }
 
+    private static Font BASE_FONT;
+
+    /** 与游戏内一致：优先用 use:font/dengxian.ttf，读不到再退回系统无衬线字体。 */
+    private static Font baseFont() {
+        if (BASE_FONT == null) {
+            try (java.io.InputStream in = net.minecraft.client.Minecraft.getInstance().getResourceManager()
+                    .getResource(new net.minecraft.resources.ResourceLocation("use", "font/dengxian.ttf")).get().open()) {
+                BASE_FONT = Font.createFont(Font.TRUETYPE_FONT, in);
+            } catch (final Exception e) {
+                BASE_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 12);
+            }
+        }
+        return BASE_FONT;
+    }
+
     private static void text(Graphics2D g, String s, int key, Color color) {
         if (s == null || s.isEmpty()) {
             return;
@@ -80,11 +95,11 @@ public final class BjPidsPainter {
         final int th = (int) b[3] - y0;
 
         int size = 220;
-        Font font = new Font(Font.SANS_SERIF, Font.PLAIN, size);
+        Font font = baseFont().deriveFont(Font.PLAIN, (float) size);
         FontMetrics m = g.getFontMetrics(font);
         while (size > 6 && (m.getAscent() + m.getDescent() > th || m.stringWidth(s) > tw)) {
             size -= 2;
-            font = new Font(Font.SANS_SERIF, Font.PLAIN, size);
+            font = baseFont().deriveFont(Font.PLAIN, (float) size);
             m = g.getFontMetrics(font);
         }
         g.setFont(font);
