@@ -31,6 +31,10 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
 
     @Override
     public void render(T entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
+        if (BlockPidsBj.CATEGORIES.isEmpty()) {
+            younin.use.client.BjPidsAds.load(net.minecraft.client.Minecraft.getInstance().getResourceManager());
+        }
+
         if (!((younin.use.block.BlockPidsBj) entity.getLevel().getBlockState(entity.getBlockPos()).getBlock()).canStoreData(entity.getLevel(), entity.getBlockPos())) {
             return;
         }

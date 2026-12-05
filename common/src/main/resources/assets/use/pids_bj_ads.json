@@ -1,0 +1,14 @@
+{
+    "use": {
+        "name": "advertisement.use.name",
+        "description": "advertisement.use.description",
+        "color": "1F6FEB",
+        "advertisements": [
+            {
+                "image": "use:advertisements/default.png",
+                "text": "advertisement.use.default",
+                "url": null
+            }
+        ]
+    }
+}
