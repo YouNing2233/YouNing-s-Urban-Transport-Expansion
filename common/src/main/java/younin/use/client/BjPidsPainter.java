@@ -93,7 +93,7 @@ public final class BjPidsPainter {
     }
 
     /** 正常模式：两张卡片各显示一班车。 */
-    public static BufferedImage paintNormal(String date, String clock, String lineNumber, String lineName,
+    public static BufferedImage paintNormal(String date, String clock, String lineNumber, String lineName, int lineColor,
                                             String[][] cards, String ad, String marquee) {
         final BufferedImage img = base(false);
         final Graphics2D g = img.createGraphics();
@@ -104,7 +104,7 @@ public final class BjPidsPainter {
         text(g, clock, CLOCK, Color.WHITE);
 
         final float[] bg = BOX[2];
-        g.setColor(new Color(0xFFC000));
+        g.setColor(new Color(lineColor & 0xFFFFFF));
         final int r = Math.round((bg[3] - bg[1]) * 0.15F);
         g.fillRoundRect((int) bg[0], (int) bg[1], (int) (bg[2] - bg[0]), (int) (bg[3] - bg[1]), r * 2, r * 2);
         text(g, lineNumber, BADGE_NUM, Color.WHITE);
@@ -125,8 +125,6 @@ public final class BjPidsPainter {
             text(g, card[5], CARS[i], new Color(0xBDD7FF));
         }
 
-        text(g, ad, AD, Color.WHITE);
-        text(g, marquee, MARQUEE, Color.WHITE);
         g.dispose();
         return img;
     }

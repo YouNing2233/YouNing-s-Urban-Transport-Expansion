@@ -41,11 +41,11 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
         final String lineName = lineName(entity);
         final String[][] cards = new String[][]{card(entries, 0), card(entries, 1)};
         final ResourceLocation texture = BjPidsTextures.of(
-                entity.getBlockPos().asLong() + "/" + lineNumber + "/" + (entries.isEmpty() ? "" : entries.get(0).arrivalMillis / 60000L),
+                entity.getBlockPos().asLong() + "/" + lineNumber + "/" + lineColor(entity) + "/" + (entries.isEmpty() ? "" : entries.get(0).arrivalMillis / 60000L),
                 BjPidsPainter.paintNormal(
                         new java.text.SimpleDateFormat("yyyy年M月d日", java.util.Locale.CHINA).format(new java.util.Date()),
                         new java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(new java.util.Date()),
-                        lineNumber, lineName, cards, "", "欢迎乘坐北京地铁"));
+                        lineNumber, lineName, lineColor(entity), cards, "", ""));
 
         matrices.pushPose();
         matrices.translate(0.5, 0.85, 0.5);
@@ -53,6 +53,8 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
         matrices.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180));
         matrices.translate(-0.478, 0, -0.478);
         matrices.scale(1F / PX_PER_BLOCK, 1F / PX_PER_BLOCK, 1F / PX_PER_BLOCK);
+        matrices.mulPose(com.mojang.math.Axis.XP.rotationDegrees(22.5F)); // 面板本身后仰 22.5°，屏幕需同角度
+        matrices.translate(0, 0.05, 0);
 
         final VertexConsumer consumer = vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true));
         IDrawing.drawTexture(matrices, consumer, 0, 0, 0, CANVAS_W, CANVAS_H, 0, 0, 0, 1, 1, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
@@ -88,6 +90,17 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
             }
         }
         return null;
+    }
+
+    private static int lineColor(BlockPidsBj.TileEntityBlockPidsBj entity) {
+        for (final mtr.data.Route route : mtr.client.ClientData.ROUTES) {
+            for (final long platformId : entity.getPlatformIds()) {
+                if (route.containsPlatformId(platformId)) {
+                    return route.color;
+                }
+            }
+        }
+        return 0x00A0E9;
     }
 
     private static String lineNumber(BlockPidsBj.TileEntityBlockPidsBj entity) {
