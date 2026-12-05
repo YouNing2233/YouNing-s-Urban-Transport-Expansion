@@ -108,12 +108,35 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     private static final float MQ_SPEED_PX_PER_S = 30F;
 
     /** 滚动条：文字自下而上平移，两段拼接循环。 */
+
+    private static BlockPidsBj.Category currentCategory(final BlockPidsBj.TileEntityBlockPidsBj entity) {
+        try {
+            if (BlockPidsBj.CATEGORIES.isEmpty() || entity.getCategories().isEmpty()) {
+                return null;
+            }
+            return BlockPidsBj.CATEGORIES.get(entity.getCategories().getLong(entity.getCategoryIndex()));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private void drawMarquee(final com.mojang.blaze3d.vertex.PoseStack matrices, final MultiBufferSource vertexConsumers,
                              final Direction facing, final BlockPidsBj.TileEntityBlockPidsBj entity) {
         final String message = marqueeMessage(entity);
         final ResourceLocation texture = BjPidsTextures.marquee(message, MQ_FONT_SIZE);
         final com.mojang.blaze3d.vertex.VertexConsumer consumer =
                 vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true));
+        final BlockPidsBj.Category category = currentCategory(entity);
+        if (category != null && category.size() > 1) {
+            final long cycleNow = System.currentTimeMillis() / Math.max(1L, (long) ((BjPidsTextures.heightOf(texture) + MQ_H) / MQ_SPEED_PX_PER_S * 1000F));
+            final long[] last = LAST_CYCLE.computeIfAbsent(entity.getBlockPos().immutable(), key -> new long[]{cycleNow});
+            if (last[0] != cycleNow) {
+                last[0] = cycleNow;
+                final int next = (entity.getAdvertisementIndex() + 1) % category.size();
+                entity.setAdvertisementIndex(next);
+                entity.advertisement = category.get(next);
+            }
+        }
         final int stripH = BjPidsTextures.heightOf(texture);
         final long cycleMs = Math.max(1L, (long) ((stripH + MQ_H) / MQ_SPEED_PX_PER_S * 1000F));
         final float progress = (System.currentTimeMillis() % cycleMs) / (float) cycleMs;
@@ -122,6 +145,8 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
         IDrawing.drawTexture(matrices, consumer, MQ_X, y0, 0, MQ_X + MQ_W, y0 + stripH, 0,
                 0, 0, 1, 1, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
     }
+
+    private static final java.util.Map<net.minecraft.core.BlockPos, long[]> LAST_CYCLE = new java.util.HashMap<>();
 
     private static final float AD_X = 736F;
     private static final float AD_Y = 0F;
