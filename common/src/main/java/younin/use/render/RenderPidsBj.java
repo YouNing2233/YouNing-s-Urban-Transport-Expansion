@@ -58,6 +58,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
 
         final VertexConsumer consumer = vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true));
         IDrawing.drawTexture(matrices, consumer, 0, 0, 0, CANVAS_W, CANVAS_H, 0, 0, 0, 1, 1, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
+        drawAdvertisement(matrices, vertexConsumers, facing, entity);
         drawMarquee(matrices, vertexConsumers, facing, entity);
         matrices.popPose();
     }
@@ -119,8 +120,33 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
         }
     }
 
+    private static final float AD_X = 736F;
+    private static final float AD_Y = 0F;
+    private static final float AD_W = 1184F;
+    private static final float AD_H = 642F;
+
+    /** 右侧广告区：有广告就整张铺满，没有则留底板原样。 */
+    private void drawAdvertisement(final com.mojang.blaze3d.vertex.PoseStack matrices,
+                                   final MultiBufferSource vertexConsumers, final Direction facing,
+                                   final BlockPidsBj.TileEntityBlockPidsBj entity) {
+        final BlockPidsBj.Advertisement advertisement = entity.advertisement;
+        if (advertisement == null || advertisement.image() == null) {
+            return;
+        }
+        final VertexConsumer consumer = vertexConsumers.getBuffer(MoreRenderLayers.getLight(advertisement.image(), true));
+        IDrawing.drawTexture(matrices, consumer, AD_X, AD_Y, 0, AD_X + AD_W, AD_Y + AD_H, 0,
+                0, 0, 1, 1, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
+    }
+
     private static String marqueeMessage(final BlockPidsBj.TileEntityBlockPidsBj entity) {
-        return "欢迎乘坐北京地铁 Welcome to Beijing Subway!";
+        final BlockPidsBj.Advertisement advertisement = entity.advertisement;
+        if (advertisement != null && advertisement.text() != null) {
+            final String text = advertisement.text().getString().trim();
+            if (!text.isEmpty()) {
+                return text;
+            }
+        }
+        return IGui.translatable("gui.use.pids_welcome");
     }
 
     private static int lineColor(BlockPidsBj.TileEntityBlockPidsBj entity) {
