@@ -146,19 +146,35 @@ public final class BjPidsPainter {
 
     /** 滚动条文字烘焙成一条竖向长条（透明底白字），供渲染器按 v 偏移上移循环。 */
     public static BufferedImage bakeMarquee(final String message, final int width, final int fontSize) {
-        final String text = message == null || message.isEmpty() ? "" : message;
         final Font font = baseFont().deriveFont(Font.PLAIN, (float) fontSize);
         final BufferedImage probe = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
-        final java.awt.FontMetrics fm = probe.createGraphics().getFontMetrics(font);
-        final int lineHeight = fm.getHeight();
-        final int textWidth = Math.max(1, fm.stringWidth(text));
-        final int height = lineHeight * 2;  // 上留一行、下留一行，循环时不会看到断口
+        final Graphics2D pg = probe.createGraphics();
+        pg.setFont(font);
+        final java.awt.FontMetrics fm = pg.getFontMetrics();
+        final int lineHeight = Math.round(fontSize * 1.7F);
+        final java.util.List<String> lines = new java.util.ArrayList<>();
+        for (final String segment : (message == null ? "" : message).split("\\|", -1)) {
+            final StringBuilder current = new StringBuilder();
+            for (int k = 0; k < segment.length(); k++) {
+                final String next = current.toString() + segment.charAt(k);
+                if (fm.stringWidth(next) > width - 32 && current.length() > 0) {
+                    lines.add(current.toString());
+                    current.setLength(0);
+                }
+                current.append(segment.charAt(k));
+            }
+            lines.add(current.toString());
+        }
+        pg.dispose();
+        final int height = lineHeight * (lines.size() + 2);
         final BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         final Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setFont(font);
-        g.setColor(Color.WHITE);
-        g.drawString(text, Math.max(0, (width - textWidth) / 2), lineHeight + fm.getAscent());
+        g.setColor(java.awt.Color.WHITE);
+        for (int k = 0; k < lines.size(); k++) {
+            g.drawString(lines.get(k), 12, lineHeight * (k + 1) + fm.getAscent());
+        }
         g.dispose();
         return img;
     }

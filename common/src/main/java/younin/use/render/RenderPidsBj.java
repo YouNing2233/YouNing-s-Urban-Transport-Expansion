@@ -104,12 +104,14 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     private static final float MQ_H = 234F;
     private static final float MQ_STRIP_H = 68F;
     private static final long MQ_PERIOD_MS = 8000L;
+    private static final int MQ_FONT_SIZE = 35;
+    private static final float MQ_SPEED_PX_PER_S = 30F;
 
     /** 滚动条：文字自下而上平移，两段拼接循环。 */
     private void drawMarquee(final com.mojang.blaze3d.vertex.PoseStack matrices, final MultiBufferSource vertexConsumers,
                              final Direction facing, final BlockPidsBj.TileEntityBlockPidsBj entity) {
         final String message = marqueeMessage(entity);
-        final ResourceLocation texture = BjPidsTextures.marquee(message);
+        final ResourceLocation texture = BjPidsTextures.marquee(message, MQ_FONT_SIZE);
         final com.mojang.blaze3d.vertex.VertexConsumer consumer =
                 vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true));
         final float progress = (System.currentTimeMillis() % MQ_PERIOD_MS) / (float) MQ_PERIOD_MS;

@@ -46,8 +46,8 @@ public final class BjPidsTextures {
     }
 
     /** 滚动条长条贴图，按文案缓存；文案不变不重烘。 */
-    public static ResourceLocation marquee(final String message) {
+    public static ResourceLocation marquee(final String message, final int fontSize) {
         final String text = message == null ? "" : message;
-        return of("mq_" + text.hashCode(), BjPidsPainter.bakeMarquee(text, 1400, 34));
+        return of("mq_" + text.hashCode(), BjPidsPainter.bakeMarquee(text, 1400, fontSize));
     }
 }
