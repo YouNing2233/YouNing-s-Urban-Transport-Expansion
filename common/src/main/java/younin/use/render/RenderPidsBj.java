@@ -146,7 +146,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
                 return text;
             }
         }
-        return IGui.translatable("gui.use.pids_welcome");
+        return mtr.mappings.Text.translatable("gui.use.pids_welcome").getString();
     }
 
     private static int lineColor(BlockPidsBj.TileEntityBlockPidsBj entity) {
