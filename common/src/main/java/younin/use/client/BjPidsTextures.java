@@ -12,6 +12,13 @@ import java.util.Map;
 
 /** 北京地铁 PIDS 画面贴图缓存：内容不变不重烤。 */
 public final class BjPidsTextures {
+
+    private static final java.util.Map<ResourceLocation, Integer> HEIGHTS = new java.util.HashMap<>();
+
+    public static int heightOf(final ResourceLocation id) {
+        return HEIGHTS.getOrDefault(id, 68);
+    }
+
     private static final long TTL_MS = 5000L;
     private static final Map<String, Entry> CACHE = new HashMap<>();
 

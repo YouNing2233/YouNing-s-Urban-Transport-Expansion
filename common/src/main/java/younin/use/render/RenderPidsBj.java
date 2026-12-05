@@ -114,16 +114,13 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
         final ResourceLocation texture = BjPidsTextures.marquee(message, MQ_FONT_SIZE);
         final com.mojang.blaze3d.vertex.VertexConsumer consumer =
                 vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true));
-        final float progress = (System.currentTimeMillis() % MQ_PERIOD_MS) / (float) MQ_PERIOD_MS;
-        final float scroll = progress * MQ_STRIP_H;
-        for (int i = 0; i < 2; i++) {
-            final float y0 = MQ_Y + MQ_H - scroll + MQ_STRIP_H - (MQ_STRIP_H * 2F) * i;
-            if (y0 > MQ_Y + MQ_H || y0 + MQ_STRIP_H < MQ_Y) {
-                continue;
-            }
-            IDrawing.drawTexture(matrices, consumer, MQ_X, y0, 0, MQ_X + MQ_W, y0 + MQ_STRIP_H, 0,
-                    0, 0, 1, 1, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
-        }
+        final int stripH = BjPidsTextures.heightOf(texture);
+        final long cycleMs = Math.max(1L, (long) ((stripH + MQ_H) / MQ_SPEED_PX_PER_S * 1000F));
+        final float progress = (System.currentTimeMillis() % cycleMs) / (float) cycleMs;
+        final float scroll = progress * (stripH + MQ_H);
+        final float y0 = MQ_Y + MQ_H - scroll;
+        IDrawing.drawTexture(matrices, consumer, MQ_X, y0, 0, MQ_X + MQ_W, y0 + stripH, 0,
+                0, 0, 1, 1, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
     }
 
     private static final float AD_X = 736F;
