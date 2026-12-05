@@ -50,7 +50,7 @@ public interface IDrawingExtends
             style = Style.EMPTY;
         }
 
-        text = IGui.filterLanguage(text);
+        text = text;
         final String[] stringSplit = text.split("\\|");
 
         final List<Boolean> isCJKList = new ArrayList<>();
@@ -137,7 +137,7 @@ public interface IDrawingExtends
             style = Style.EMPTY;
         }
 
-        text = IGui.filterLanguage(text);
+        text = text;
         final String[] stringSplit = text.split("\\|");
 
         final List<Boolean> isCJKList = new ArrayList<>();

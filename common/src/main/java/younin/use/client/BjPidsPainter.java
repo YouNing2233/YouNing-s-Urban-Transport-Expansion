@@ -47,7 +47,7 @@ public final class BjPidsPainter {
         final String path = "textures/gui/" + (firstLast ? "bj_pids_base2.png" : "bj_pids_base1.png");
         try {
             final Resource resource = Minecraft.getInstance().getResourceManager()
-                    .getResource(new ResourceLocation("use", path));
+                    .getResource(new ResourceLocation("use", path)).get();
             try (InputStream stream = resource.open()) {
                 final BufferedImage src = ImageIO.read(stream);
                 if (src != null) {

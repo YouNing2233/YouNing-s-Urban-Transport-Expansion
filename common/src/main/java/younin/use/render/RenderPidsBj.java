@@ -25,8 +25,8 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     private static final float CANVAS_H = 885F;
     private static final float PX_PER_BLOCK = 1920F / 0.9375F;
 
-    public RenderPidsBj(net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher dispatcher) {
-        super(dispatcher);
+    public RenderPidsBj(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context context) {
+        super(context.getBlockEntityRenderDispatcher());
     }
 
     @Override
@@ -119,8 +119,8 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
 
     /** 单面版：只画朝向面。 */
     public static class Single extends RenderPidsBj<BlockPidsBjSingle.TileEntityBlockPidsBjSingle> {
-        public Single(net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher dispatcher) {
-            super(dispatcher);
+        public Single(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context context) {
+            super(context.getBlockEntityRenderDispatcher());
         }
     }
 }
