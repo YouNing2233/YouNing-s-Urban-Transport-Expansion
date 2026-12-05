@@ -66,10 +66,6 @@ public final class UseItems {
     // public static final RegistrySupplier<Item> PSD_TOP_WIDE_ITEM = ITEMS.register("psd_top_wide",
     //         () -> new BlockItem(PSD_TOP_WIDE.get(), new Item.Properties()));
 
-    static {
-        CreativeTabRegistry.append(BEIJING_TAB, PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get());
-    }
-
     private UseItems() {
     }
 
@@ -79,6 +75,7 @@ public final class UseItems {
         TABS.register();
         UseBlockEntityTypes.register();
         CreativeTabRegistry.append(MAIN_TAB, USE_EMBLEM_ITEM.get());
+        CreativeTabRegistry.append(BEIJING_TAB, PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get());
         // CreativeTabRegistry.append(BEIJING_TAB, PSD_DOOR_WIDE_ITEM.get(), APG_DOOR_WIDE_ITEM.get());
     }
 }
