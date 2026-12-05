@@ -22,7 +22,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import younin.use.TianjinMetro;
 import younin.use.block.BlockPidsBj;
 
 import java.util.ArrayList;
@@ -77,7 +76,7 @@ public class PidsBjConfigScreen extends ScreenMapper implements IGui {
         int displayPage = 0;
         int filteredAdsCount = 0;
         final BlockEntity blockEntity = Minecraft.getInstance().level.getBlockEntity(blockPos);
-        psdTopScreen = blockEntity instanceof younin.use.block.BlockPidsBjPsdTop.TileEntityBlockPidsBjPsdTop;
+        psdTopScreen = false;
         if (blockEntity instanceof BlockPidsBj.TileEntityBlockPidsBj pidsEntity) {
             filterPlatformIds.addAll(pidsEntity.getPlatformIds());
             useRealTime = pidsEntity.isUseRealTime();
@@ -160,7 +159,7 @@ public class PidsBjConfigScreen extends ScreenMapper implements IGui {
         try {
             displayPage = Math.max(0, Integer.parseInt(displayPageInput.getValue()) - 1);
         } catch (Exception e) {
-            TianjinMetro.LOGGER.error("", e);
+            e.printStackTrace();
         }
         sendConfigToServer(filterPlatformIds, displayPage, useRealTime, onlyFirstLastTrain);
         super.onClose();
