@@ -23,7 +23,7 @@ import net.minecraft.core.BlockPos;
 public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends BlockEntityRendererMapper<T> implements IGui {
     private static final float CANVAS_W = 1920F;
     private static final float CANVAS_H = 885F;
-    private static final float PX_PER_BLOCK = 1920F / 0.9375F;
+    private static final float PX_PER_BLOCK = 1920F / (251F / 128F); // 与天津版同尺寸：画布 251px = 1.96 格
 
     public RenderPidsBj(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context context) {
         super(context.getBlockEntityRenderDispatcher());
