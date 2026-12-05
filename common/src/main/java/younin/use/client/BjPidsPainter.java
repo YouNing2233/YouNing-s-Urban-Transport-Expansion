@@ -143,4 +143,23 @@ public final class BjPidsPainter {
         g.dispose();
         return img;
     }
+
+    /** 滚动条文字烘焙成一条竖向长条（透明底白字），供渲染器按 v 偏移上移循环。 */
+    public static BufferedImage bakeMarquee(final String message, final int width, final int fontSize) {
+        final String text = message == null || message.isEmpty() ? "" : message;
+        final Font font = baseFont().deriveFont(Font.PLAIN, (float) fontSize);
+        final BufferedImage probe = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+        final java.awt.FontMetrics fm = probe.createGraphics().getFontMetrics(font);
+        final int lineHeight = fm.getHeight();
+        final int textWidth = Math.max(1, fm.stringWidth(text));
+        final int height = lineHeight * 2;  // 上留一行、下留一行，循环时不会看到断口
+        final BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        final Graphics2D g = img.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setFont(font);
+        g.setColor(Color.WHITE);
+        g.drawString(text, Math.max(0, (width - textWidth) / 2), lineHeight + fm.getAscent());
+        g.dispose();
+        return img;
+    }
 }

@@ -58,6 +58,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
 
         final VertexConsumer consumer = vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true));
         IDrawing.drawTexture(matrices, consumer, 0, 0, 0, CANVAS_W, CANVAS_H, 0, 0, 0, 1, 1, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
+        drawMarquee(matrices, vertexConsumers, facing, entity);
         matrices.popPose();
     }
 
@@ -90,6 +91,36 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
             }
         }
         return null;
+    }
+
+    private static final float MQ_X = 736F;
+    private static final float MQ_Y = 650F;
+    private static final float MQ_W = 1184F;
+    private static final float MQ_H = 234F;
+    private static final float MQ_STRIP_H = 68F;
+    private static final long MQ_PERIOD_MS = 8000L;
+
+    /** 滚动条：文字自下而上平移，两段拼接循环。 */
+    private void drawMarquee(final com.mojang.blaze3d.vertex.PoseStack matrices, final MultiBufferSource vertexConsumers,
+                             final Direction facing, final BlockPidsBj.TileEntityBlockPidsBj entity) {
+        final String message = marqueeMessage(entity);
+        final net.minecraft.resources.ResourceLocation texture = BjPidsTextures.marquee(message);
+        final com.mojang.blaze3d.vertex.VertexConsumer consumer =
+                vertexConsumers.getBuffer(mtr.client.MoreRenderLayers.getLight(texture, true));
+        final float progress = (System.currentTimeMillis() % MQ_PERIOD_MS) / (float) MQ_PERIOD_MS;
+        final float scroll = progress * MQ_STRIP_H;
+        for (int i = 0; i < 2; i++) {
+            final float y0 = MQ_Y + MQ_H - scroll + MQ_STRIP_H - (MQ_STRIP_H * 2F) * i;
+            if (y0 > MQ_Y + MQ_H || y0 + MQ_STRIP_H < MQ_Y) {
+                continue;
+            }
+            IDrawing.drawTexture(matrices, consumer, MQ_X, y0, 0, MQ_X + MQ_W, y0 + MQ_STRIP_H, 0,
+                    0, 0, 1, 1, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
+        }
+    }
+
+    private static String marqueeMessage(final BlockPidsBj.TileEntityBlockPidsBj entity) {
+        return "欢迎乘坐北京地铁 Welcome to Beijing Subway!";
     }
 
     private static int lineColor(BlockPidsBj.TileEntityBlockPidsBj entity) {
