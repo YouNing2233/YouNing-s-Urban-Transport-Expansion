@@ -1,7 +1,7 @@
 package younin.use.packet;
 
 import net.minecraft.resources.ResourceLocation;
-import younin.use.Reference;
+import younin.use.Use;
 
 /**
  * @since beta-1
