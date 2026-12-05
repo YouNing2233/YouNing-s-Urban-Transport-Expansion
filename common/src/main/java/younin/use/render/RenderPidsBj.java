@@ -104,9 +104,9 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     private void drawMarquee(final com.mojang.blaze3d.vertex.PoseStack matrices, final MultiBufferSource vertexConsumers,
                              final Direction facing, final BlockPidsBj.TileEntityBlockPidsBj entity) {
         final String message = marqueeMessage(entity);
-        final net.minecraft.resources.ResourceLocation texture = BjPidsTextures.marquee(message);
+        final ResourceLocation texture = BjPidsTextures.marquee(message);
         final com.mojang.blaze3d.vertex.VertexConsumer consumer =
-                vertexConsumers.getBuffer(mtr.client.MoreRenderLayers.getLight(texture, true));
+                vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true));
         final float progress = (System.currentTimeMillis() % MQ_PERIOD_MS) / (float) MQ_PERIOD_MS;
         final float scroll = progress * MQ_STRIP_H;
         for (int i = 0; i < 2; i++) {
