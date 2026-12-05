@@ -68,7 +68,7 @@ public class CategorySelectorScreen extends ScreenMapper implements IGui {
     }
 
     private void onDone() {
-        final younin.use.data.LongAdderList newCategories = new younin.use.data.LongAdderList();
+        final BlockPidsBj.LongAdderList newCategories = new BlockPidsBj.LongAdderList();
         for (int i = 0; i < categoryCheckboxes.size(); i++) {
             if (categoryCheckboxes.get(i).selected()) {
                 newCategories.add(allCategories.get(i).id);
@@ -78,7 +78,7 @@ public class CategorySelectorScreen extends ScreenMapper implements IGui {
         minecraft.setScreen(previousScreen);
     }
 
-    private void sendCategoriesToServer(younin.use.data.LongAdderList categories) {
+    private void sendCategoriesToServer(BlockPidsBj.LongAdderList categories) {
         final net.minecraft.network.FriendlyByteBuf packet = new net.minecraft.network.FriendlyByteBuf(Unpooled.buffer());
         packet.writeBlockPos(entity.getBlockPos());
         packet.writeVarInt(categories.size());
