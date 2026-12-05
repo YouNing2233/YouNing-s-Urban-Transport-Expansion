@@ -22,9 +22,8 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import ziyue.use.TianjinMetro;
+import younin.use.TianjinMetro;
 import younin.use.block.BlockPidsBj;
-import younin.use.block.BlockPidsBjSingle;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -39,14 +38,14 @@ import static younin.use.packet.IPacket.PACKET_UPDATE_PIDS_TIANJIN_CONFIG;
  * PIDS (Tianjin Metro) configuration screen.
  *
  * <p>Layout is a row-by-row port of the upstream Mapping API
- * {@code ziyue.use.mod.screen.PidsBjConfigScreen}: every widget uses the same
+ * {@code younin.use.mod.screen.PidsBjConfigScreen}: every widget uses the same
  * {@code SQUARE_SIZE} / {@code TEXT_PADDING} / {@code TEXT_FIELD_PADDING} row formulas and the
  * same two-column split for the page number field and the advertisement button.</p>
  *
  * <p>Two intentional differences from upstream (see the porting report):</p>
  * <ul>
  *     <li>The two button labels keep this fork's descriptive translation keys
- *     ({@code gui.use.filter_platforms} / {@code gui.use.play_advertisements}) instead of
+ *     ({@code gui.tjmetro.filter_platforms} / {@code gui.tjmetro.play_advertisements}) instead of
  *     upstream's copy-pasted vanilla {@code selectWorld.edit} placeholder.</li>
  *     <li>The fork-only "use real time" checkbox (no upstream equivalent: upstream's block entity
  *     has no such field) is appended on its own row below the upstream block, so every upstream
@@ -95,16 +94,16 @@ public class PidsBjConfigScreen extends ScreenMapper implements IGui {
             }
         });
 
-        useRealTimeCheckbox = new WidgetBetterCheckbox(0, 0, PANEL_WIDTH, SQUARE_SIZE, Text.translatable("gui.use.use_real_time"), selected -> {
+        useRealTimeCheckbox = new WidgetBetterCheckbox(0, 0, PANEL_WIDTH, SQUARE_SIZE, Text.translatable("gui.tjmetro.use_real_time"), selected -> {
             useRealTime = selected;
         });
 
-        onlyFirstLastTrainCheckbox = new WidgetBetterCheckbox(0, 0, PANEL_WIDTH, SQUARE_SIZE, Text.translatable("gui.use.only_first_last_train"), selected -> {
+        onlyFirstLastTrainCheckbox = new WidgetBetterCheckbox(0, 0, PANEL_WIDTH, SQUARE_SIZE, Text.translatable("gui.tjmetro.only_first_last_train"), selected -> {
             onlyFirstLastTrain = selected;
         });
 
-        filterButton = Button.builder(Component.translatable("gui.use.filter_platforms"), button -> openPlatformSelector()).size(PANEL_WIDTH / 2, SQUARE_SIZE).build();
-        categoryButton = Button.builder(Component.translatable("gui.use.play_advertisements"), button -> openCategorySelector()).size(PANEL_WIDTH / 2, SQUARE_SIZE).build();
+        filterButton = Button.builder(Component.translatable("gui.tjmetro.filter_platforms"), button -> openPlatformSelector()).size(PANEL_WIDTH / 2, SQUARE_SIZE).build();
+        categoryButton = Button.builder(Component.translatable("gui.tjmetro.play_advertisements"), button -> openCategorySelector()).size(PANEL_WIDTH / 2, SQUARE_SIZE).build();
         displayPageInput = new WidgetBetterTextField(WidgetBetterTextField.TextFieldFilter.POSITIVE_INTEGER, "1", 3);
     }
 
@@ -148,7 +147,7 @@ public class PidsBjConfigScreen extends ScreenMapper implements IGui {
         renderBackground(guiGraphics);
         guiGraphics.drawString(textRenderer, Text.translatable("gui.mtr.filtered_platforms", selectAllCheckbox.selected() ? 0 : filterPlatformIds.size()).getString(), SQUARE_SIZE, SQUARE_SIZE * 2 + TEXT_PADDING, ARGB_WHITE, false);
         guiGraphics.drawString(textRenderer, Text.translatable("gui.mtr.display_page").getString(), SQUARE_SIZE, SQUARE_SIZE * 4 + TEXT_PADDING, ARGB_WHITE, false);
-        guiGraphics.drawString(textRenderer, Text.translatable("gui.use.filtered_ads", filteredAdsCount).getString(), SQUARE_SIZE, SQUARE_SIZE * 6 + TEXT_PADDING * 2, ARGB_WHITE, false);
+        guiGraphics.drawString(textRenderer, Text.translatable("gui.tjmetro.filtered_ads", filteredAdsCount).getString(), SQUARE_SIZE, SQUARE_SIZE * 6 + TEXT_PADDING * 2, ARGB_WHITE, false);
         super.render(guiGraphics, mouseX, mouseY, delta);
     }
 
