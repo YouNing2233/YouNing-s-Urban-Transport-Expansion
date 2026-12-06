@@ -158,10 +158,10 @@ public final class BjPidsPainter {
         if (lineNumber == null || lineNumber.isEmpty()) {
             // 纯中文线路名（亦庄线等）：中文整体右移、英文整体左移，避免两侧贴边
             final float[] cn = BOX[BADGE_NUM].clone();
-            cn[0] += 51;
+            cn[0] += 66;
             cn[2] += 78;
             final float[] en = BOX[BADGE_LATIN].clone();
-            en[0] -= 96;
+            en[0] -= 116;
             en[2] += 20;
             textInBox(g, lineName, cn, Color.WHITE);
             textInBox(g, lineLatin, en, Color.WHITE);
@@ -215,10 +215,10 @@ public final class BjPidsPainter {
         if (lineNumber == null || lineNumber.isEmpty()) {
             // 纯中文线路名（亦庄线等）：中文整体右移、英文整体左移，避免两侧贴边
             final float[] cn = BOX[BADGE_NUM].clone();
-            cn[0] += 51;
+            cn[0] += 66;
             cn[2] += 78;
             final float[] en = BOX[BADGE_LATIN].clone();
-            en[0] -= 96;
+            en[0] -= 116;
             en[2] += 20;
             textInBox(g, lineName, cn, Color.WHITE);
             textInBox(g, lineLatin, en, Color.WHITE);
