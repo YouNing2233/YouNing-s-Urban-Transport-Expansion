@@ -194,7 +194,13 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     }
 
     private static String lineName(BlockPidsBj.TileEntityBlockPidsBj entity) {
-        return "号线";
+        final mtr.data.Route route = route(entity);
+        if (route == null) {
+            return "号线";
+        }
+        final String name = mtr.mappings.Text.translatable(route.name == null ? "" : route.name).getString();
+        final String trimmed = name == null ? "" : name.replaceAll("[0-9]", "").trim();
+        return trimmed.isEmpty() ? "号线" : trimmed;
     }
 
     private static String[] card(java.util.List<mtr.data.ScheduleEntry> entries, int index) {
