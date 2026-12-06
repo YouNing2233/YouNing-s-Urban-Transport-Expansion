@@ -49,8 +49,8 @@ public final class UseBlockEntityTypes {
     }
 
     public static final RegistrySupplier<BlockEntityType<BlockStationNameBj.Tile>> STATION_NAME_BJ =
-            BLOCK_ENTITY_TYPE.register("station_name_bj", () -> BlockEntityType.Builder.of(
-                    (pos, state) -> new BlockStationNameBj.Tile(UseBlockEntityTypes.STATION_NAME_BJ.get(), pos, state),
+            BLOCK_ENTITY_TYPES.register("station_name_bj", () -> BlockEntityType.Builder.of(
+                    BlockStationNameBj.Tile::new,
                     UseItems.STATION_NAME_ENTRANCE_BJ.get(), UseItems.STATION_NAME_ENTRANCE_BJ_PINYIN.get(), UseItems.STATION_NAME_ENTRANCE_BJ_LINE4.get(), UseItems.STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN.get(), UseItems.STATION_NAME_ENTRANCE_BJ_S1.get(), UseItems.STATION_NAME_ENTRANCE_BJ_S1_PINYIN.get()).build(null));
 
     public static void register() {

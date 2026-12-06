@@ -11,7 +11,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
@@ -98,20 +97,7 @@ public class BlockStationNameBj extends HorizontalDirectionalBlock implements En
 
     public static class Tile extends BlockEntity {
         public Tile(BlockPos pos, BlockState state) {
-            super(TypeHolder.TYPE, pos, state);
+            super(youinin.use.UseBlockEntityTypes.STATION_NAME_BJ.get(), pos, state);
         }
-
-        public Tile(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-            super(type, pos, state);
-        }
-    }
-
-    /** 占位：真正的类型在 UseBlockEntityTypes 里赋值。 */
-    private static final class TypeHolder {
-        private static BlockEntityType<BlockStationNameBj.Tile> TYPE;
-    }
-
-    public static void bindType(BlockEntityType<BlockStationNameBj.Tile> type) {
-        TypeHolder.TYPE = type;
     }
 }
