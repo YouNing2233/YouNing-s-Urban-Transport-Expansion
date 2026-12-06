@@ -96,7 +96,8 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
         final net.minecraft.world.level.block.entity.BlockEntity be = world.getBlockEntity(dataPos);
         if (!(be instanceof TileEntityBlockPidsBj entity)) return InteractionResult.PASS;
 
-        if (true) {
+        // 只有手持 MTR 刷子右键才打开配置界面（否则会挡住方块放置，例如显示屏柱）
+        if (player.getItemInHand(hand).is(mtr.Items.BRUSH.get())) {
             if (world.isClientSide) {
                 // 配置存在「存数据」的那一半方块上，界面必须拿数据坐标去找 BlockEntity
                 net.minecraft.client.Minecraft.getInstance().setScreen(new younin.use.screen.PidsBjConfigScreen(dataPos));
