@@ -74,7 +74,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
         final String clock = new SimpleDateFormat("HH:mm", Locale.ROOT).format(new Date());
 
         final ResourceLocation texture;
-        if (entity.isOnlyFirstLastTrain()) {
+        if (isFirstLastMode(entity)) {
             // 首末班版式：只显示当日首班 / 末班时刻与终点站
             final String[][] rows = firstLastRows(entity);
             texture = BjPidsTextures.of(
@@ -86,7 +86,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
             final String[][] cards = new String[][]{card(entries, 0), card(entries, 1)};
             texture = BjPidsTextures.of(
                     "pids/" + entity.getBlockPos().asLong() + "/" + line.number() + "/" + line.color()
-                            + "/" + (entries.isEmpty() ? "" : entries.get(0).arrivalMillis / 60000L),
+                            + "/" + (entries.isEmpty() ? "" : entries.get(0).arrivalMillis / 60000L) + "/" + isFirstLastMode(entity),
                     () -> BjPidsPainter.paintNormal(date, clock, line.number(), line.name(), line.color(), cards, "", ""));
         }
 
@@ -251,7 +251,8 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
             return new String[]{"本次列车", "--", "分钟", "终点站", "--", ""};
         }
         final ScheduleEntry entry = entries.get(index);
-        final long minutes = Math.max(0, (entry.arrivalMillis - System.currentTimeMillis()) / 60000L);
+        final long millisLeft = entry.arrivalMillis - System.currentTimeMillis();
+        final long minutes = Math.max(0L, (millisLeft + 59_999L) / 60_000L);
         return new String[]{"本次列车", String.valueOf(minutes), "分钟", "终点站",
                 destinationOf(entry), entry.trainCars > 0 ? entry.trainCars + "编组" : ""};
     }
@@ -311,6 +312,17 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     private static final float MQ_SPEED_PX_PER_S = 30F;
     /** 字号按条带高度定：0.47 × 234 ≈ 110px（原来 70px 太小）。 */
     private static final int MQ_FONT_SIZE = Math.round(MQ_H * 0.47F);
+    /** 仅显示首末车时间的开关：客户端方块实体会被服务端数据覆盖，这里按坐标单独记忆。 */
+    private static final java.util.Map<net.minecraft.core.BlockPos, Boolean> FIRST_LAST_MODE = new java.util.HashMap<>();
+
+    public static void setFirstLastMode(net.minecraft.core.BlockPos pos, boolean value) {
+        FIRST_LAST_MODE.put(pos, value);
+    }
+
+    private static boolean isFirstLastMode(BlockPidsBj.TileEntityBlockPidsBj entity) {
+        return FIRST_LAST_MODE.getOrDefault(entity.getBlockPos(), entity.isOnlyFirstLastTrain());
+    }
+
     private final boolean rotate90;
 
     /** 滚动条：文字自下而上平移，只画落在条带内的那一截。 */
