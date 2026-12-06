@@ -26,7 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** 站名（出入口、北京）：index 0 画 logo + 站名，其后每格画一条线路。 */
-public class RenderStationNameBj<T extends net.minecraft.world.level.block.entity.BlockEntity> extends BlockEntityRendererMapper<T> implements IGui {
+public class RenderStationNameBj extends BlockEntityRendererMapper<BlockStationNameBj.Tile> implements IGui {
 
     private static final ResourceLocation LOGO = new ResourceLocation(Use.MOD_ID, "textures/block/logo_white.png");
     private static final int BLACK = 0xFF000000;
@@ -41,7 +41,7 @@ public class RenderStationNameBj<T extends net.minecraft.world.level.block.entit
     }
 
     @Override
-    public void render(T entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
+    public void render(BlockStationNameBj.Tile entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
         final Level level = entity.getLevel();
         final BlockState state = entity.getBlockState();
         if (level == null || !(state.getBlock() instanceof BlockStationNameBj block)) {
@@ -72,8 +72,8 @@ public class RenderStationNameBj<T extends net.minecraft.world.level.block.entit
         final List<Route> routes = new ArrayList<>();
         if (station != null) {
             for (final Route route : ClientData.ROUTES) {
-                for (final java.util.Map.Entry<Long, Long> entry : ClientData.DATA_CACHE.platformIdToStation.entrySet()) {
-                    if (entry.getValue() == station.id && route.containsPlatformId(entry.getKey())) {
+                for (final java.util.Map.Entry<Long, Station> entry : ClientData.DATA_CACHE.platformIdToStation.entrySet()) {
+                    if (entry.getValue() != null && entry.getValue().id == station.id && route.containsPlatformId(entry.getKey())) {
                         routes.add(route);
                         break;
                     }

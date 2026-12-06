@@ -97,7 +97,7 @@ public class BlockStationNameBj extends HorizontalDirectionalBlock implements En
 
     public static class Tile extends BlockEntity {
         public Tile(BlockPos pos, BlockState state) {
-            super(youinin.use.UseBlockEntityTypes.STATION_NAME_BJ.get(), pos, state);
+            super(younin.use.UseBlockEntityTypes.STATION_NAME_BJ.get(), pos, state);
         }
     }
 }
