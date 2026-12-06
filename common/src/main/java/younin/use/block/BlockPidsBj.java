@@ -96,10 +96,11 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
         final net.minecraft.world.level.block.entity.BlockEntity be = world.getBlockEntity(dataPos);
         if (!(be instanceof TileEntityBlockPidsBj entity)) return InteractionResult.PASS;
 
-        if (player.isHolding(Items.BRUSH.get()) || player.isHolding(mtr.Items.BRUSH.get())) {
-            if (!world.isClientSide) {
+        if (true) {
+            if (world.isClientSide) {
+                net.minecraft.client.Minecraft.getInstance().setScreen(new younin.use.screen.PidsBjConfigScreen(pos));
+            } else {
                 entity.setChanged();
-                if (world.isClientSide) { net.minecraft.client.Minecraft.getInstance().setScreen(new younin.use.screen.PidsBjConfigScreen(pos)); }
             }
             return InteractionResult.SUCCESS;
         }
