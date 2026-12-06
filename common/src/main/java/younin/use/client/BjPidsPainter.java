@@ -85,10 +85,14 @@ public final class BjPidsPainter {
     }
 
     private static void text(Graphics2D g, String s, int key, Color color) {
+        textInBox(g, s, BOX[key], color);
+    }
+
+    /** 在给定框内把文字缩到刚好放得下，左下角对齐。 */
+    private static void textInBox(Graphics2D g, String s, float[] b, Color color) {
         if (s == null || s.isEmpty()) {
             return;
         }
-        final float[] b = BOX[key];
         final int x0 = (int) b[0];
         final int y0 = (int) b[1];
         final int tw = (int) b[2] - x0;
@@ -144,6 +148,46 @@ public final class BjPidsPainter {
         return img;
     }
 
+    /**
+     * 首末班版式（{@code bj_pids_base2.png}）：两行「首班车 / 末班车 + 时刻 + 终点站」。
+     * 行数据为 {@code {标签, HH:mm, 终点站}}。
+     */
+    public static BufferedImage paintFirstLast(String date, String clock, String lineNumber, String lineName, int lineColor,
+                                               String[][] rows) {
+        final BufferedImage img = base(true);
+        final Graphics2D g = img.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+        text(g, date, DATE, Color.WHITE);
+        text(g, clock, CLOCK, Color.WHITE);
+
+        final float[] bg = BOX[2];
+        g.setColor(new Color(lineColor & 0xFFFFFF));
+        final int r = Math.round((bg[3] - bg[1]) * 0.15F);
+        g.fillRoundRect((int) bg[0], (int) bg[1], (int) (bg[2] - bg[0]), (int) (bg[3] - bg[1]), r * 2, r * 2);
+        text(g, lineNumber, BADGE_NUM, Color.WHITE);
+        text(g, lineName, BADGE_LINE, Color.WHITE);
+        text(g, "Line" + lineNumber, BADGE_LATIN, Color.WHITE);
+
+        for (int i = 0; i < 2 && i < rows.length; i++) {
+            final String[] row = rows[i];
+            if (row == null) {
+                continue;
+            }
+            // {首班车/末班车, HH:mm, 终点站}
+            final float[] number = BOX[NUMBER[i]];
+            final float[] unit = BOX[UNIT[i]];
+            text(g, row[0], LABEL[i], Color.WHITE);
+            textInBox(g, row[1], new float[]{number[0], number[1], unit[2], unit[3]}, Color.WHITE);
+            text(g, "终点站", DEST_LABEL[i], Color.WHITE);
+            text(g, row[2], DEST_VALUE[i], Color.WHITE);
+        }
+
+        g.dispose();
+        return img;
+    }
+
     /** 滚动条文字烘焙成一条竖向长条（透明底白字），供渲染器按 v 偏移上移循环。 */
     public static BufferedImage bakeMarquee(final String message, final int width, final int fontSize) {
         final Font font = baseFont().deriveFont(Font.PLAIN, (float) fontSize);
@@ -173,7 +217,9 @@ public final class BjPidsPainter {
         g.setFont(font);
         g.setColor(java.awt.Color.WHITE);
         for (int k = 0; k < lines.size(); k++) {
-            g.drawString(lines.get(k), 12, lineHeight * (k + 1) + fm.getAscent());
+            // 水平居中（原来固定 12px 左边距，长文案会顶到右边框）
+            final String line = lines.get(k);
+            g.drawString(line, Math.max(0, (width - fm.stringWidth(line)) / 2), lineHeight * (k + 1) + fm.getAscent());
         }
         g.dispose();
         return img;

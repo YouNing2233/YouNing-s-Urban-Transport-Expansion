@@ -98,7 +98,8 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
 
         if (true) {
             if (world.isClientSide) {
-                net.minecraft.client.Minecraft.getInstance().setScreen(new younin.use.screen.PidsBjConfigScreen(pos));
+                // 配置存在「存数据」的那一半方块上，界面必须拿数据坐标去找 BlockEntity
+                net.minecraft.client.Minecraft.getInstance().setScreen(new younin.use.screen.PidsBjConfigScreen(dataPos));
             } else {
                 entity.setChanged();
             }
@@ -156,6 +157,15 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
         public static final String USE_REAL_TIME_ID = "use_real_time";
         public static final String ONLY_FIRST_LAST_TRAIN_ID = "only_first_last_train";
 
+        /**
+         * 引擎本身没有同步「首末班 / 实时」这两个开关的通道：MTR 的 PIDS 配置包只带
+         * messages / hideArrival / platformIds / displayPage。这里把两个开关编进
+         * {@code messages[0]} 的隐藏前缀里，借 MTR 的同步与 NBT 存盘让它真正持久化。
+         * PIDS 的 messages 在本模组的版面里不显示，所以不会被看到。
+         */
+        private static final String FLAG_MARKER = "\u0001use:";
+
+
         public TileEntityBlockPidsBj(BlockPos pos, BlockState state) {
             this(UseBlockEntityTypes.PIDS_BJ.get(), pos, state);
         }
@@ -184,8 +194,40 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
         @Override
         public void setData(String[] messages, boolean[] hideArrival, java.util.Set<Long> platformIds, int displayPage) {
             super.setData(messages, hideArrival, platformIds, displayPage);
+            readFlagMarker();
             setChanged();
             syncData();
+        }
+
+        /**
+         * 带着开关标记的 messages 副本，供配置界面回传给服务端。
+         */
+        public String[] messagesWithFlags() {
+            final String[] copy = new String[messages.length];
+            for (int i = 0; i < copy.length; i++) {
+                copy[i] = getMessage(i);
+            }
+            if (copy.length > 0) {
+                copy[0] = flagMarker(useRealTime, onlyFirstLastTrain);
+            }
+            return copy;
+        }
+
+        private static String flagMarker(boolean useRealTime, boolean onlyFirstLastTrain) {
+            return FLAG_MARKER + (onlyFirstLastTrain ? '1' : '0') + (useRealTime ? '1' : '0');
+        }
+
+        /** 从 {@link #messages}[0] 的隐藏标记恢复两个开关（服务端同步 / 存盘重载都会走到）。 */
+        private void readFlagMarker() {
+            if (messages.length == 0 || messages[0] == null || !messages[0].startsWith(FLAG_MARKER)) {
+                return;
+            }
+            final int at = FLAG_MARKER.length();
+            if (messages[0].length() < at + 2) {
+                return;
+            }
+            onlyFirstLastTrain = messages[0].charAt(at) == '1';
+            useRealTime = messages[0].charAt(at + 1) == '1';
         }
 
         @Override
@@ -204,6 +246,7 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
             if (compoundTag.contains(ONLY_FIRST_LAST_TRAIN_ID)) {
                 onlyFirstLastTrain = compoundTag.getBoolean(ONLY_FIRST_LAST_TRAIN_ID);
             }
+            readFlagMarker();
         }
 
         @Override
@@ -253,6 +296,7 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
 
         public void setUseRealTime(boolean useRealTime) {
             this.useRealTime = useRealTime;
+            syncFlagMarker();
             setChanged();
             syncData();
         }
@@ -263,8 +307,15 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
 
         public void setOnlyFirstLastTrain(boolean onlyFirstLastTrain) {
             this.onlyFirstLastTrain = onlyFirstLastTrain;
+            syncFlagMarker();
             setChanged();
             syncData();
+        }
+
+        private void syncFlagMarker() {
+            if (messages.length > 0) {
+                messages[0] = flagMarker(useRealTime, onlyFirstLastTrain);
+            }
         }
 
         public void setData(String[] messages, boolean[] hideArrival, java.util.Set<Long> platformIds, int displayPage, boolean useRealTime) {
@@ -275,6 +326,7 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
             super.setData(messages, hideArrival, platformIds, displayPage);
             this.useRealTime = useRealTime;
             this.onlyFirstLastTrain = onlyFirstLastTrain;
+            syncFlagMarker();
             setChanged();
             syncData();
         }

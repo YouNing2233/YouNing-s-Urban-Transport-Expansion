@@ -3,18 +3,39 @@ package younin.use.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mtr.block.IBlock;
+import mtr.client.ClientData;
 import mtr.client.IDrawing;
 import mtr.data.IGui;
+import mtr.data.Platform;
+import mtr.data.RailwayData;
+import mtr.data.Route;
+import mtr.data.ScheduleEntry;
+import mtr.data.Station;
 import mtr.mappings.BlockEntityRendererMapper;
+import mtr.mappings.Text;
 import mtr.render.MoreRenderLayers;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import younin.use.block.BlockPidsBj;
 import younin.use.block.BlockPidsBjSingle;
+import younin.use.client.BjPidsAds;
 import younin.use.client.BjPidsPainter;
 import younin.use.client.BjPidsTextures;
-import net.minecraft.core.BlockPos;
+
+import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * 北京地铁 PIDS 渲染器：整屏一张烘焙贴图。
@@ -24,6 +45,8 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     private static final float CANVAS_W = 1920F;
     private static final float CANVAS_H = 885F;
     private static final float PX_PER_BLOCK = 1920F / (251F / 128F); // 与天津版同尺寸：画布 251px = 1.96 格
+
+    private static final int DEFAULT_LINE_COLOR = 0x00A0E9;
 
     public RenderPidsBj(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context context) {
         this(context, true);
@@ -36,27 +59,36 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
 
     @Override
     public void render(T entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
-        if (BlockPidsBj.CATEGORIES.isEmpty()) {
-            younin.use.client.BjPidsAds.load(net.minecraft.client.Minecraft.getInstance().getResourceManager());
-        }
+        // 资源包换包 / F3+T 后重新读广告配置与广告图（引用比较，每帧廉价）
+        BjPidsAds.ensureLoaded(Minecraft.getInstance().getResourceManager());
 
         if (entity.getLevel() == null
-                || !(entity.getLevel().getBlockState(entity.getBlockPos()).getBlock() instanceof younin.use.block.BlockPidsBj block)
+                || !(entity.getLevel().getBlockState(entity.getBlockPos()).getBlock() instanceof BlockPidsBj block)
                 || !block.canStoreData(entity.getLevel(), entity.getBlockPos())) {
             return;
         }
 
         final Direction facing = IBlock.getStatePropertySafe(entity.getLevel().getBlockState(entity.getBlockPos()), BlockPidsBj.FACING);
-        final java.util.List<mtr.data.ScheduleEntry> entries = arrivals(entity);
-        final String lineNumber = lineNumber(entity);
-        final String lineName = lineName(entity);
-        final String[][] cards = new String[][]{card(entries, 0), card(entries, 1)};
-        final ResourceLocation texture = BjPidsTextures.of(
-                entity.getBlockPos().asLong() + "/" + lineNumber + "/" + lineColor(entity) + "/" + (entries.isEmpty() ? "" : entries.get(0).arrivalMillis / 60000L),
-                BjPidsPainter.paintNormal(
-                        new java.text.SimpleDateFormat("yyyy年M月d日", java.util.Locale.CHINA).format(new java.util.Date()),
-                        new java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(new java.util.Date()),
-                        lineNumber, lineName, lineColor(entity), cards, "", ""));
+        final LineInfo line = lineInfo(entity);
+        final String date = new SimpleDateFormat("yyyy年M月d日", Locale.CHINA).format(new Date());
+        final String clock = new SimpleDateFormat("HH:mm", Locale.ROOT).format(new Date());
+
+        final ResourceLocation texture;
+        if (entity.isOnlyFirstLastTrain()) {
+            // 首末班版式：只显示当日首班 / 末班时刻与终点站
+            final String[][] rows = firstLastRows(entity);
+            texture = BjPidsTextures.of(
+                    "fl/" + entity.getBlockPos().asLong() + "/" + line.number() + "/" + line.color()
+                            + "/" + rows[0][1] + "/" + rows[1][1],
+                    () -> BjPidsPainter.paintFirstLast(date, clock, line.number(), line.name(), line.color(), rows));
+        } else {
+            final List<ScheduleEntry> entries = arrivals(entity);
+            final String[][] cards = new String[][]{card(entries, 0), card(entries, 1)};
+            texture = BjPidsTextures.of(
+                    "pids/" + entity.getBlockPos().asLong() + "/" + line.number() + "/" + line.color()
+                            + "/" + (entries.isEmpty() ? "" : entries.get(0).arrivalMillis / 60000L),
+                    () -> BjPidsPainter.paintNormal(date, clock, line.number(), line.name(), line.color(), cards, "", ""));
+        }
 
         matrices.pushPose();
         matrices.translate(0.5, 0.85, 0.5);
@@ -74,29 +106,50 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
         matrices.popPose();
     }
 
-    private static java.util.List<mtr.data.ScheduleEntry> arrivals(BlockPidsBj.TileEntityBlockPidsBj entity) {
-        final java.util.List<mtr.data.ScheduleEntry> list = new java.util.ArrayList<>();
-        final java.util.Set<Long> platformIds = entity.getPlatformIds();
-        final java.util.Map<Long, java.util.Set<mtr.data.ScheduleEntry>> all = mtr.client.ClientData.SCHEDULES_FOR_PLATFORM;
-        final long now = System.currentTimeMillis();
-        for (final java.util.Map.Entry<Long, java.util.Set<mtr.data.ScheduleEntry>> e : all.entrySet()) {
-            if (!platformIds.contains(e.getKey())) {
-                continue;
-            }
-            for (final mtr.data.ScheduleEntry entry : e.getValue()) {
-                if (entry.arrivalMillis >= now) {
-                    list.add(entry);
+    // ─────────────────────────── 线路 / 站台 ───────────────────────────
+
+    /**
+     * PIDS 实际可用的站台 ID。
+     * 优先用配置里存的；没配就按 MTR 的「自动检测附近站台」逻辑找最近的站台，
+     * 再退一步按所在车站找最近的站台（PIDS 挂在站厅、非站台方块上时）。
+     */
+    private static Set<Long> resolvePlatformIds(BlockPidsBj.TileEntityBlockPidsBj entity) {
+        final Set<Long> stored = entity.getPlatformIds();
+        if (!stored.isEmpty()) {
+            PLATFORM_CACHE.put(entity.getBlockPos().asLong(), stored);
+            return stored;
+        }
+        final Set<Long> cached = PLATFORM_CACHE.get(entity.getBlockPos().asLong());
+        if (cached != null) {
+            return cached;
+        }
+        final long auto = entity.getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE);
+        if (auto != 0) {
+            return Collections.singleton(auto);
+        }
+        final Station station = RailwayData.getStation(ClientData.STATIONS, ClientData.DATA_CACHE, entity.getBlockPos());
+        if (station != null) {
+            Platform best = null;
+            int bestDistance = Integer.MAX_VALUE;
+            for (final Platform platform : ClientData.DATA_CACHE.requestStationIdToPlatforms(station.id).values()) {
+                final int distance = platform.getMidPos().distManhattan(entity.getBlockPos());
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    best = platform;
                 }
             }
+            if (best != null) {
+                return Collections.singleton(best.id);
+            }
         }
-        list.sort(java.util.Comparator.comparingLong(entry -> entry.arrivalMillis));
-        return list;
+        return Collections.emptySet();
     }
 
-    private static mtr.data.Route route(BlockPidsBj.TileEntityBlockPidsBj entity) {
-        final java.util.Set<Long> platformIds = entity.getPlatformIds();
-        for (final mtr.data.Route route : mtr.client.ClientData.ROUTES) {
-            for (final long platformId : platformIds) {
+    private static final Map<Long, Set<Long>> PLATFORM_CACHE = new HashMap<>();
+
+    private static Route findRoute(BlockPidsBj.TileEntityBlockPidsBj entity) {
+        for (final long platformId : resolvePlatformIds(entity)) {
+            for (final Route route : ClientData.ROUTES) {
                 if (route.containsPlatformId(platformId)) {
                     return route;
                 }
@@ -105,18 +158,224 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
         return null;
     }
 
+    /** 线路号 + 「号线」后缀 + 线路色；三级兜底，任一级能拿到就不显示空徽标。 */
+    private static LineInfo lineInfo(BlockPidsBj.TileEntityBlockPidsBj entity) {
+        final Route route = findRoute(entity);
+        if (route != null) {
+            return toLineInfo(route.name, route.color);
+        }
+        for (final long platformId : resolvePlatformIds(entity)) {
+            final List<mtr.client.ClientCache.PlatformRouteDetails> details = ClientData.DATA_CACHE.requestPlatformIdToRoutes(platformId);
+            if (details == null) {
+                continue;
+            }
+            for (final mtr.client.ClientCache.PlatformRouteDetails detail : details) {
+                if (detail != null) {
+                    return toLineInfo(detail.routeName, detail.routeColor);
+                }
+            }
+        }
+        // 兜底：从本站在报到车的 routeId 反查线路
+        for (final ScheduleEntry entry : allEntries(entity)) {
+            final Route fromSchedule = ClientData.DATA_CACHE.routeIdMap.get(entry.routeId);
+            if (fromSchedule != null) {
+                return toLineInfo(fromSchedule.name, fromSchedule.color);
+            }
+        }
+        return new LineInfo("", "号线", DEFAULT_LINE_COLOR);
+    }
+
+    /** 线路名形如 {@code 1号线} / {@code 机场线||...}：拆出数字与「号线」后缀。 */
+    private static LineInfo toLineInfo(final String rawName, final int color) {
+        String full = rawName == null ? "" : rawName;
+        final int separator = full.indexOf("||");
+        if (separator >= 0) {
+            full = full.substring(0, separator);
+        }
+        full = Text.translatable(full.trim()).getString().trim();
+        String number = full.replaceAll("[^0-9]", "");
+        if (number.length() > 3) {
+            number = number.substring(0, 3);
+        }
+        String suffix;
+        final int lineWord = full.indexOf("号线");
+        if (lineWord >= 0) {
+            suffix = "号线";
+        } else {
+            suffix = full.replaceAll("[0-9０-９]", "").trim();
+            if (suffix.isEmpty()) {
+                suffix = "号线";
+            }
+        }
+        return new LineInfo(number, suffix, color);
+    }
+
+    private record LineInfo(String number, String name, int color) {
+    }
+
+    // ─────────────────────────── 到站 ───────────────────────────
+
+    /** 本站所有在报班次（不做时间过滤，首末班也要用）。 */
+    private static List<ScheduleEntry> allEntries(BlockPidsBj.TileEntityBlockPidsBj entity) {
+        final List<ScheduleEntry> list = new ArrayList<>();
+        for (final long platformId : resolvePlatformIds(entity)) {
+            final Set<ScheduleEntry> schedules = ClientData.SCHEDULES_FOR_PLATFORM.get(platformId);
+            if (schedules != null) {
+                list.addAll(schedules);
+            }
+        }
+        list.sort(Comparator.comparingLong(entry -> entry.arrivalMillis));
+        return list;
+    }
+
+    /** 本站待发的下一班（已过站超过 1 分钟、以及本站终到的车不显示）。 */
+    private static List<ScheduleEntry> arrivals(BlockPidsBj.TileEntityBlockPidsBj entity) {
+        final long now = System.currentTimeMillis();
+        final List<ScheduleEntry> list = new ArrayList<>();
+        for (final ScheduleEntry entry : allEntries(entity)) {
+            if (entry.arrivalMillis + 60_000L < now) {
+                continue;
+            }
+            final Route route = ClientData.DATA_CACHE.routeIdMap.get(entry.routeId);
+            if (route != null && !route.platformIds.isEmpty()
+                    && entry.currentStationIndex >= route.platformIds.size() - 1) {
+                continue; // 本站终到，不算「本次列车」
+            }
+            list.add(entry);
+        }
+        return list;
+    }
+
+    private static String[] card(final List<ScheduleEntry> entries, int index) {
+        if (index >= entries.size()) {
+            return new String[]{"本次列车", "--", "分钟", "终点站", "--", ""};
+        }
+        final ScheduleEntry entry = entries.get(index);
+        final long minutes = Math.max(0, (entry.arrivalMillis - System.currentTimeMillis()) / 60000L);
+        return new String[]{"本次列车", String.valueOf(minutes), "分钟", "终点站",
+                destinationOf(entry), entry.trainCars > 0 ? entry.trainCars + "编组" : ""};
+    }
+
+    /** {@code {首班车, HH:mm, 终点站}} / {@code {末班车, HH:mm, 终点站}}。 */
+    private static String[][] firstLastRows(BlockPidsBj.TileEntityBlockPidsBj entity) {
+        final long todayStart = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        ScheduleEntry first = null;
+        ScheduleEntry last = null;
+        for (final ScheduleEntry entry : allEntries(entity)) {
+            if (entry.arrivalMillis < todayStart) {
+                continue;
+            }
+            if (first == null || entry.arrivalMillis < first.arrivalMillis) {
+                first = entry;
+            }
+            if (last == null || entry.arrivalMillis > last.arrivalMillis) {
+                last = entry;
+            }
+        }
+        return new String[][]{firstLastRow("首班车", first), firstLastRow("末班车", last)};
+    }
+
+    private static String[] firstLastRow(final String label, final ScheduleEntry entry) {
+        if (entry == null) {
+            return new String[]{label, "--", "--"};
+        }
+        final String time = new SimpleDateFormat("HH:mm", Locale.ROOT).format(new Date(entry.arrivalMillis));
+        return new String[]{label, time, destinationOf(entry)};
+    }
+
+    private static String destinationOf(final ScheduleEntry entry) {
+        final Route route = ClientData.DATA_CACHE.routeIdMap.get(entry.routeId);
+        if (route == null) {
+            return "--";
+        }
+        try {
+            // 与 MTR 自身 PIDS 一致：用班次的站序，而不是列表下标；目的地可能带「|」分行
+            String destination = ClientData.DATA_CACHE.getFormattedRouteDestination(route, entry.currentStationIndex, "");
+            final int bar = destination.indexOf('|');
+            if (bar >= 0) {
+                destination = destination.substring(0, bar);
+            }
+            destination = destination.trim();
+            return destination.isEmpty() ? "--" : destination;
+        } catch (Exception e) {
+            return "--";
+        }
+    }
+
+    // ─────────────────────────── 滚动条 / 广告 ───────────────────────────
+
     private static final float MQ_X = 736F;
     private static final float MQ_Y = 650F;
     private static final float MQ_W = 1184F;
     private static final float MQ_H = 234F;
-    private static final float MQ_STRIP_H = 68F;
-    private static final long MQ_PERIOD_MS = 8000L;
+    private static final float MQ_SPEED_PX_PER_S = 30F;
+    /** 字号按条带高度定：0.47 × 234 ≈ 110px（原来 70px 太小）。 */
+    private static final int MQ_FONT_SIZE = Math.round(MQ_H * 0.47F);
     private final boolean rotate90;
 
-    private static final int MQ_FONT_SIZE = 70;
-    private static final float MQ_SPEED_PX_PER_S = 30F;
+    /** 滚动条：文字自下而上平移，只画落在条带内的那一截。 */
+    private void drawMarquee(final PoseStack matrices, final MultiBufferSource vertexConsumers,
+                             final Direction facing, final BlockPidsBj.TileEntityBlockPidsBj entity) {
+        final String message = marqueeMessage(entity);
+        final ResourceLocation texture = BjPidsTextures.marquee(message, (int) MQ_W, MQ_FONT_SIZE);
+        final int stripH = BjPidsTextures.heightOf(texture);
+        if (stripH <= 0) {
+            return;
+        }
+        final VertexConsumer consumer = vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true));
 
-    /** 滚动条：文字自下而上平移，两段拼接循环。 */
+        final BlockPidsBj.Category category = currentCategory(entity);
+        if (category != null && category.size() > 1) {
+            final long cycleNow = System.currentTimeMillis() / Math.max(1L, (long) ((stripH + MQ_H) / MQ_SPEED_PX_PER_S * 1000F));
+            final long[] last = LAST_CYCLE.computeIfAbsent(entity.getBlockPos().immutable(), key -> new long[]{cycleNow});
+            if (last[0] != cycleNow) {
+                last[0] = cycleNow;
+                final int next = (entity.getAdvertisementIndex() + 1) % category.size();
+                entity.setAdvertisementIndex(next);
+                entity.advertisement = category.get(next);
+            }
+        }
+
+        final long cycleMs = Math.max(1L, (long) ((stripH + MQ_H) / MQ_SPEED_PX_PER_S * 1000F));
+        final float progress = (System.currentTimeMillis() % cycleMs) / (float) cycleMs;
+        final float scroll = progress * (stripH + MQ_H);
+        // 条带顶边：scroll=0 时整条在条带底边之外（从下往上进场），scroll 增大则整体上移
+        final float y0 = MQ_Y + MQ_H - scroll;
+        // 只画落在 [MQ_Y, MQ_Y + MQ_H] 里的那一截，避免文字盖到广告区/边框上
+        final float top = Math.max(MQ_Y, y0);
+        final float bottom = Math.min(MQ_Y + MQ_H, y0 + stripH);
+        if (bottom <= top) {
+            return;
+        }
+        final float v1 = (top - y0) / stripH;
+        final float v2 = (bottom - y0) / stripH;
+        IDrawing.drawTexture(matrices, consumer, MQ_X, top, 0, MQ_X + MQ_W, bottom, 0,
+                0, v1, 1, v2, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
+    }
+
+    private static final Map<net.minecraft.core.BlockPos, long[]> LAST_CYCLE = new HashMap<>();
+
+    private static final float AD_X = 736F;
+    private static final float AD_Y = 0F;
+    private static final float AD_W = 1184F;
+    private static final float AD_H = 642F;
+
+    /** 右侧广告区：有广告就整张铺满，没有则留底板原样。 */
+    private void drawAdvertisement(final PoseStack matrices, final MultiBufferSource vertexConsumers,
+                                   final Direction facing, final BlockPidsBj.TileEntityBlockPidsBj entity) {
+        final BlockPidsBj.Advertisement advertisement = resolveAdvertisement(entity);
+        if (advertisement == null) {
+            return;
+        }
+        // 资源包里没有这张图时返回 null：宁可不画，也不要用未注册贴图画成黑紫
+        final ResourceLocation texture = BjPidsAds.textureFor(advertisement);
+        if (texture == null) {
+            return;
+        }
+        final VertexConsumer consumer = vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, false));
+        IDrawing.drawTexture(matrices, consumer, AD_X, AD_Y, 0, AD_X + AD_W, AD_Y + AD_H, 0,
+                0, 0, 1, 1, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
+    }
 
     private static BlockPidsBj.Advertisement resolveAdvertisement(final BlockPidsBj.TileEntityBlockPidsBj entity) {
         if (entity.advertisement != null) {
@@ -142,52 +401,6 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
         }
     }
 
-    private void drawMarquee(final com.mojang.blaze3d.vertex.PoseStack matrices, final MultiBufferSource vertexConsumers,
-                             final Direction facing, final BlockPidsBj.TileEntityBlockPidsBj entity) {
-        final String message = marqueeMessage(entity);
-        final ResourceLocation texture = BjPidsTextures.marquee(message, MQ_FONT_SIZE);
-        final com.mojang.blaze3d.vertex.VertexConsumer consumer =
-                vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true));
-        final BlockPidsBj.Category category = currentCategory(entity);
-        if (category != null && category.size() > 1) {
-            final long cycleNow = System.currentTimeMillis() / Math.max(1L, (long) ((BjPidsTextures.heightOf(texture) + MQ_H) / MQ_SPEED_PX_PER_S * 1000F));
-            final long[] last = LAST_CYCLE.computeIfAbsent(entity.getBlockPos().immutable(), key -> new long[]{cycleNow});
-            if (last[0] != cycleNow) {
-                last[0] = cycleNow;
-                final int next = (entity.getAdvertisementIndex() + 1) % category.size();
-                entity.setAdvertisementIndex(next);
-                entity.advertisement = category.get(next);
-            }
-        }
-        final int stripH = BjPidsTextures.heightOf(texture);
-        final long cycleMs = Math.max(1L, (long) ((stripH + MQ_H) / MQ_SPEED_PX_PER_S * 1000F));
-        final float progress = (System.currentTimeMillis() % cycleMs) / (float) cycleMs;
-        final float scroll = progress * (stripH + MQ_H);
-        final float y0 = MQ_Y + MQ_H - scroll;
-        IDrawing.drawTexture(matrices, consumer, MQ_X, y0, 0, MQ_X + MQ_W, y0 + stripH, 0,
-                0, 0, 1, 1, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
-    }
-
-    private static final java.util.Map<net.minecraft.core.BlockPos, long[]> LAST_CYCLE = new java.util.HashMap<>();
-
-    private static final float AD_X = 736F;
-    private static final float AD_Y = 0F;
-    private static final float AD_W = 1184F;
-    private static final float AD_H = 642F;
-
-    /** 右侧广告区：有广告就整张铺满，没有则留底板原样。 */
-    private void drawAdvertisement(final com.mojang.blaze3d.vertex.PoseStack matrices,
-                                   final MultiBufferSource vertexConsumers, final Direction facing,
-                                   final BlockPidsBj.TileEntityBlockPidsBj entity) {
-        final BlockPidsBj.Advertisement advertisement = resolveAdvertisement(entity);
-        if (advertisement == null || advertisement.image() == null) {
-            return;
-        }
-        final VertexConsumer consumer = vertexConsumers.getBuffer(MoreRenderLayers.getLight(advertisement.image(), false));
-        IDrawing.drawTexture(matrices, consumer, AD_X, AD_Y, 0, AD_X + AD_W, AD_Y + AD_H, 0,
-                0, 0, 1, 1, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
-    }
-
     private static String marqueeMessage(final BlockPidsBj.TileEntityBlockPidsBj entity) {
         final BlockPidsBj.Advertisement advertisement = resolveAdvertisement(entity);
         if (advertisement != null && advertisement.text() != null) {
@@ -196,51 +409,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
                 return text;
             }
         }
-        return mtr.mappings.Text.translatable("gui.use.pids_welcome").getString();
-    }
-
-    private static int lineColor(BlockPidsBj.TileEntityBlockPidsBj entity) {
-        for (final mtr.data.Route route : mtr.client.ClientData.ROUTES) {
-            for (final long platformId : entity.getPlatformIds()) {
-                if (route.containsPlatformId(platformId)) {
-                    return route.color;
-                }
-            }
-        }
-        return 0x00A0E9;
-    }
-
-    private static String lineNumber(BlockPidsBj.TileEntityBlockPidsBj entity) {
-        final mtr.data.Route route = route(entity);
-        return route == null || route.name == null ? "" : route.name.replaceAll("[^0-9]", "");
-    }
-
-    private static String lineName(BlockPidsBj.TileEntityBlockPidsBj entity) {
-        final mtr.data.Route route = route(entity);
-        if (route == null) {
-            return "号线";
-        }
-        final String name = mtr.mappings.Text.translatable(route.name == null ? "" : route.name).getString();
-        final String trimmed = name == null ? "" : name.trim();
-        return trimmed.isEmpty() ? "号线" : trimmed;
-    }
-
-    private static String[] card(java.util.List<mtr.data.ScheduleEntry> entries, int index) {
-        if (index >= entries.size()) {
-            return new String[]{"本次列车", "--", "分钟", "终点站", "--", ""};
-        }
-        final mtr.data.ScheduleEntry entry = entries.get(index);
-        final long minutes = Math.max(0, (entry.arrivalMillis - System.currentTimeMillis()) / 60000L);
-        final mtr.data.Route route = mtr.client.ClientData.DATA_CACHE.routeIdMap.get(entry.routeId);
-        String destination = "";
-        if (route != null) {
-            try {
-                final int platformIndex = index;
-                destination = mtr.client.ClientData.DATA_CACHE.getFormattedRouteDestination(route, entry.currentStationIndex, "").split("\\|")[0];
-            } catch (Exception ignored) {
-            }
-        }
-        return new String[]{"本次列车", String.valueOf(minutes), "分钟", "终点站", destination, entry.trainCars + "编组"};
+        return Text.translatable("gui.use.pids_welcome").getString();
     }
 
     /** 单面版：只画朝向面。 */

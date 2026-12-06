@@ -129,12 +129,8 @@ public class PidsBjConfigScreen extends ScreenMapper implements IGui {
 
         onlyFirstLastTrainCheckbox.setChecked(onlyFirstLastTrain);
         IDrawing.setPositionAndWidth(onlyFirstLastTrainCheckbox, SQUARE_SIZE, SQUARE_SIZE * 9 + TEXT_FIELD_PADDING * 2, PANEL_WIDTH);
-        addDrawableChild(onlyFirstLastTrainCheckbox);
-
-        // 吊板版 PIDS 没有「仅显示首末车时间」这个功能，直接不显示该复选框。
+        // 原来同一行又 addDrawableChild 了一次，控件被注册两遍（尺寸/点击区域错乱）
         if (!psdTopScreen) {
-            onlyFirstLastTrainCheckbox.setChecked(onlyFirstLastTrain);
-            IDrawing.setPositionAndWidth(onlyFirstLastTrainCheckbox, SQUARE_SIZE, SQUARE_SIZE * 9 + TEXT_FIELD_PADDING * 2, PANEL_WIDTH);
             addDrawableChild(onlyFirstLastTrainCheckbox);
         }
     }
@@ -195,16 +191,27 @@ public class PidsBjConfigScreen extends ScreenMapper implements IGui {
     }
 
     private void sendConfigToServer(Set<Long> platformIds, int displayPage, boolean useRealTime, boolean onlyFirstLastTrain) {
-        // 直接写回本机的方块实体：PIDS 的显示数据只影响客户端渲染，
-        // 单人/局域网下这样即可立即生效（TJM 走服务端包，USE 暂用客户端写入）。
         final net.minecraft.world.level.Level level = net.minecraft.client.Minecraft.getInstance().level;
         if (level == null) {
             return;
         }
         final net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(blockPos);
-        if (blockEntity instanceof younin.use.block.BlockPidsBj.TileEntityBlockPidsBj entity) {
-            entity.setData(new String[0], new boolean[0], platformIds, displayPage, useRealTime, onlyFirstLastTrain);
-            entity.setChanged();
+        if (!(blockEntity instanceof younin.use.block.BlockPidsBj.TileEntityBlockPidsBj entity)) {
+            return;
         }
+
+        // messages[0] 里带首末班/实时开关的隐藏标记，走 MTR 的 PIDS 配置包即可存到服务端
+        final String[] messages = entity.messagesWithFlags();
+        final boolean[] hideArrival = new boolean[entity.getMaxArrivals()];
+        for (int i = 0; i < hideArrival.length; i++) {
+            hideArrival[i] = entity.getHideArrival(i);
+        }
+
+        // 先写本机方块实体：单人/客户端立刻生效，不用等一个 tick 的回包
+        entity.setData(messages, hideArrival, platformIds, displayPage, useRealTime, onlyFirstLastTrain);
+        entity.setChanged();
+
+        // 再同步到服务端：只有服务端知道站台，PIDS 才会收到该站的到站/时刻表数据
+        mtr.packet.PacketTrainDataGuiClient.sendPIDSConfigC2S(blockPos, blockPos, messages, hideArrival, platformIds, displayPage);
     }
 }
