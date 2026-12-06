@@ -209,7 +209,6 @@ public class PidsBjConfigScreen extends ScreenMapper implements IGui {
 
         // 先写本机方块实体：单人/客户端立刻生效，不用等一个 tick 的回包
         entity.setData(messages, hideArrival, platformIds, displayPage, useRealTime, onlyFirstLastTrain);
-        younin.use.render.RenderPidsBj.setFirstLastMode(blockPos, onlyFirstLastTrain);
         entity.setChanged();
 
         // 再同步到服务端：只有服务端知道站台，PIDS 才会收到该站的到站/时刻表数据
