@@ -161,7 +161,7 @@ public final class BjPidsPainter {
             cn[0] += 66;
             cn[2] += 78;
             final float[] en = BOX[BADGE_LATIN].clone();
-            en[0] -= 116;
+            en[0] -= 131;
             en[2] += 20;
             textInBox(g, lineName, cn, Color.WHITE);
             textInBox(g, lineLatin, en, Color.WHITE);
@@ -218,7 +218,7 @@ public final class BjPidsPainter {
             cn[0] += 66;
             cn[2] += 78;
             final float[] en = BOX[BADGE_LATIN].clone();
-            en[0] -= 116;
+            en[0] -= 131;
             en[2] += 20;
             textInBox(g, lineName, cn, Color.WHITE);
             textInBox(g, lineLatin, en, Color.WHITE);
