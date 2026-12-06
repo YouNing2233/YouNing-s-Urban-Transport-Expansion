@@ -209,27 +209,11 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
 
     /** 线路名形如 {@code 1号线} / {@code 机场线||...}：拆出数字与「号线」后缀。 */
     private static LineInfo toLineInfo(final String rawName, final int color) {
-        String full = rawName == null ? "" : rawName;
-        final int separator = full.indexOf("||");
-        if (separator >= 0) {
-            full = full.substring(0, separator);
-        }
-        full = Text.translatable(full.trim()).getString().trim();
-        String number = full.replaceAll("[^0-9]", "");
-        if (number.length() > 3) {
-            number = number.substring(0, 3);
-        }
-        String suffix;
-        final int lineWord = full.indexOf("号线");
-        if (lineWord >= 0) {
-            suffix = "号线";
-        } else {
-            suffix = full.replaceAll("[0-9０-９]", "").trim();
-            if (suffix.isEmpty()) {
-                suffix = "号线";
-            }
-        }
-        return new LineInfo(number, suffix, color);
+        final String full = rawName == null ? "" : rawName.split("\\|")[0].trim();
+        final String translated = full.isEmpty() ? "" : Text.translatable(full).getString().trim();
+        final String source = translated.isEmpty() ? full : translated;
+        final String number = source.replaceAll("[^0-9A-Za-z]", "");
+        return new LineInfo(number, "号线", color);
     }
 
     private record LineInfo(String number, String name, int color) {
