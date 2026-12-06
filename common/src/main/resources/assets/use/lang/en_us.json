@@ -5,6 +5,7 @@
   "block.use.apg_door_wide": "Three-leaf PSD Door (Half Height)",
   "block.use.logo": "Beijing Subway Logo",
   "block.use.pids_bj": "Passenger Information Display (Beijing)",
+  "block.use.pids_bj_pole": "Passenger Information Display Pole (Beijing)",
   "block.use.pids_bj_single": "Passenger Information Display (Beijing, Single)",
   "block.use.psd_door_wide": "Three-leaf PSD Door (Full Height)",
   "block.use.psd_top_wide": "Platform Screen Door Top (Wide)",
@@ -27,5 +28,6 @@
   "message.use.wide_door.open_right": "Doors: two leaves open on the right",
   "modmenu.descriptionTranslation.use": "YouNing's Urban Transport Expansion",
   "modmenu.nameTranslation.use": "USE",
+  "tooltip.use.pids_bj_pole": "Must be placed on a Passenger Information Display (Beijing)",
   "tooltip.use.wide_door": "Use the Dispatcher's Baton to change how it opens"
 }

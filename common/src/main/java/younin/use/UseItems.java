@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import younin.use.block.BlockLogo;
 import younin.use.block.BlockPidsBj;
 import younin.use.block.BlockPidsBjSingle;
+import younin.use.block.BlockPidsBjPole;
 import younin.use.block.BlockStationNameBj;
 import younin.use.block.UseEmblem;
 
@@ -74,12 +75,16 @@ public final class UseItems {
 
     public static final RegistrySupplier<Block> PIDS_BJ_SINGLE = BLOCKS.register("pids_bj_single",
             () -> new BlockPidsBjSingle());
+    public static final RegistrySupplier<Block> PIDS_BJ_POLE = BLOCKS.register("pids_bj_pole",
+            () -> new BlockPidsBjPole());
 
     public static final RegistrySupplier<Item> PIDS_BJ_ITEM = ITEMS.register("pids_bj",
             () -> new BlockItem(PIDS_BJ.get(), new Item.Properties()));
 
     public static final RegistrySupplier<Item> PIDS_BJ_SINGLE_ITEM = ITEMS.register("pids_bj_single",
             () -> new BlockItem(PIDS_BJ_SINGLE.get(), new Item.Properties()));
+    public static final RegistrySupplier<Item> PIDS_BJ_POLE_ITEM = ITEMS.register("pids_bj_pole",
+            () -> new BlockItem(PIDS_BJ_POLE.get(), new Item.Properties()));
 
     // ── 三扇宽屏蔽门 / 三格吊板（按要求暂停注册）────────────────────
     // 代码仍保留在 block/、item/、render/ 下，恢复时把下面注释放开，

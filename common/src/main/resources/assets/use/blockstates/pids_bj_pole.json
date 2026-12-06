@@ -1,0 +1,94 @@
+{
+  "variants": {
+    "facing=north,type=0": {
+      "model": "use:block/pids_bj_pole"
+    },
+    "facing=north,type=1": {
+      "model": "use:block/pids_bj_pole"
+    },
+    "facing=north,type=2": {
+      "model": "use:block/pids_bj_pole"
+    },
+    "facing=north,type=3": {
+      "model": "use:block/pids_bj_pole"
+    },
+    "facing=north,type=4": {
+      "model": "use:block/pids_bj_pole"
+    },
+    "facing=north,type=5": {
+      "model": "use:block/pids_bj_pole"
+    },
+    "facing=east,type=0": {
+      "model": "use:block/pids_bj_pole",
+      "y": 90
+    },
+    "facing=east,type=1": {
+      "model": "use:block/pids_bj_pole",
+      "y": 90
+    },
+    "facing=east,type=2": {
+      "model": "use:block/pids_bj_pole",
+      "y": 90
+    },
+    "facing=east,type=3": {
+      "model": "use:block/pids_bj_pole",
+      "y": 90
+    },
+    "facing=east,type=4": {
+      "model": "use:block/pids_bj_pole",
+      "y": 90
+    },
+    "facing=east,type=5": {
+      "model": "use:block/pids_bj_pole",
+      "y": 90
+    },
+    "facing=south,type=0": {
+      "model": "use:block/pids_bj_pole",
+      "y": 180
+    },
+    "facing=south,type=1": {
+      "model": "use:block/pids_bj_pole",
+      "y": 180
+    },
+    "facing=south,type=2": {
+      "model": "use:block/pids_bj_pole",
+      "y": 180
+    },
+    "facing=south,type=3": {
+      "model": "use:block/pids_bj_pole",
+      "y": 180
+    },
+    "facing=south,type=4": {
+      "model": "use:block/pids_bj_pole",
+      "y": 180
+    },
+    "facing=south,type=5": {
+      "model": "use:block/pids_bj_pole",
+      "y": 180
+    },
+    "facing=west,type=0": {
+      "model": "use:block/pids_bj_pole",
+      "y": 270
+    },
+    "facing=west,type=1": {
+      "model": "use:block/pids_bj_pole",
+      "y": 270
+    },
+    "facing=west,type=2": {
+      "model": "use:block/pids_bj_pole",
+      "y": 270
+    },
+    "facing=west,type=3": {
+      "model": "use:block/pids_bj_pole",
+      "y": 270
+    },
+    "facing=west,type=4": {
+      "model": "use:block/pids_bj_pole",
+      "y": 270
+    },
+    "facing=west,type=5": {
+      "model": "use:block/pids_bj_pole",
+      "y": 270
+    }
+  }
+}

@@ -5,6 +5,7 @@
   "block.use.apg_door_wide": "三扇宽屏蔽门（半高）",
   "block.use.logo": "北京地铁Logo",
   "block.use.pids_bj": "乘客资讯显示屏（北京）",
+  "block.use.pids_bj_pole": "乘客资讯显示屏柱（北京）",
   "block.use.pids_bj_single": "乘客资讯显示屏（北京、单面）",
   "block.use.psd_door_wide": "三扇宽屏蔽门（全高）",
   "block.use.psd_top_wide": "屏蔽门吊板（三格）",
@@ -27,5 +28,6 @@
   "message.use.wide_door.open_right": "开门方式：右侧两扇开",
   "modmenu.descriptionTranslation.use": "YouNing's Urban Transport Expansion",
   "modmenu.nameTranslation.use": "USE",
+  "tooltip.use.pids_bj_pole": "必须放在乘客资讯显示屏（北京）上",
   "tooltip.use.wide_door": "用调度棒右键切换开门方式"
 }
