@@ -7,7 +7,6 @@
   "block.use.pids_bj_single": "Passenger Information Display (Beijing, Single)",
   "block.use.psd_door_wide": "Three-leaf PSD Door (Full Height)",
   "block.use.psd_top_wide": "Platform Screen Door Top (Wide)",
-  "block.use.use_emblem": "USE Emblem",
   "gui.use.pids_welcome": "Welcome to Beijing Subway!",
   "itemGroup.use.beijing": "[USE] Beijing Metro",
   "itemGroup.use.main": "[USE] Main Tab",
@@ -17,5 +16,5 @@
   "modmenu.descriptionTranslation.use": "YouNing's Urban Transport Expansion",
   "modmenu.nameTranslation.use": "USE",
   "tooltip.use.wide_door": "Use the Dispatcher's Baton to change how it opens",
-  "block.use.logo": "Beijing Subway Sign"
+  "block.use.logo": "Beijing Subway Logo"
 }

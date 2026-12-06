@@ -31,7 +31,10 @@ public class BlockLogo extends HorizontalDirectionalBlock {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         final Direction face = context.getClickedFace();
-        return face.getAxis().isVertical() ? null : defaultBlockState().setValue(FACING, face);
+        if (face.getAxis().isVertical()) {
+            return null;
+        }
+        return defaultBlockState().setValue(FACING, face.getOpposite());
     }
 
     @Override
