@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import younin.use.block.BlockLogo;
 import younin.use.block.BlockPidsBj;
 import younin.use.block.BlockPidsBjSingle;
 import younin.use.block.UseEmblem;
@@ -31,6 +32,11 @@ public final class UseItems {
 
     public static final RegistrySupplier<Item> USE_EMBLEM_ITEM = ITEMS.register("use_emblem",
             () -> new BlockItem(USE_EMBLEM.get(), new Item.Properties()));
+
+    public static final RegistrySupplier<Block> LOGO = BLOCKS.register("logo", BlockLogo::new);
+
+    public static final RegistrySupplier<Item> LOGO_ITEM = ITEMS.register("logo",
+            () -> new BlockItem(LOGO.get(), new Item.Properties()));
 
     public static final RegistrySupplier<Block> PIDS_BJ = BLOCKS.register("pids_bj",
             () -> new BlockPidsBj());
@@ -75,7 +81,7 @@ public final class UseItems {
         TABS.register();
         UseBlockEntityTypes.register();
         CreativeTabRegistry.append(MAIN_TAB, USE_EMBLEM_ITEM.get());
-        CreativeTabRegistry.append(BEIJING_TAB, PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get());
+        CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get());
         // CreativeTabRegistry.append(BEIJING_TAB, PSD_DOOR_WIDE_ITEM.get(), APG_DOOR_WIDE_ITEM.get());
     }
 }

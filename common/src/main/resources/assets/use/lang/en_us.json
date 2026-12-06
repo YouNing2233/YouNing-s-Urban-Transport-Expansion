@@ -16,5 +16,6 @@
   "message.use.wide_door.open_right": "Doors: two leaves open on the right",
   "modmenu.descriptionTranslation.use": "YouNing's Urban Transport Expansion",
   "modmenu.nameTranslation.use": "USE",
-  "tooltip.use.wide_door": "Use the Dispatcher's Baton to change how it opens"
+  "tooltip.use.wide_door": "Use the Dispatcher's Baton to change how it opens",
+  "block.use.logo": "Beijing Subway Sign"
 }
