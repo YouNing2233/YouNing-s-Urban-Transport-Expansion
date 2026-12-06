@@ -297,6 +297,20 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
      *
      * <p>没有可用的车辆段发车表时整行显示 {@code --}：宁可空着，也不拿「已知最早/最晚」冒充首末班。</p>
      */
+
+    /** UTC 当日毫秒 -> 本地当日毫秒（与 TJM 一致）。 */
+    private static long toLocalMillisOfDay(long utcMillisOfDay) {
+        final long offset = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis());
+        return ((utcMillisOfDay + offset) % 86_400_000L + 86_400_000L) % 86_400_000L;
+    }
+
+    /** 用 UTC 时区格式化「本地当日毫秒」，避免二次时移。 */
+    private static String formatMillisOfDay(int millisOfDay) {
+        final java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT);
+        format.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        return format.format(new java.util.Date(millisOfDay));
+    }
+
     private static String[][] firstLastRows(BlockPidsBj.TileEntityBlockPidsBj entity) {
         final Route route = findRoute(entity);
         final String destination = route == null ? "--" : terminalDestination(route, resolvePlatformIds(entity));
@@ -312,11 +326,11 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
         int first = -1;
         int last = -1;
         for (final Depot depot : ClientData.DEPOTS) {
-            if (depot == null || !depot.useRealTime || !depot.routeIds.contains(route.id)) {
+            if (depot == null || !depot.routeIds.contains(route.id)) {
                 continue;
             }
             for (final int departure : depot.departures) {
-                final int millisOfDay = Math.floorMod(departure, 86_400_000);
+                final int millisOfDay = (int) toLocalMillisOfDay(Math.floorMod(departure, 86_400_000));
                 if (first < 0 || millisOfDay < first) {
                     first = millisOfDay;
                 }
