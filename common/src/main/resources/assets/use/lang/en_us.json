@@ -18,6 +18,7 @@
   "gui.tjmetro.only_first_last_train": "Show first / last train times only",
   "gui.tjmetro.play_advertisements": "Select advertisements",
   "gui.tjmetro.use_real_time": "Use live train data",
+  "gui.use.pids.arriving": "Arriving",
   "gui.use.pids_welcome": "Welcome to Beijing Subway!",
   "itemGroup.use.beijing": "[USE] Beijing Metro",
   "itemGroup.use.main": "[USE] Main Tab",

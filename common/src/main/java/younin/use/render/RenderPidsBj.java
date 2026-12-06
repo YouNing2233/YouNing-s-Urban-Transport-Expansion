@@ -90,9 +90,11 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
         } else {
             final List<ScheduleEntry> entries = arrivals(entity);
             final String[][] cards = new String[][]{card(entries, 0), card(entries, 1)};
+            // 60 秒内切「即将到达」时缓存键要跟着变，否则最多少 5 秒不切换。
+            final String imminent = BjPidsPainter.IMMINENT.equals(cards[0][1]) ? "/arriving" : "";
             texture = BjPidsTextures.of(
                     "pids/" + entity.getBlockPos().asLong() + "/" + line.number() + "/" + line.color()
-                            + "/" + (entries.isEmpty() ? "" : entries.get(0).arrivalMillis / 60000L),
+                            + "/" + (entries.isEmpty() ? "" : entries.get(0).arrivalMillis / 60000L) + imminent,
                     () -> BjPidsPainter.paintNormal(date, clock, line.number(), line.name(), line.color(), cards, "", ""));
         }
 
@@ -271,12 +273,17 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
             return new String[]{"本次列车", "--", "分钟", "终点站", "--", ""};
         }
         final ScheduleEntry entry = entries.get(index);
-        // 向上取整：1 分 10 秒显示 2 分钟（天津版同样是「够 1 分钟就算 1 分钟」）；
-        // 已经到点/过点的显示 0，配合「分钟」读作即将到站。
-        final long diffMillis = entry.arrivalMillis - System.currentTimeMillis();
-        final long minutes = diffMillis <= 0L ? 0L : (long) Math.ceil(diffMillis / 60000.0D);
+        final String cars = entry.trainCars > 0 ? entry.trainCars + "编组" : "";
+        final long remainingMs = entry.arrivalMillis - System.currentTimeMillis();
+        // 到站 60 秒内（含已经到点/过点）：不再显示分钟数，改画「即将到达」。
+        if (remainingMs <= 60_000L) {
+            return new String[]{"本次列车", BjPidsPainter.IMMINENT,
+                    Text.translatable("gui.use.pids.arriving").getString(), "终点站", destinationOf(entry), cars};
+        }
+        // 向上取整：1 分 10 秒显示 2 分钟（天津版同样是「够 1 分钟就算 1 分钟」）。
+        final long minutes = (long) Math.ceil(remainingMs / 60000.0D);
         return new String[]{"本次列车", String.valueOf(minutes), "分钟", "终点站",
-                destinationOf(entry), entry.trainCars > 0 ? entry.trainCars + "编组" : ""};
+                destinationOf(entry), cars};
     }
 
     /**

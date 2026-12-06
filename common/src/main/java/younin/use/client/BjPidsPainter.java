@@ -30,6 +30,12 @@ public final class BjPidsPainter {
     private static final int[] DEST_VALUE = {11, 17};
     private static final int AD = 18, MARQUEE = 19;
 
+    /**
+     * 正常模式卡片里 {@code card[1]} 的哨兵值：到站 60 秒内不再显示分钟数，
+     * 改为把数字格与单位格合并成一整块，居中画 {@code card[2]} 的「即将到达」。
+     */
+    public static final String IMMINENT = "@imminent";
+
     private static final float[][] BOX = {
             {13, 35, 381, 84}, {72, 114, 345, 196},
             // 线路徽标整体右移 25px：原来文字起点（395）比徽标底色左边（406）还靠左，视觉上偏左
@@ -40,6 +46,23 @@ public final class BjPidsPainter {
             {20, 778, 174, 826}, {382, 777, 725, 826},
             {1110, 246, 1637, 415}, {761, 679, 1689, 753},
     };
+
+    /**
+     * 「即将到达」用的合并框：数字格与单位格并成一块。
+     * 0/x 取两框左边界最小值，2/y 取两框右/下边界最大值，高度因此覆盖较高的一式。
+     * 计算结果：卡片 1 = {398, 288, 693, 377}，卡片 2 = {368, 620, 692, 709}。
+     */
+    private static final float[][] MERGED = new float[2][];
+
+    static {
+        for (int i = 0; i < 2; i++) {
+            final float[] n = BOX[NUMBER[i]];
+            final float[] u = BOX[UNIT[i]];
+            MERGED[i] = new float[]{
+                    Math.min(n[0], u[0]), Math.min(n[1], u[1]),
+                    Math.max(n[2], u[2]), Math.max(n[3], u[3])};
+        }
+    }
 
     private BjPidsPainter() {
     }
@@ -91,6 +114,11 @@ public final class BjPidsPainter {
 
     /** 在给定框内把文字缩到刚好放得下，左下角对齐。 */
     private static void textInBox(Graphics2D g, String s, float[] b, Color color) {
+        textInBox(g, s, b, color, false);
+    }
+
+    /** {@code centerX} 为真时水平居中（「即将到达」整块合并框用），否则左下角对齐。 */
+    private static void textInBox(Graphics2D g, String s, float[] b, Color color, boolean centerX) {
         if (s == null || s.isEmpty()) {
             return;
         }
@@ -109,7 +137,7 @@ public final class BjPidsPainter {
         }
         g.setFont(font);
         g.setColor(color);
-        g.drawString(s, x0, y0 + m.getAscent());
+        g.drawString(s, centerX ? x0 + (tw - m.stringWidth(s)) / 2 : x0, y0 + m.getAscent());
     }
 
     /** 正常模式：两张卡片各显示一班车。 */
@@ -137,9 +165,14 @@ public final class BjPidsPainter {
                 continue;
             }
             // {本次列车标签, 分钟数, 单位, 终点站标签, 终点站, 编组}
+            // 分钟数为 IMMINENT 时，数字格 + 单位格并成一块，居中画 card[2] 的「即将到达」。
             text(g, card[0], LABEL[i], Color.WHITE);
-            text(g, card[1], NUMBER[i], Color.WHITE);
-            text(g, card[2], UNIT[i], Color.WHITE);
+            if (IMMINENT.equals(card[1])) {
+                textInBox(g, card[2], MERGED[i], Color.WHITE, true);
+            } else {
+                text(g, card[1], NUMBER[i], Color.WHITE);
+                text(g, card[2], UNIT[i], Color.WHITE);
+            }
             text(g, card[3], DEST_LABEL[i], Color.WHITE);
             text(g, card[4], DEST_VALUE[i], Color.WHITE);
             text(g, card[5], CARS[i], new Color(0xBDD7FF));
