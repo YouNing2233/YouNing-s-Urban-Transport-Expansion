@@ -64,7 +64,7 @@ public class RenderStationNameBj extends BlockEntityRendererMapper<BlockStationN
         for (final Route route : ClientData.ROUTES) {
             boolean hit = false;
             for (final mtr.data.Platform platform : ClientData.PLATFORMS) {
-                if (platform.inArea(pos) && route.containsPlatformId(platform.id)) {
+                if (platform.containsPos(pos) && route.containsPlatformId(platform.id)) {
                     hit = true;
                     break;
                 }
