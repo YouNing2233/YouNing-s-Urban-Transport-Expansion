@@ -26,7 +26,12 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     private static final float PX_PER_BLOCK = 1920F / (251F / 128F); // 与天津版同尺寸：画布 251px = 1.96 格
 
     public RenderPidsBj(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context context) {
+        this(context, true);
+    }
+
+    protected RenderPidsBj(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context context, final boolean rotate90) {
         super(context.getBlockEntityRenderDispatcher());
+        this.rotate90 = rotate90;
     }
 
     @Override
@@ -35,7 +40,9 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
             younin.use.client.BjPidsAds.load(net.minecraft.client.Minecraft.getInstance().getResourceManager());
         }
 
-        if (entity.getLevel() == null || !(entity.getLevel().getBlockState(entity.getBlockPos()).getBlock() instanceof younin.use.block.BlockPidsBj)) {
+        if (entity.getLevel() == null
+                || !(entity.getLevel().getBlockState(entity.getBlockPos()).getBlock() instanceof younin.use.block.BlockPidsBj block)
+                || !block.canStoreData(entity.getLevel(), entity.getBlockPos())) {
             return;
         }
 
@@ -53,7 +60,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
 
         matrices.pushPose();
         matrices.translate(0.5, 0.85, 0.5);
-        matrices.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-facing.toYRot()));
+        matrices.mulPose(com.mojang.math.Axis.YP.rotationDegrees((rotate90 ? 90F : 0F) - facing.toYRot()));
         matrices.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180));
         matrices.translate(-0.478, 0, -0.478);
         matrices.scale(1F / PX_PER_BLOCK, 1F / PX_PER_BLOCK, 1F / PX_PER_BLOCK);
@@ -104,7 +111,9 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     private static final float MQ_H = 234F;
     private static final float MQ_STRIP_H = 68F;
     private static final long MQ_PERIOD_MS = 8000L;
-    private static final int MQ_FONT_SIZE = 35;
+    private final boolean rotate90;
+
+    private static final int MQ_FONT_SIZE = 70;
     private static final float MQ_SPEED_PX_PER_S = 30F;
 
     /** 滚动条：文字自下而上平移，两段拼接循环。 */
@@ -174,7 +183,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
         if (advertisement == null || advertisement.image() == null) {
             return;
         }
-        final VertexConsumer consumer = vertexConsumers.getBuffer(MoreRenderLayers.getLight(advertisement.image(), true));
+        final VertexConsumer consumer = vertexConsumers.getBuffer(MoreRenderLayers.getLight(advertisement.image(), false));
         IDrawing.drawTexture(matrices, consumer, AD_X, AD_Y, 0, AD_X + AD_W, AD_Y + AD_H, 0,
                 0, 0, 1, 1, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
     }
@@ -212,7 +221,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
             return "号线";
         }
         final String name = mtr.mappings.Text.translatable(route.name == null ? "" : route.name).getString();
-        final String trimmed = name == null ? "" : name.replaceAll("[0-9]", "").trim();
+        final String trimmed = name == null ? "" : name.trim();
         return trimmed.isEmpty() ? "号线" : trimmed;
     }
 
@@ -237,6 +246,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     /** 单面版：只画朝向面。 */
     public static class Single extends RenderPidsBj<BlockPidsBjSingle.TileEntityBlockPidsBjSingle> {
         public Single(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context context) {
+            super(context, false);
             super(context);
         }
     }
