@@ -35,7 +35,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
             younin.use.client.BjPidsAds.load(net.minecraft.client.Minecraft.getInstance().getResourceManager());
         }
 
-        if (!((younin.use.block.BlockPidsBj) entity.getLevel().getBlockState(entity.getBlockPos()).getBlock()).canStoreData(entity.getLevel(), entity.getBlockPos())) {
+        if (entity.getLevel() == null || !(entity.getLevel().getBlockState(entity.getBlockPos()).getBlock() instanceof younin.use.block.BlockPidsBj)) {
             return;
         }
 
@@ -109,6 +109,19 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
 
     /** 滚动条：文字自下而上平移，两段拼接循环。 */
 
+    private static BlockPidsBj.Advertisement resolveAdvertisement(final BlockPidsBj.TileEntityBlockPidsBj entity) {
+        if (entity.advertisement != null) {
+            return entity.advertisement;
+        }
+        final BlockPidsBj.Category category = currentCategory(entity);
+        if (category == null || category.isEmpty()) {
+            return null;
+        }
+        final int index = Math.max(0, entity.getAdvertisementIndex()) % category.size();
+        entity.advertisement = category.get(index);
+        return entity.advertisement;
+    }
+
     private static BlockPidsBj.Category currentCategory(final BlockPidsBj.TileEntityBlockPidsBj entity) {
         try {
             if (BlockPidsBj.CATEGORIES.isEmpty() || entity.getCategories().isEmpty()) {
@@ -157,7 +170,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     private void drawAdvertisement(final com.mojang.blaze3d.vertex.PoseStack matrices,
                                    final MultiBufferSource vertexConsumers, final Direction facing,
                                    final BlockPidsBj.TileEntityBlockPidsBj entity) {
-        final BlockPidsBj.Advertisement advertisement = entity.advertisement;
+        final BlockPidsBj.Advertisement advertisement = resolveAdvertisement(entity);
         if (advertisement == null || advertisement.image() == null) {
             return;
         }
@@ -167,7 +180,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     }
 
     private static String marqueeMessage(final BlockPidsBj.TileEntityBlockPidsBj entity) {
-        final BlockPidsBj.Advertisement advertisement = entity.advertisement;
+        final BlockPidsBj.Advertisement advertisement = resolveAdvertisement(entity);
         if (advertisement != null && advertisement.text() != null) {
             final String text = advertisement.text().getString().trim();
             if (!text.isEmpty()) {
