@@ -40,6 +40,17 @@ public final class BjPidsPainter {
             {1110, 246, 1637, 415}, {761, 679, 1689, 753},
     };
 
+    /** 徽标及其文字整体右移的像素数（1920×885 基准）。 */
+    private static final float BADGE_SHIFT_X = 56F;
+
+    static {
+        for (int i = 2; i <= BADGE_LATIN; i++) {
+            BOX[i][0] += BADGE_SHIFT_X;
+            BOX[i][2] += BADGE_SHIFT_X;
+        }
+    }
+
+
     private BjPidsPainter() {
     }
 
