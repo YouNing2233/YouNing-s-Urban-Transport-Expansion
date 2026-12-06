@@ -204,7 +204,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
                 return toLineInfo(fromSchedule.name, fromSchedule.color);
             }
         }
-        return new LineInfo("", "号线", DEFAULT_LINE_COLOR);
+        return new LineInfo("", "号线", "Line", DEFAULT_LINE_COLOR);
     }
 
     /** 线路名形如 {@code 1号线} / {@code 机场线||...}：拆出数字与「号线」后缀。 */
