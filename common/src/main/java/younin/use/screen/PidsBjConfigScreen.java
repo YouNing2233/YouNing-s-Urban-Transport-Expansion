@@ -201,7 +201,7 @@ public class PidsBjConfigScreen extends ScreenMapper implements IGui {
         }
 
         // messages[0] 里带首末班/实时开关的隐藏标记，走 MTR 的 PIDS 配置包即可存到服务端
-        final String[] messages = entity.messagesWithFlags();
+        final String[] messages = entity.messagesWithFlags(useRealTime, onlyFirstLastTrain);
         final boolean[] hideArrival = new boolean[entity.getMaxArrivals()];
         for (int i = 0; i < hideArrival.length; i++) {
             hideArrival[i] = entity.getHideArrival(i);

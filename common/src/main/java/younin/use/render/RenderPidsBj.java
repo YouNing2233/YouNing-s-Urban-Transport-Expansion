@@ -49,12 +49,17 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     private static final int DEFAULT_LINE_COLOR = 0x00A0E9;
 
     public RenderPidsBj(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context context) {
-        this(context, true);
+        this(context, true, true);
     }
 
-    protected RenderPidsBj(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context context, final boolean rotate90) {
+    /**
+     * @param rotate90   面板是否相对朝向再转 90°
+     * @param doubleSided 双面版画正反两面；单面板（Single）只画朝向面
+     */
+    protected RenderPidsBj(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context context, final boolean rotate90, final boolean doubleSided) {
         super(context.getBlockEntityRenderDispatcher());
         this.rotate90 = rotate90;
+        this.doubleSided = doubleSided;
     }
 
     @Override
@@ -65,6 +70,8 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
         if (entity.getLevel() == null
                 || !(entity.getLevel().getBlockState(entity.getBlockPos()).getBlock() instanceof BlockPidsBj block)
                 || !block.canStoreData(entity.getLevel(), entity.getBlockPos())) {
+            // 只有「存数据」的那一半负责绘制：双面版由它把背面一起画出来（与天津版一致），
+            // 单面版的假半块不画任何东西。
             return;
         }
 
@@ -90,9 +97,23 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
                     () -> BjPidsPainter.paintNormal(date, clock, line.number(), line.name(), line.color(), cards, "", ""));
         }
 
+        // 双面版：正面按 FACING 画一次，背面用外侧那一半的方块位置 + 相反朝向再画一次
+        //（与天津版 RenderPIDSTianjin 相同做法；背面的贴图由矩阵 180° 旋转保证文字不反）。
+        renderFace(matrices, vertexConsumers, entity, facing, texture, 0F, 0F);
+        if (doubleSided) {
+            final Direction back = facing.getOpposite();
+            renderFace(matrices, vertexConsumers, entity, back, texture,
+                    facing.getStepX(), facing.getStepZ());
+        }
+    }
+
+    /** 画一个朝向的面：整块贴图 + 广告 + 滚动条。 */
+    private void renderFace(final PoseStack matrices, final MultiBufferSource vertexConsumers,
+                            final T entity, final Direction face,
+                            final ResourceLocation texture, final float offsetX, final float offsetZ) {
         matrices.pushPose();
-        matrices.translate(0.5, 0.85, 0.5);
-        matrices.mulPose(com.mojang.math.Axis.YP.rotationDegrees((rotate90 ? 90F : 0F) - facing.toYRot()));
+        matrices.translate(0.5 + offsetX, 0.85, 0.5 + offsetZ);
+        matrices.mulPose(com.mojang.math.Axis.YP.rotationDegrees((rotate90 ? 90F : 0F) - face.toYRot()));
         matrices.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180));
         matrices.translate(-0.478, 0, -0.478);
         matrices.scale(1F / PX_PER_BLOCK, 1F / PX_PER_BLOCK, 1F / PX_PER_BLOCK);
@@ -100,9 +121,9 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
         matrices.translate(0, 0.05, 0);
 
         final VertexConsumer consumer = vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true));
-        IDrawing.drawTexture(matrices, consumer, 0, 0, 0, CANVAS_W, CANVAS_H, 0, 0, 0, 1, 1, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
-        drawAdvertisement(matrices, vertexConsumers, facing, entity);
-        drawMarquee(matrices, vertexConsumers, facing, entity);
+        IDrawing.drawTexture(matrices, consumer, 0, 0, 0, CANVAS_W, CANVAS_H, 0, 0, 0, 1, 1, face, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
+        drawAdvertisement(matrices, vertexConsumers, face, entity);
+        drawMarquee(matrices, vertexConsumers, face, entity);
         matrices.popPose();
     }
 
@@ -251,7 +272,10 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
             return new String[]{"本次列车", "--", "分钟", "终点站", "--", ""};
         }
         final ScheduleEntry entry = entries.get(index);
-        final long minutes = Math.max(0, (entry.arrivalMillis - System.currentTimeMillis()) / 60000L);
+        // 向上取整：1 分 10 秒显示 2 分钟（天津版同样是「够 1 分钟就算 1 分钟」）；
+        // 已经到点/过点的显示 0，配合「分钟」读作即将到站。
+        final long diffMillis = entry.arrivalMillis - System.currentTimeMillis();
+        final long minutes = diffMillis <= 0L ? 0L : (long) Math.ceil(diffMillis / 60000.0D);
         return new String[]{"本次列车", String.valueOf(minutes), "分钟", "终点站",
                 destinationOf(entry), entry.trainCars > 0 ? entry.trainCars + "编组" : ""};
     }
@@ -312,6 +336,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     /** 字号按条带高度定：0.47 × 234 ≈ 110px（原来 70px 太小）。 */
     private static final int MQ_FONT_SIZE = Math.round(MQ_H * 0.47F);
     private final boolean rotate90;
+    private final boolean doubleSided;
 
     /** 滚动条：文字自下而上平移，只画落在条带内的那一截。 */
     private void drawMarquee(final PoseStack matrices, final MultiBufferSource vertexConsumers,
@@ -415,7 +440,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     /** 单面版：只画朝向面。 */
     public static class Single extends RenderPidsBj<BlockPidsBjSingle.TileEntityBlockPidsBjSingle> {
         public Single(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context context) {
-            super(context, false);
+            super(context, false, false);
         }
     }
 }

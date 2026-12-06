@@ -203,6 +203,15 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
          * 带着开关标记的 messages 副本，供配置界面回传给服务端。
          */
         public String[] messagesWithFlags() {
+            return messagesWithFlags(useRealTime, onlyFirstLastTrain);
+        }
+
+        /**
+         * 按「即将保存的新值」生成带标记的 messages。界面必须用这个版本：
+         * 若先用旧值生成再 setData，发回服务端的 messages[0] 里还是旧开关，
+         * 服务端一回包就把勾选冲掉（表现为只闪一下）。
+         */
+        public String[] messagesWithFlags(boolean useRealTime, boolean onlyFirstLastTrain) {
             final String[] copy = new String[messages.length];
             for (int i = 0; i < copy.length; i++) {
                 copy[i] = getMessage(i);
@@ -240,13 +249,20 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
             }
             categoryIndex = compoundTag.getInt(CATEGORY_INDEX_ID);
             advertisementIndex = compoundTag.getInt(ADVERTISEMENT_INDEX_ID);
-            if (compoundTag.contains(USE_REAL_TIME_ID)) {
+            // 显式的布尔 NBT 才是权威值；旧存档/别处只写了 messages 标记时再用标记兜底
+            final boolean hasUseRealTime = compoundTag.contains(USE_REAL_TIME_ID);
+            final boolean hasOnlyFirstLast = compoundTag.contains(ONLY_FIRST_LAST_TRAIN_ID);
+            if (hasUseRealTime) {
                 useRealTime = compoundTag.getBoolean(USE_REAL_TIME_ID);
             }
-            if (compoundTag.contains(ONLY_FIRST_LAST_TRAIN_ID)) {
+            if (hasOnlyFirstLast) {
                 onlyFirstLastTrain = compoundTag.getBoolean(ONLY_FIRST_LAST_TRAIN_ID);
             }
-            readFlagMarker();
+            if (!hasUseRealTime || !hasOnlyFirstLast) {
+                readFlagMarker();
+            }
+            // 存盘时把当前开关写回 messages[0]，保证同步/重载都读到同一个值
+            syncFlagMarker();
         }
 
         @Override
@@ -323,6 +339,10 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
         }
 
         public void setData(String[] messages, boolean[] hideArrival, java.util.Set<Long> platformIds, int displayPage, boolean useRealTime, boolean onlyFirstLastTrain) {
+            // 调用方随后会把这个数组发到服务端，所以标记必须在这里就写成新值
+            if (messages.length > 0) {
+                messages[0] = flagMarker(useRealTime, onlyFirstLastTrain);
+            }
             super.setData(messages, hideArrival, platformIds, displayPage);
             this.useRealTime = useRealTime;
             this.onlyFirstLastTrain = onlyFirstLastTrain;
