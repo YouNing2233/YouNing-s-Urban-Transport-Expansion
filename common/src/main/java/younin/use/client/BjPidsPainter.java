@@ -156,8 +156,15 @@ public final class BjPidsPainter {
         final int r = Math.round((bg[3] - bg[1]) * 0.15F);
         g.fillRoundRect((int) bg[0], (int) bg[1], (int) (bg[2] - bg[0]), (int) (bg[3] - bg[1]), r * 2, r * 2);
         if (lineNumber == null || lineNumber.isEmpty()) {
-            text(g, lineName, BADGE_NUM, Color.WHITE);
-            text(g, lineLatin, BADGE_LATIN, Color.WHITE);
+            // 纯中文线路名（亦庄线等）：中文整体右移、英文整体左移，避免两侧贴边
+            final float[] cn = BOX[BADGE_NUM].clone();
+            cn[0] += 26;
+            cn[2] += 78;
+            final float[] en = BOX[BADGE_LATIN].clone();
+            en[0] -= 46;
+            en[2] += 20;
+            textInBox(g, lineName, cn, Color.WHITE);
+            textInBox(g, lineLatin, en, Color.WHITE);
         } else {
             text(g, lineNumber, BADGE_NUM, Color.WHITE);
             text(g, lineName, BADGE_LINE, Color.WHITE);
@@ -206,8 +213,15 @@ public final class BjPidsPainter {
         final int r = Math.round((bg[3] - bg[1]) * 0.15F);
         g.fillRoundRect((int) bg[0], (int) bg[1], (int) (bg[2] - bg[0]), (int) (bg[3] - bg[1]), r * 2, r * 2);
         if (lineNumber == null || lineNumber.isEmpty()) {
-            text(g, lineName, BADGE_NUM, Color.WHITE);
-            text(g, lineLatin, BADGE_LATIN, Color.WHITE);
+            // 纯中文线路名（亦庄线等）：中文整体右移、英文整体左移，避免两侧贴边
+            final float[] cn = BOX[BADGE_NUM].clone();
+            cn[0] += 26;
+            cn[2] += 78;
+            final float[] en = BOX[BADGE_LATIN].clone();
+            en[0] -= 46;
+            en[2] += 20;
+            textInBox(g, lineName, cn, Color.WHITE);
+            textInBox(g, lineLatin, en, Color.WHITE);
         } else {
             text(g, lineNumber, BADGE_NUM, Color.WHITE);
             text(g, lineName, BADGE_LINE, Color.WHITE);
