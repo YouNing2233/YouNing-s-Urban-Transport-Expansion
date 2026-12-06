@@ -247,7 +247,6 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     public static class Single extends RenderPidsBj<BlockPidsBjSingle.TileEntityBlockPidsBjSingle> {
         public Single(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context context) {
             super(context, false);
-            super(context);
         }
     }
 }
