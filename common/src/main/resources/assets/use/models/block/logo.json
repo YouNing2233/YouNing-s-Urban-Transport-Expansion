@@ -38,5 +38,8 @@
         }
       }
     }
-  ]
+  ],
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "gui_light": "front"
 }
