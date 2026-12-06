@@ -164,6 +164,12 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
          * PIDS 的 messages 在本模组的版面里不显示，所以不会被看到。
          */
         private static final String FLAG_MARKER = "\u0001use:";
+        /**
+         * 同理，广告选择（类别 id 列表 + 类别下标 + 广告下标）编进 {@code messages[1]}。
+         * 这样：客户端「完成」→ MTR 的 PIDS 配置包带到服务端 → 服务端 {@link #setData}
+         * 解析后写 NBT / 同步回客户端，不依赖任何自定义网络包。
+         */
+        private static final String AD_MARKER = "\u0001usead:";
 
 
         public TileEntityBlockPidsBj(BlockPos pos, BlockState state) {
@@ -194,7 +200,9 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
         @Override
         public void setData(String[] messages, boolean[] hideArrival, java.util.Set<Long> platformIds, int displayPage) {
             super.setData(messages, hideArrival, platformIds, displayPage);
+            // 配置包（客户端「完成」）里的标记是最新值，必须无条件以它为准
             readFlagMarker();
+            readAdMarker();
             setChanged();
             syncData();
         }
@@ -203,15 +211,23 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
          * 带着开关标记的 messages 副本，供配置界面回传给服务端。
          */
         public String[] messagesWithFlags() {
-            return messagesWithFlags(useRealTime, onlyFirstLastTrain);
+            return messagesWithFlags(useRealTime, onlyFirstLastTrain, categories, categoryIndex, advertisementIndex);
         }
 
         /**
          * 按「即将保存的新值」生成带标记的 messages。界面必须用这个版本：
          * 若先用旧值生成再 setData，发回服务端的 messages[0] 里还是旧开关，
          * 服务端一回包就把勾选冲掉（表现为只闪一下）。
+         *
+         * <p>广告选择（类别 id + 两个下标）一并写进 {@code messages[1]}，
+         * 这样它跟着 MTR 的 PIDS 配置包一起到服务端并落进 NBT。</p>
          */
         public String[] messagesWithFlags(boolean useRealTime, boolean onlyFirstLastTrain) {
+            return messagesWithFlags(useRealTime, onlyFirstLastTrain, categories, categoryIndex, advertisementIndex);
+        }
+
+        public String[] messagesWithFlags(boolean useRealTime, boolean onlyFirstLastTrain,
+                                          LongAdderList categories, int categoryIndex, int advertisementIndex) {
             final String[] copy = new String[messages.length];
             for (int i = 0; i < copy.length; i++) {
                 copy[i] = getMessage(i);
@@ -219,11 +235,27 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
             if (copy.length > 0) {
                 copy[0] = flagMarker(useRealTime, onlyFirstLastTrain);
             }
+            if (copy.length > 1) {
+                copy[1] = adMarker(categories, categoryIndex, advertisementIndex);
+            }
             return copy;
         }
 
         private static String flagMarker(boolean useRealTime, boolean onlyFirstLastTrain) {
             return FLAG_MARKER + (onlyFirstLastTrain ? '1' : '0') + (useRealTime ? '1' : '0');
+        }
+
+        /** {@code <类别下标>;<广告下标>;<id,id,id>} —— 只存持久化需要的三个值。 */
+        private static String adMarker(LongAdderList categories, int categoryIndex, int advertisementIndex) {
+            final StringBuilder builder = new StringBuilder(AD_MARKER);
+            builder.append(categoryIndex).append(';').append(advertisementIndex).append(';');
+            for (int i = 0; i < categories.size(); i++) {
+                if (i > 0) {
+                    builder.append(',');
+                }
+                builder.append(categories.getLong(i));
+            }
+            return builder.toString();
         }
 
         /** 从 {@link #messages}[0] 的隐藏标记恢复两个开关（服务端同步 / 存盘重载都会走到）。 */
@@ -239,16 +271,62 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
             useRealTime = messages[0].charAt(at + 1) == '1';
         }
 
+        /**
+         * 从 {@link #messages}[1] 的隐藏标记恢复广告选择。
+         * 解析失败时保持原值（不能把玩家已经选好的广告清空）。
+         */
+        private void readAdMarker() {
+            if (messages.length < 2 || messages[1] == null || !messages[1].startsWith(AD_MARKER)) {
+                return;
+            }
+            final String[] parts = messages[1].substring(AD_MARKER.length()).split(";", -1);
+            if (parts.length < 3) {
+                return;
+            }
+            final int newCategoryIndex;
+            final int newAdvertisementIndex;
+            try {
+                newCategoryIndex = Integer.parseInt(parts[0].trim());
+                newAdvertisementIndex = Integer.parseInt(parts[1].trim());
+            } catch (Exception e) {
+                return;
+            }
+            final LongAdderList parsed = new LongAdderList();
+            if (!parts[2].isEmpty()) {
+                for (final String id : parts[2].split(",")) {
+                    try {
+                        parsed.add(Long.parseLong(id.trim()));
+                    } catch (Exception e) {
+                        return; // 半截数据不可信，整体丢弃
+                    }
+                }
+            }
+            categories.clear();
+            categories.addAll(parsed);
+            categoryIndex = newCategoryIndex;
+            advertisementIndex = newAdvertisementIndex;
+            // 缓存的是上一次解析出来的广告对象，选中的类别变了就必须失效
+            advertisement = null;
+        }
+
         @Override
         public void readCompoundTag(CompoundTag compoundTag) {
             super.readCompoundTag(compoundTag);
             categories.clear();
-            final long[] categoriesArray = compoundTag.getLongArray(CATEGORIES_ID);
-            for (final long category : categoriesArray) {
-                categories.add(category);
+            final boolean hasCategories = compoundTag.contains(CATEGORIES_ID);
+            final boolean hasCategoryIndex = compoundTag.contains(CATEGORY_INDEX_ID);
+            final boolean hasAdvertisementIndex = compoundTag.contains(ADVERTISEMENT_INDEX_ID);
+            if (hasCategories) {
+                for (final long category : compoundTag.getLongArray(CATEGORIES_ID)) {
+                    categories.add(category);
+                }
             }
-            categoryIndex = compoundTag.getInt(CATEGORY_INDEX_ID);
-            advertisementIndex = compoundTag.getInt(ADVERTISEMENT_INDEX_ID);
+            if (hasCategoryIndex) {
+                categoryIndex = compoundTag.getInt(CATEGORY_INDEX_ID);
+            }
+            if (hasAdvertisementIndex) {
+                advertisementIndex = compoundTag.getInt(ADVERTISEMENT_INDEX_ID);
+            }
             // 显式的布尔 NBT 才是权威值；旧存档/别处只写了 messages 标记时再用标记兜底
             final boolean hasUseRealTime = compoundTag.contains(USE_REAL_TIME_ID);
             final boolean hasOnlyFirstLast = compoundTag.contains(ONLY_FIRST_LAST_TRAIN_ID);
@@ -261,7 +339,12 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
             if (!hasUseRealTime || !hasOnlyFirstLast) {
                 readFlagMarker();
             }
-            // 存盘时把当前开关写回 messages[0]，保证同步/重载都读到同一个值
+            if (!hasCategories || !hasCategoryIndex || !hasAdvertisementIndex) {
+                readAdMarker();
+            }
+            // 缓存的是上一次解析出来的广告对象，NBT 变了就必须失效
+            advertisement = null;
+            // 存盘时把当前值写回 messages，保证同步/重载都读到同一个值
             syncFlagMarker();
         }
 
@@ -289,6 +372,7 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
 
         public void setCategoryIndex(int index) {
             this.categoryIndex = index;
+            this.advertisement = null;
             setChanged();
             syncData();
         }
@@ -302,6 +386,7 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
         public void setCategories(LongAdderList newCategories) {
             this.categories.clear();
             this.categories.addAll(newCategories);
+            this.advertisement = null;
             setChanged();
             syncData();
         }
@@ -332,6 +417,24 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
             if (messages.length > 0) {
                 messages[0] = flagMarker(useRealTime, onlyFirstLastTrain);
             }
+            if (messages.length > 1) {
+                messages[1] = adMarker(categories, categoryIndex, advertisementIndex);
+            }
+        }
+
+        /**
+         * 界面选完广告后立刻写回本机方块实体：单人/客户端马上生效，
+         * 下一次关闭配置界面时标记会随 MTR 的 PIDS 配置包送到服务端并落盘。
+         */
+        public void applyAdSelection(LongAdderList newCategories, int categoryIndex, int advertisementIndex) {
+            categories.clear();
+            categories.addAll(newCategories);
+            this.categoryIndex = categories.isEmpty() ? 0 : Math.floorMod(categoryIndex, categories.size());
+            this.advertisementIndex = Math.max(0, advertisementIndex);
+            this.advertisement = null;
+            syncFlagMarker();
+            setChanged();
+            syncData();
         }
 
         public void setData(String[] messages, boolean[] hideArrival, java.util.Set<Long> platformIds, int displayPage, boolean useRealTime) {

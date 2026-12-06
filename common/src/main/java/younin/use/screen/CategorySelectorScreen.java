@@ -1,7 +1,5 @@
 package younin.use.screen;
 
-import io.netty.buffer.Unpooled;
-import mtr.RegistryClient;
 import mtr.data.IGui;
 import mtr.mappings.ScreenMapper;
 import mtr.mappings.Text;
@@ -15,7 +13,6 @@ import younin.use.block.BlockPidsBj;
 
 import java.util.*;
 
-import static younin.use.packet.IPacket.PACKET_UPDATE_PIDS_ADS_CONFIG;
 
 public class CategorySelectorScreen extends ScreenMapper implements IGui {
 
@@ -74,17 +71,23 @@ public class CategorySelectorScreen extends ScreenMapper implements IGui {
                 newCategories.add(allCategories.get(i).id);
             }
         }
-        sendCategoriesToServer(newCategories);
+        // 直接写回本机方块实体：立刻生效，并由配置界面的「完成」随 MTR 的
+        // PIDS 配置包送到服务端（写 NBT + 同步回来）。原来这里发的自定义包
+        // 没有任何服务端接收器，等于把选择丢进了黑洞。
+        int newCategoryIndex = 0;
+        int newAdvertisementIndex = 0;
+        if (entity.getCategories().size() > entity.getCategoryIndex()) {
+            final long previousId = entity.getCategories().getLong(entity.getCategoryIndex());
+            for (int i = 0; i < newCategories.size(); i++) {
+                if (newCategories.getLong(i) == previousId) {
+                    newCategoryIndex = i;
+                    newAdvertisementIndex = entity.getAdvertisementIndex();
+                    break;
+                }
+            }
+        }
+        entity.applyAdSelection(newCategories, newCategoryIndex, newAdvertisementIndex);
         minecraft.setScreen(previousScreen);
     }
 
-    private void sendCategoriesToServer(BlockPidsBj.LongAdderList categories) {
-        final net.minecraft.network.FriendlyByteBuf packet = new net.minecraft.network.FriendlyByteBuf(Unpooled.buffer());
-        packet.writeBlockPos(entity.getBlockPos());
-        packet.writeVarInt(categories.size());
-        for (int i = 0; i < categories.size(); i++) {
-            packet.writeLong(categories.getLong(i));
-        }
-        RegistryClient.sendToServer(PACKET_UPDATE_PIDS_ADS_CONFIG, packet);
-    }
 }

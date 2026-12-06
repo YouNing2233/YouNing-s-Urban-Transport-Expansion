@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import mtr.block.IBlock;
 import mtr.client.ClientData;
 import mtr.client.IDrawing;
+import mtr.data.Depot;
 import mtr.data.IGui;
 import mtr.data.Platform;
 import mtr.data.RailwayData;
@@ -25,8 +26,6 @@ import younin.use.client.BjPidsPainter;
 import younin.use.client.BjPidsTextures;
 
 import java.text.SimpleDateFormat;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -86,7 +85,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
             final String[][] rows = firstLastRows(entity);
             texture = BjPidsTextures.of(
                     "fl/" + entity.getBlockPos().asLong() + "/" + line.number() + "/" + line.color()
-                            + "/" + rows[0][1] + "/" + rows[1][1],
+                            + "/" + rows[0][1] + "/" + rows[1][1] + "/" + rows[0][2] + "/" + rows[1][2],
                     () -> BjPidsPainter.paintFirstLast(date, clock, line.number(), line.name(), line.color(), rows));
         } else {
             final List<ScheduleEntry> entries = arrivals(entity);
@@ -280,31 +279,80 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
                 destinationOf(entry), entry.trainCars > 0 ? entry.trainCars + "编组" : ""};
     }
 
-    /** {@code {首班车, HH:mm, 终点站}} / {@code {末班车, HH:mm, 终点站}}。 */
+    /**
+     * 「仅显示首末车」的两行数据：{@code {首班车, HH:mm, 终点站}} / {@code {末班车, HH:mm, 终点站}}。
+     *
+     * <p>时间取自玩家在 MTR 车辆段里配置的当日发车表：{@code Depot.departures} 是
+     * 「当天 0 点起的毫秒数」列表，随 Depot 数据一起同步到客户端，是 MTR 3.6 里唯一一份
+     * 真正覆盖整天的时刻数据。{@code ClientData.SCHEDULES_FOR_PLATFORM} 只包含当前正在模拟
+     * 的列车的那一两趟行程（几分钟到一两个小时），用它取最早/最晚会把「首班车」显示成
+     * 下午的某一班车 —— 这正是原来数据不对的原因。</p>
+     *
+     * <p>没有可用的车辆段发车表时整行显示 {@code --}：宁可空着，也不拿「已知最早/最晚」冒充首末班。</p>
+     */
     private static String[][] firstLastRows(BlockPidsBj.TileEntityBlockPidsBj entity) {
-        final long todayStart = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
-        ScheduleEntry first = null;
-        ScheduleEntry last = null;
-        for (final ScheduleEntry entry : allEntries(entity)) {
-            if (entry.arrivalMillis < todayStart) {
-                continue;
-            }
-            if (first == null || entry.arrivalMillis < first.arrivalMillis) {
-                first = entry;
-            }
-            if (last == null || entry.arrivalMillis > last.arrivalMillis) {
-                last = entry;
-            }
-        }
-        return new String[][]{firstLastRow("首班车", first), firstLastRow("末班车", last)};
+        final Route route = findRoute(entity);
+        final String destination = route == null ? "--" : terminalDestination(route, resolvePlatformIds(entity));
+        final int[] bounds = route == null ? null : depotDepartureBounds(route);
+        return new String[][]{
+                firstLastRow("首班车", bounds == null ? -1 : bounds[0], destination),
+                firstLastRow("末班车", bounds == null ? -1 : bounds[1], destination)
+        };
     }
 
-    private static String[] firstLastRow(final String label, final ScheduleEntry entry) {
-        if (entry == null) {
+    /** 该线路所有「实时发车」车辆段的当日发车表里最早与最晚的一班（毫秒/天）。 */
+    private static int[] depotDepartureBounds(final Route route) {
+        int first = -1;
+        int last = -1;
+        for (final Depot depot : ClientData.DEPOTS) {
+            if (depot == null || !depot.useRealTime || !depot.routeIds.contains(route.id)) {
+                continue;
+            }
+            for (final int departure : depot.departures) {
+                final int millisOfDay = Math.floorMod(departure, 86_400_000);
+                if (first < 0 || millisOfDay < first) {
+                    first = millisOfDay;
+                }
+                if (millisOfDay > last) {
+                    last = millisOfDay;
+                }
+            }
+        }
+        return first < 0 ? null : new int[]{first, last};
+    }
+
+    /**
+     * 该站台的列车开往的终点站。MTR 的 {@link Route} 是单向的，站台在
+     * {@code route.platformIds} 里位置之后的最后一站就是它这个方向的终点站
+     * （环线用 MTR 自己的「顺时针 / 逆时针」文案）。
+     */
+    private static String terminalDestination(final Route route, final Set<Long> platformIds) {
+        int index = 0;
+        for (int i = 0; i < route.platformIds.size(); i++) {
+            if (platformIds.contains(route.platformIds.get(i).platformId)) {
+                index = i;
+                break;
+            }
+        }
+        try {
+            String destination = ClientData.DATA_CACHE.getFormattedRouteDestination(route, index, "");
+            final int bar = destination.indexOf('|');
+            if (bar >= 0) {
+                destination = destination.substring(0, bar);
+            }
+            destination = destination.trim();
+            return destination.isEmpty() ? "--" : destination;
+        } catch (Exception e) {
+            return "--";
+        }
+    }
+
+    private static String[] firstLastRow(final String label, final int millisOfDay, final String destination) {
+        if (millisOfDay < 0) {
             return new String[]{label, "--", "--"};
         }
-        final String time = new SimpleDateFormat("HH:mm", Locale.ROOT).format(new Date(entry.arrivalMillis));
-        return new String[]{label, time, destinationOf(entry)};
+        final String time = String.format(Locale.ROOT, "%02d:%02d", (millisOfDay / 3_600_000) % 24, (millisOfDay / 60_000) % 60);
+        return new String[]{label, time, destination};
     }
 
     private static String destinationOf(final ScheduleEntry entry) {
@@ -332,7 +380,11 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     private static final float MQ_Y = 650F;
     private static final float MQ_W = 1184F;
     private static final float MQ_H = 234F;
-    private static final float MQ_SPEED_PX_PER_S = 30F;
+    private static final float MQ_SPEED_PX_PER_S = 60F;
+    /** 一条文字从条带下沿走到上沿的时间（毫秒）：换广告的节拍与滚动进度共用同一个值。 */
+    private static long marqueeCycleMs(final int stripH) {
+        return Math.max(1L, (long) ((stripH + MQ_H) / MQ_SPEED_PX_PER_S * 1000F));
+    }
     /** 字号按条带高度定：0.47 × 234 ≈ 110px（原来 70px 太小）。 */
     private static final int MQ_FONT_SIZE = Math.round(MQ_H * 0.47F);
     private final boolean rotate90;
@@ -351,17 +403,16 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
 
         final BlockPidsBj.Category category = currentCategory(entity);
         if (category != null && category.size() > 1) {
-            final long cycleNow = System.currentTimeMillis() / Math.max(1L, (long) ((stripH + MQ_H) / MQ_SPEED_PX_PER_S * 1000F));
+            final long cycleNow = System.currentTimeMillis() / marqueeCycleMs(stripH);
             final long[] last = LAST_CYCLE.computeIfAbsent(entity.getBlockPos().immutable(), key -> new long[]{cycleNow});
             if (last[0] != cycleNow) {
                 last[0] = cycleNow;
                 final int next = (entity.getAdvertisementIndex() + 1) % category.size();
                 entity.setAdvertisementIndex(next);
-                entity.advertisement = category.get(next);
             }
         }
 
-        final long cycleMs = Math.max(1L, (long) ((stripH + MQ_H) / MQ_SPEED_PX_PER_S * 1000F));
+        final long cycleMs = marqueeCycleMs(stripH);
         final float progress = (System.currentTimeMillis() % cycleMs) / (float) cycleMs;
         final float scroll = progress * (stripH + MQ_H);
         // 条带顶边：scroll=0 时整条在条带底边之外（从下往上进场），scroll 增大则整体上移
@@ -403,24 +454,29 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     }
 
     private static BlockPidsBj.Advertisement resolveAdvertisement(final BlockPidsBj.TileEntityBlockPidsBj entity) {
-        if (entity.advertisement != null) {
-            return entity.advertisement;
-        }
         final BlockPidsBj.Category category = currentCategory(entity);
         if (category == null || category.isEmpty()) {
+            entity.advertisement = null;
             return null;
         }
-        final int index = Math.max(0, entity.getAdvertisementIndex()) % category.size();
-        entity.advertisement = category.get(index);
-        return entity.advertisement;
+        // 以存下来的类别 + 广告下标为准；对象只做缓存，换了选择/同步了 NBT 就重新取
+        final int index = Math.floorMod(entity.getAdvertisementIndex(), category.size());
+        final BlockPidsBj.Advertisement stored = category.get(index);
+        if (entity.advertisement != stored) {
+            entity.advertisement = stored;
+        }
+        return stored;
     }
 
     private static BlockPidsBj.Category currentCategory(final BlockPidsBj.TileEntityBlockPidsBj entity) {
         try {
-            if (BlockPidsBj.CATEGORIES.isEmpty() || entity.getCategories().isEmpty()) {
+            final BlockPidsBj.LongAdderList selected = entity.getCategories();
+            if (BlockPidsBj.CATEGORIES.isEmpty() || selected.isEmpty()) {
                 return null;
             }
-            return BlockPidsBj.CATEGORIES.get(entity.getCategories().getLong(entity.getCategoryIndex()));
+            // 存档里的下标可能越界（服务端换了资源包/删了类别），夹到合法范围
+            final int index = Math.floorMod(entity.getCategoryIndex(), selected.size());
+            return BlockPidsBj.CATEGORIES.get(selected.getLong(index));
         } catch (Exception e) {
             return null;
         }
