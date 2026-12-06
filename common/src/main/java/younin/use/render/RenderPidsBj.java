@@ -90,27 +90,20 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
                     () -> BjPidsPainter.paintNormal(date, clock, line.number(), line.name(), line.color(), cards, "", ""));
         }
 
-        final int passes = rotate90 ? 2 : 1;
-        for (int pass = 0; pass < passes; pass++) {
-            final Direction face = pass == 0 ? facing : facing.getOpposite();
-            final float offX = pass == 0 ? 0F : facing.getStepX();
-            final float offZ = pass == 0 ? 0F : facing.getStepZ();
+        matrices.pushPose();
+        matrices.translate(0.5, 0.85, 0.5);
+        matrices.mulPose(com.mojang.math.Axis.YP.rotationDegrees((rotate90 ? 90F : 0F) - facing.toYRot()));
+        matrices.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180));
+        matrices.translate(-0.478, 0, -0.478);
+        matrices.scale(1F / PX_PER_BLOCK, 1F / PX_PER_BLOCK, 1F / PX_PER_BLOCK);
+        matrices.mulPose(com.mojang.math.Axis.XP.rotationDegrees(22.5F)); // 面板本身后仰 22.5°，屏幕需同角度
+        matrices.translate(0, 0.05, 0);
 
-            matrices.pushPose();
-            matrices.translate(0.5 + offX, 0.85, 0.5 + offZ);
-            matrices.mulPose(com.mojang.math.Axis.YP.rotationDegrees((rotate90 ? 90F : 0F) - facing.toYRot()));
-            matrices.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180));
-            matrices.translate(-0.478, 0, -0.478);
-            matrices.scale(1F / PX_PER_BLOCK, 1F / PX_PER_BLOCK, 1F / PX_PER_BLOCK);
-            matrices.mulPose(com.mojang.math.Axis.XP.rotationDegrees(22.5F));
-            matrices.translate(0, 0.05, 0);
-
-            final VertexConsumer consumer = vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true));
-            IDrawing.drawTexture(matrices, consumer, 0, 0, 0, CANVAS_W, CANVAS_H, 0, 0, 0, 1, 1, face, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
-            drawAdvertisement(matrices, vertexConsumers, face, entity);
-            drawMarquee(matrices, vertexConsumers, face, entity);
-            matrices.popPose();
-        }
+        final VertexConsumer consumer = vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true));
+        IDrawing.drawTexture(matrices, consumer, 0, 0, 0, CANVAS_W, CANVAS_H, 0, 0, 0, 1, 1, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
+        drawAdvertisement(matrices, vertexConsumers, facing, entity);
+        drawMarquee(matrices, vertexConsumers, facing, entity);
+        matrices.popPose();
     }
 
     // ─────────────────────────── 线路 / 站台 ───────────────────────────
