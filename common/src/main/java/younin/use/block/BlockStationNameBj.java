@@ -95,7 +95,7 @@ public class BlockStationNameBj extends HorizontalDirectionalBlock implements En
         return new Tile(pos, state);
     }
 
-    public static class Tile extends BlockEntity {
+    public static class Tile extends mtr.mappings.BlockEntityMapper {
         public Tile(BlockPos pos, BlockState state) {
             super(younin.use.UseBlockEntityTypes.STATION_NAME_BJ.get(), pos, state);
         }
