@@ -28,7 +28,7 @@ import java.util.List;
 /** 站名（出入口、北京）：index 0 画 logo + 站名，其后每格画一条线路。 */
 public class RenderStationNameBj<T extends BlockStationNameBj.Tile> extends BlockEntityRendererMapper<T> implements IGui {
 
-    private static final ResourceLocation LOGO = new ResourceLocation(Use.MOD_ID, "textures/block/logo.png");
+    private static final ResourceLocation LOGO = new ResourceLocation(Use.MOD_ID, "textures/block/logo_white.png");
     private static final int BLACK = 0xFF000000;
     private static final int NAVY = 0xFF2B3A5E;
     private static final int WHITE = 0xFFFFFFFF;
