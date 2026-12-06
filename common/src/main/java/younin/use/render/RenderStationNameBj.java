@@ -61,11 +61,16 @@ public class RenderStationNameBj extends BlockEntityRendererMapper<BlockStationN
         final List<BlockStationNameBj.Style> styleList = new ArrayList<>();
         styleList.add(block.style);
         final List<BjSignPainter.Line> lines = new ArrayList<>();
-        if (station != null) {
-            for (final Route route : ClientData.ROUTES) {
-                if (route.containsPlatformId(station.getPlatforms().isEmpty() ? -1 : station.getPlatforms().iterator().next().id)) {
-                    lines.add(new BjSignPainter.Line(routeNumber(route.name), routeEnglish(route.name), route.color));
+        for (final Route route : ClientData.ROUTES) {
+            boolean hit = false;
+            for (final mtr.data.Platform platform : ClientData.PLATFORMS) {
+                if (platform.inArea(pos) && route.containsPlatformId(platform.id)) {
+                    hit = true;
+                    break;
                 }
+            }
+            if (hit) {
+                lines.add(new BjSignPainter.Line(routeNumber(route.name), routeEnglish(route.name), route.color));
             }
         }
         final String key = block.style + "|" + block.pinyin + "|" + total + "|" + cn + "|" + en + "|" + lines;

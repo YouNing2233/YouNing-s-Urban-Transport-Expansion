@@ -24,8 +24,8 @@ public class BlockStationNameBj extends HorizontalDirectionalBlock implements En
 
     public enum Style { BLACK_BIG, NAVY_CHIPS, BLACK_CHIPS }
 
-    private final Style style;
-    private final boolean pinyin;
+    public final Style style;
+    public final boolean pinyin;
 
     public BlockStationNameBj(Style style, boolean pinyin) {
         super(Properties.of().strength(1.0F).noOcclusion());
