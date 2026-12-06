@@ -141,7 +141,7 @@ public final class BjPidsPainter {
     }
 
     /** 正常模式：两张卡片各显示一班车。 */
-    public static BufferedImage paintNormal(String date, String clock, String lineNumber, String lineName, int lineColor,
+    public static BufferedImage paintNormal(String date, String clock, String lineNumber, String lineName, String lineLatin, int lineColor,
                                             String[][] cards, String ad, String marquee) {
         final BufferedImage img = base(false);
         final Graphics2D g = img.createGraphics();
@@ -155,9 +155,14 @@ public final class BjPidsPainter {
         g.setColor(new Color(lineColor & 0xFFFFFF));
         final int r = Math.round((bg[3] - bg[1]) * 0.15F);
         g.fillRoundRect((int) bg[0], (int) bg[1], (int) (bg[2] - bg[0]), (int) (bg[3] - bg[1]), r * 2, r * 2);
-        text(g, lineNumber, BADGE_NUM, Color.WHITE);
-        text(g, lineName, BADGE_LINE, Color.WHITE);
-        text(g, "Line" + lineNumber, BADGE_LATIN, Color.WHITE);
+        if (lineNumber == null || lineNumber.isEmpty()) {
+            text(g, lineName, BADGE_NUM, Color.WHITE);
+            text(g, lineLatin, BADGE_LATIN, Color.WHITE);
+        } else {
+            text(g, lineNumber, BADGE_NUM, Color.WHITE);
+            text(g, lineName, BADGE_LINE, Color.WHITE);
+            text(g, lineLatin, BADGE_LATIN, Color.WHITE);
+        }
 
         for (int i = 0; i < 2 && i < cards.length; i++) {
             final String[] card = cards[i];
@@ -186,7 +191,7 @@ public final class BjPidsPainter {
      * 首末班版式（{@code bj_pids_base2.png}）：两行「首班车 / 末班车 + 时刻 + 终点站」。
      * 行数据为 {@code {标签, HH:mm, 终点站}}。
      */
-    public static BufferedImage paintFirstLast(String date, String clock, String lineNumber, String lineName, int lineColor,
+    public static BufferedImage paintFirstLast(String date, String clock, String lineNumber, String lineName, String lineLatin, int lineColor,
                                                String[][] rows) {
         final BufferedImage img = base(true);
         final Graphics2D g = img.createGraphics();
@@ -200,9 +205,14 @@ public final class BjPidsPainter {
         g.setColor(new Color(lineColor & 0xFFFFFF));
         final int r = Math.round((bg[3] - bg[1]) * 0.15F);
         g.fillRoundRect((int) bg[0], (int) bg[1], (int) (bg[2] - bg[0]), (int) (bg[3] - bg[1]), r * 2, r * 2);
-        text(g, lineNumber, BADGE_NUM, Color.WHITE);
-        text(g, lineName, BADGE_LINE, Color.WHITE);
-        text(g, "Line" + lineNumber, BADGE_LATIN, Color.WHITE);
+        if (lineNumber == null || lineNumber.isEmpty()) {
+            text(g, lineName, BADGE_NUM, Color.WHITE);
+            text(g, lineLatin, BADGE_LATIN, Color.WHITE);
+        } else {
+            text(g, lineNumber, BADGE_NUM, Color.WHITE);
+            text(g, lineName, BADGE_LINE, Color.WHITE);
+            text(g, lineLatin, BADGE_LATIN, Color.WHITE);
+        }
 
         for (int i = 0; i < 2 && i < rows.length; i++) {
             final String[] row = rows[i];

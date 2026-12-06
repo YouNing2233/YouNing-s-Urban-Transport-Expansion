@@ -86,7 +86,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
             texture = BjPidsTextures.of(
                     "fl/" + entity.getBlockPos().asLong() + "/" + line.number() + "/" + line.color()
                             + "/" + rows[0][1] + "/" + rows[1][1] + "/" + rows[0][2] + "/" + rows[1][2],
-                    () -> BjPidsPainter.paintFirstLast(date, clock, line.number(), line.name(), line.color(), rows));
+                    () -> BjPidsPainter.paintFirstLast(date, clock, line.number(), line.name(), line.latin(), line.color(), rows));
         } else {
             final List<ScheduleEntry> entries = arrivals(entity);
             final String[][] cards = new String[][]{card(entries, 0), card(entries, 1)};
@@ -95,7 +95,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
             texture = BjPidsTextures.of(
                     "pids/" + entity.getBlockPos().asLong() + "/" + line.number() + "/" + line.color()
                             + "/" + (entries.isEmpty() ? "" : entries.get(0).arrivalMillis / 60000L) + imminent,
-                    () -> BjPidsPainter.paintNormal(date, clock, line.number(), line.name(), line.color(), cards, "", ""));
+                    () -> BjPidsPainter.paintNormal(date, clock, line.number(), line.name(), line.latin(), line.color(), cards, "", ""));
         }
 
         // 双面版：正面按 FACING 画一次，背面用外侧那一半的方块位置 + 相反朝向再画一次
@@ -209,14 +209,22 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
 
     /** 线路名形如 {@code 1号线} / {@code 机场线||...}：拆出数字与「号线」后缀。 */
     private static LineInfo toLineInfo(final String rawName, final int color) {
-        final String full = rawName == null ? "" : rawName.split("\\|")[0].trim();
-        final String translated = full.isEmpty() ? "" : Text.translatable(full).getString().trim();
-        final String source = translated.isEmpty() ? full : translated;
-        final String number = source.replaceAll("[^0-9A-Za-z]", "");
-        return new LineInfo(number, "号线", color);
+        final String raw = rawName == null ? "" : rawName;
+        final String[] parts = raw.split("\\|", -1);
+        final String cnRaw = Text.translatable(parts[0].trim()).getString().trim();
+        final String enRaw = parts.length > 1 ? parts[1].trim() : "";
+        final String number = cnRaw.replaceAll("[^0-9A-Za-z]", "").trim();
+        final String chinese = cnRaw.replaceAll("[0-9A-Za-z]", "").trim();
+        if (number.isEmpty()) {
+            // 亦庄线 / 房山线 / 昌平线 这类没有数字的线路：整名当徽标文字
+            final String latin = enRaw.isEmpty() ? cnRaw : Text.translatable(enRaw).getString().trim();
+            return new LineInfo("", cnRaw, latin, color);
+        }
+        final String latin = enRaw.isEmpty() ? "Line " + number : Text.translatable(enRaw).getString().trim();
+        return new LineInfo(number, chinese.isEmpty() ? "号线" : chinese, latin, color);
     }
 
-    private record LineInfo(String number, String name, int color) {
+    private record LineInfo(String number, String name, String latin, int color) {
     }
 
     // ─────────────────────────── 到站 ───────────────────────────
