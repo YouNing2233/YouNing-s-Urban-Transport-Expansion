@@ -15,7 +15,7 @@
 ## 作者
 
 - 作者：__YouNing__、kigurumiLTY
-- 贡献者：binshu2333、_Goodao
+- 贡献者：binshu2333、_Goodao、Wansheng
 
 ## 许可证
 
