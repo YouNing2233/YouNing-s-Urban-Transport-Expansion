@@ -14,8 +14,8 @@
 
 ## 作者
 
-- 作者：__YouNing__
-- 贡献者：kigurumiLTY、binshu2333、_Goodao
+- 作者：__YouNing__、kigurumiLTY
+- 贡献者：binshu2333、_Goodao
 
 ## 许可证
 
