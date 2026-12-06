@@ -3,6 +3,7 @@ package younin.use;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import younin.use.block.BlockPidsBj;
+import younin.use.block.BlockStationNameBj;
 import younin.use.block.BlockPidsBjSingle;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -46,6 +47,11 @@ public final class UseBlockEntityTypes {
 
     private UseBlockEntityTypes() {
     }
+
+    public static final RegistrySupplier<BlockEntityType<BlockStationNameBj.Tile>> STATION_NAME_BJ =
+            BLOCK_ENTITY_TYPE.register("station_name_bj", () -> BlockEntityType.Builder.of(
+                    (pos, state) -> new BlockStationNameBj.Tile(UseBlockEntityTypes.STATION_NAME_BJ.get(), pos, state),
+                    UseItems.STATION_NAME_ENTRANCE_BJ.get(), UseItems.STATION_NAME_ENTRANCE_BJ_PINYIN.get(), UseItems.STATION_NAME_ENTRANCE_BJ_LINE4.get(), UseItems.STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN.get(), UseItems.STATION_NAME_ENTRANCE_BJ_S1.get(), UseItems.STATION_NAME_ENTRANCE_BJ_S1_PINYIN.get()).build(null));
 
     public static void register() {
         BLOCK_ENTITY_TYPES.register();

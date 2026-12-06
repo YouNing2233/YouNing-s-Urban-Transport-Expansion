@@ -18,6 +18,9 @@ public final class UseClient {
     }
 
     public static void register() {
+        BlockEntityRendererRegistry.register(UseBlockEntityTypes.STATION_NAME_BJ.get(),
+                d -> new younin.use.render.RenderStationNameBj<>(d));
+
         RenderTypeRegistry.register(RenderType.cutout(), UseItems.LOGO.get());
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.PIDS_BJ.get(), RenderPidsBj::new);
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.PIDS_BJ_SINGLE.get(), RenderPidsBj.Single::new);
