@@ -22,10 +22,8 @@ public final class UseItems {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Use.MOD_ID, Registries.ITEM);
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Use.MOD_ID, Registries.CREATIVE_MODE_TAB);
 
-    public static final RegistrySupplier<CreativeModeTab> MAIN_TAB = TABS.register("main",
-            () -> CreativeTabRegistry.create(Component.translatable("itemGroup.use.main"), () -> new ItemStack(UseItems.USE_EMBLEM_ITEM.get())));
     public static final RegistrySupplier<CreativeModeTab> BEIJING_TAB = TABS.register("beijing",
-            () -> CreativeTabRegistry.create(Component.translatable("itemGroup.use.beijing"), () -> new ItemStack(UseItems.USE_EMBLEM_ITEM.get())));
+            () -> CreativeTabRegistry.create(Component.translatable("itemGroup.use.beijing"), () -> new ItemStack(UseItems.LOGO_ITEM.get())));
 
     public static final RegistrySupplier<Block> USE_EMBLEM = BLOCKS.register("use_emblem",
             () -> new UseEmblem(BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion()));
@@ -80,8 +78,7 @@ public final class UseItems {
         ITEMS.register();
         TABS.register();
         UseBlockEntityTypes.register();
-        CreativeTabRegistry.append(MAIN_TAB, USE_EMBLEM_ITEM.get());
-        CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get());
+        CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), USE_EMBLEM_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get());
         // CreativeTabRegistry.append(BEIJING_TAB, PSD_DOOR_WIDE_ITEM.get(), APG_DOOR_WIDE_ITEM.get());
     }
 }
