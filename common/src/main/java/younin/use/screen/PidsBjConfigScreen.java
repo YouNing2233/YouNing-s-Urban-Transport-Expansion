@@ -31,7 +31,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static younin.use.packet.IPacket.PACKET_UPDATE_PIDS_TIANJIN_CONFIG;
 
 /**
  * PIDS (Tianjin Metro) configuration screen.
@@ -196,15 +195,16 @@ public class PidsBjConfigScreen extends ScreenMapper implements IGui {
     }
 
     private void sendConfigToServer(Set<Long> platformIds, int displayPage, boolean useRealTime, boolean onlyFirstLastTrain) {
-        final net.minecraft.network.FriendlyByteBuf packet = new net.minecraft.network.FriendlyByteBuf(Unpooled.buffer());
-        packet.writeBlockPos(blockPos);
-        packet.writeVarInt(platformIds.size());
-        for (long id : platformIds) {
-            packet.writeLong(id);
+        // 直接写回本机的方块实体：PIDS 的显示数据只影响客户端渲染，
+        // 单人/局域网下这样即可立即生效（TJM 走服务端包，USE 暂用客户端写入）。
+        final net.minecraft.world.level.Level level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level == null) {
+            return;
         }
-        packet.writeInt(displayPage);
-        packet.writeBoolean(useRealTime);
-        packet.writeBoolean(onlyFirstLastTrain);
-        RegistryClient.sendToServer(PACKET_UPDATE_PIDS_TIANJIN_CONFIG, packet);
+        final net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(blockPos);
+        if (blockEntity instanceof younin.use.block.BlockPidsBj.TileEntityBlockPidsBj entity) {
+            entity.setData(new String[0], new boolean[0], platformIds, displayPage, useRealTime, onlyFirstLastTrain);
+            entity.setChanged();
+        }
     }
 }
