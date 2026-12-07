@@ -44,7 +44,7 @@ public final class BjSignPainter {
     public static BufferedImage paint(BlockStationNameBj.Style style, boolean pinyin, int total,
                                       String cn, String en, List<BjSignCanvas.Badge> badges) {
         final int blocks = Math.max(1, total);
-        return BjSignCanvas.render(BLOCK_PX * blocks, BLOCK_PX,
+        return BjSignCanvas.render(BLOCK_PX * blocks, BLOCK_PX / 2,
                 style == BlockStationNameBj.Style.NAVY_CHIPS,
                 style == BlockStationNameBj.Style.BLACK_BIG ? BjSignCanvas.BadgeStyle.BIG_BAR : BjSignCanvas.BadgeStyle.CHIP,
                 baseFont(), logo(), cn, en, badges);

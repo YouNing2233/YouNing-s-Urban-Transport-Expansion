@@ -32,6 +32,8 @@ import java.util.Map;
  */
 public class RenderStationNameBj extends BlockEntityRendererMapper<BlockStationNameBj.Tile> implements IGui {
 
+    /** 牌子高度（格），TJM 的站名牌是半格高、竖直居中。 */
+    private static final float SIGN_HEIGHT = 0.5F;
     private static final float SMALL_OFFSET = 0.001F;
 
     public RenderStationNameBj(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context context) {
@@ -73,7 +75,7 @@ public class RenderStationNameBj extends BlockEntityRendererMapper<BlockStationN
         matrices.mulPose(Axis.ZP.rotationDegrees(180));
         matrices.translate(0, 0, 0.5F - SMALL_OFFSET);
         IDrawing.drawTexture(matrices, vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true)),
-                -0.5F, -0.5F, 0F, 0.5F, 0.5F, 0F, u0, 0F, u1, 1F,
+                -0.5F, -SIGN_HEIGHT / 2F, 0F, 0.5F, SIGN_HEIGHT / 2F, 0F, u0, 0F, u1, 1F,
                 facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
         matrices.popPose();
     }
