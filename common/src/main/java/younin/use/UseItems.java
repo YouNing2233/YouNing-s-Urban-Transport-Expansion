@@ -38,37 +38,37 @@ public final class UseItems {
             () -> new BlockStationNameBj(BlockStationNameBj.Style.BLACK_BIG, false));
 
     public static final RegistrySupplier<Item> STATION_NAME_ENTRANCE_BJ_ITEM = ITEMS.register("station_name_entrance_bj",
-            () -> new BlockItem(STATION_NAME_ENTRANCE_BJ.get(), new Item.Properties()));
+            () -> new younin.use.item.ItemStationNameBj(STATION_NAME_ENTRANCE_BJ.get(), new Item.Properties()));
 
     public static final RegistrySupplier<Block> STATION_NAME_ENTRANCE_BJ_PINYIN = BLOCKS.register("station_name_entrance_bj_pinyin",
             () -> new BlockStationNameBj(BlockStationNameBj.Style.BLACK_BIG, true));
 
     public static final RegistrySupplier<Item> STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM = ITEMS.register("station_name_entrance_bj_pinyin",
-            () -> new BlockItem(STATION_NAME_ENTRANCE_BJ_PINYIN.get(), new Item.Properties()));
+            () -> new younin.use.item.ItemStationNameBj(STATION_NAME_ENTRANCE_BJ_PINYIN.get(), new Item.Properties()));
 
     public static final RegistrySupplier<Block> STATION_NAME_ENTRANCE_BJ_LINE4 = BLOCKS.register("station_name_entrance_bj_line4",
             () -> new BlockStationNameBj(BlockStationNameBj.Style.NAVY_CHIPS, false));
 
     public static final RegistrySupplier<Item> STATION_NAME_ENTRANCE_BJ_LINE4_ITEM = ITEMS.register("station_name_entrance_bj_line4",
-            () -> new BlockItem(STATION_NAME_ENTRANCE_BJ_LINE4.get(), new Item.Properties()));
+            () -> new younin.use.item.ItemStationNameBj(STATION_NAME_ENTRANCE_BJ_LINE4.get(), new Item.Properties()));
 
     public static final RegistrySupplier<Block> STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN = BLOCKS.register("station_name_entrance_bj_line4_pinyin",
             () -> new BlockStationNameBj(BlockStationNameBj.Style.NAVY_CHIPS, true));
 
     public static final RegistrySupplier<Item> STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM = ITEMS.register("station_name_entrance_bj_line4_pinyin",
-            () -> new BlockItem(STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN.get(), new Item.Properties()));
+            () -> new younin.use.item.ItemStationNameBj(STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN.get(), new Item.Properties()));
 
     public static final RegistrySupplier<Block> STATION_NAME_ENTRANCE_BJ_S1 = BLOCKS.register("station_name_entrance_bj_s1",
             () -> new BlockStationNameBj(BlockStationNameBj.Style.BLACK_CHIPS, false));
 
     public static final RegistrySupplier<Item> STATION_NAME_ENTRANCE_BJ_S1_ITEM = ITEMS.register("station_name_entrance_bj_s1",
-            () -> new BlockItem(STATION_NAME_ENTRANCE_BJ_S1.get(), new Item.Properties()));
+            () -> new younin.use.item.ItemStationNameBj(STATION_NAME_ENTRANCE_BJ_S1.get(), new Item.Properties()));
 
     public static final RegistrySupplier<Block> STATION_NAME_ENTRANCE_BJ_S1_PINYIN = BLOCKS.register("station_name_entrance_bj_s1_pinyin",
             () -> new BlockStationNameBj(BlockStationNameBj.Style.BLACK_CHIPS, true));
 
     public static final RegistrySupplier<Item> STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM = ITEMS.register("station_name_entrance_bj_s1_pinyin",
-            () -> new BlockItem(STATION_NAME_ENTRANCE_BJ_S1_PINYIN.get(), new Item.Properties()));
+            () -> new younin.use.item.ItemStationNameBj(STATION_NAME_ENTRANCE_BJ_S1_PINYIN.get(), new Item.Properties()));
 
     public static final RegistrySupplier<Block> PIDS_BJ = BLOCKS.register("pids_bj",
             () -> new BlockPidsBj());
