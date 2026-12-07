@@ -78,7 +78,7 @@ public final class BjSignCanvas {
     /** 「号线」左缘到色条左缘的固定距离（示例图中 1 位数与 2 位数一致）。 */
     private static final float BAR_SUFFIX_LEFT = 37F / REF;
     private static final float BAR_LATIN_SIZE = 13F / REF;
-    private static final float BAR_LATIN_INK_TOP = 3F / REF;
+    private static final float BAR_LATIN_INK_TOP = 0F / REF;
     private static final float BAR_LATIN_RIGHT = 4F / REF;
     private static final float BAR_TOP = 11F / REF;
     private static final float BAR_HEIGHT = 23F / REF;
@@ -93,7 +93,7 @@ public final class BjSignCanvas {
     private static final float CHIP_SUFFIX_SIZE = 15.4F / REF;
     private static final float CHIP_SUFFIX_INK_TOP = 6.2F / REF;
     private static final float CHIP_LATIN_SIZE = 8.6F / REF;
-    private static final float CHIP_LATIN_INK_TOP = 22.3F / REF;
+    private static final float CHIP_LATIN_INK_TOP = 19.5F / REF;
     private static final float CHIP_PAD = 6.6F / REF;
     private static final float CHIP_INNER_GAP = 3F / REF;
     private static final float CHIP_TOP = 3.3F / REF;
@@ -211,6 +211,7 @@ public final class BjSignCanvas {
         final float h;
         final float centerY;
         final float logoSize;
+    final float nameHeight;
         final float logoTextGap;
         final float textBadgeGap;
         final Font cnFont;
@@ -232,6 +233,8 @@ public final class BjSignCanvas {
             this.h = h;
             this.centerY = h / 2F;
             this.logoSize = LOGO_SIZE * h;
+        // 站名整块（中文 + 英文）的墨迹高度，LOGO 与徽标都按它对齐
+        this.nameHeight = (EN_INK_TOP + EN_SIZE + 4F / REF - CN_INK_TOP) * h;
             this.logoTextGap = LOGO_TEXT_GAP * h;
             final boolean bar = style == BadgeStyle.BIG_BAR;
             this.textBadgeGap = (bar ? BAR_TEXT_GAP : CHIP_TEXT_GAP) * h;
@@ -254,20 +257,30 @@ public final class BjSignCanvas {
             for (int i = 0; i < count; i++) {
                 final Badge badge = badges.get(i);
                 final boolean hasNumber = !badge.number().isEmpty();
-                this.bigWidth[i] = inkWidth(g, numberFont, hasNumber ? badge.number() : badge.suffix());
+                this.bigWidth[i] = hasNumber ? inkWidth(g, numberFont, badge.number())
+                        : inkWidth(g, suffixFont, badge.suffix());
                 this.suffixWidth[i] = hasNumber ? inkWidth(g, suffixFont, badge.suffix()) : 0F;
                 this.latinWidth[i] = inkWidth(g, latinFont, badge.latin());
                 if (bar) {
-                    final float suffixLeft = hasNumber
-                            ? Math.max(BAR_SUFFIX_LEFT * h, BAR_NUMBER_LEFT * h + bigWidth[i] + 4F / REF * h)
-                            : 0F;
-                    float w = Math.max(BAR_MIN_WIDTH * h, suffixLeft + suffixWidth[i] + BAR_NUMBER_LEFT * h);
-                    w = Math.max(w, latinWidth[i] + BAR_LATIN_RIGHT * h * 2F + BAR_MIN_WIDTH * h * 0.15F);
-                    this.badgeWidth[i] = w;
+                    if (hasNumber) {
+                        final float suffixLeft = Math.max(BAR_SUFFIX_LEFT * h,
+                                BAR_NUMBER_LEFT * h + bigWidth[i] + 4F / REF * h);
+                        float w = Math.max(BAR_MIN_WIDTH * h, suffixLeft + suffixWidth[i] + BAR_NUMBER_LEFT * h);
+                        w = Math.max(w, latinWidth[i] + BAR_LATIN_RIGHT * h * 2F + BAR_MIN_WIDTH * h * 0.15F);
+                        this.badgeWidth[i] = w;
+                    } else {
+                        // 纯文字线路（亦庄线 / S1线）：中文名与拉丁名共用宽度，不再按「号码 + 号线」算
+                        float w = Math.max(bigWidth[i], latinWidth[i]) + 6F / REF * h * 2F;
+                        this.badgeWidth[i] = Math.max(w, latinWidth[i] + 6F / REF * h * 2F);
+                    }
                 } else {
-                    final float rightColumn = Math.max(suffixWidth[i], latinWidth[i]);
-                    this.badgeWidth[i] = CHIP_PAD * h * 2F + bigWidth[i]
-                            + (hasNumber && !badge.suffix().isEmpty() ? CHIP_INNER_GAP * h : 0F) + rightColumn;
+                    if (hasNumber) {
+                        final float rightColumn = Math.max(suffixWidth[i], latinWidth[i]);
+                        this.badgeWidth[i] = CHIP_PAD * h * 2F + bigWidth[i]
+                                + (!badge.suffix().isEmpty() ? CHIP_INNER_GAP * h : 0F) + rightColumn;
+                    } else {
+                        this.badgeWidth[i] = CHIP_PAD * h * 2F + Math.max(bigWidth[i], latinWidth[i]);
+                    }
                 }
                 badgesWidth += badgeWidth[i] + (i > 0 ? badgeGap : 0F);
             }
@@ -281,14 +294,15 @@ public final class BjSignCanvas {
     private static void paintContent(Graphics2D g, int width, int height, BadgeStyle style,
                                      BufferedImage logo, String cn, String en,
                                      List<Badge> badges, Metrics m) {
-        final float startX = (width - m.contentWidth) / 2F;
-        final float logoX = startX;
-        final float textLeft = logoX + m.logoSize + m.logoTextGap;
-        final float textCenter = textLeft + m.textWidth / 2F;
+        // 站名在牌子正中（与 TJM 一致），LOGO 与线路徽标向两侧展开
+        final float textCenter = width / 2F;
+        final float textLeft = textCenter - m.textWidth / 2F;
+        final float logoSize = m.nameHeight;
+        final float logoX = textLeft - m.logoTextGap - logoSize;
 
         // 徽标：以 logoSize 为外框等比居中绘制。
         if (logo != null) {
-            final float box = m.logoSize;
+            final float box = logoSize;
             final float scale = Math.min(box / logo.getWidth(), box / logo.getHeight());
             final float dw = logo.getWidth() * scale;
             final float dh = logo.getHeight() * scale;
@@ -304,7 +318,7 @@ public final class BjSignCanvas {
         if (badges == null || badges.isEmpty()) {
             return;
         }
-        float x = textLeft + m.textWidth + m.textBadgeGap;
+        float x = textCenter + m.textWidth / 2F + m.textBadgeGap;
         for (int i = 0; i < badges.size(); i++) {
             if (style == BadgeStyle.BIG_BAR) {
                 paintBarBadge(g, badges.get(i), m, i, x);
@@ -330,15 +344,19 @@ public final class BjSignCanvas {
         final float suffixLeft = hasNumber
                 ? Math.max(x + BAR_SUFFIX_LEFT * h, x + BAR_NUMBER_LEFT * h + m.bigWidth[index] + 4F / REF * h)
                 : x + BAR_NUMBER_LEFT * h;
-        drawInk(g, m.numberFont, hasNumber ? badge.number() : badge.suffix(),
-                x + BAR_NUMBER_LEFT * h, inkTop, Align.LEFT);
         if (hasNumber) {
+            drawInk(g, m.numberFont, badge.number(), x + BAR_NUMBER_LEFT * h, inkTop, Align.LEFT);
             drawInk(g, m.suffixFont, badge.suffix(), suffixLeft,
                     m.centerY + BAR_SUFFIX_INK_TOP * h, Align.LEFT);
+        } else {
+            // 纯文字线路：中文名用后缀字号，拉丁名紧贴其下
+            drawInk(g, m.suffixFont, badge.suffix(),
+                    x + BAR_NUMBER_LEFT * h, m.centerY + BAR_SUFFIX_INK_TOP * h, Align.LEFT);
         }
+        // 纯文字线路：拉丁名左对齐画在中文名下方；号码版仍右对齐
         drawInk(g, m.latinFont, badge.latin(),
-                x + m.badgeWidth[index] - BAR_LATIN_RIGHT * h,
-                m.centerY + BAR_LATIN_INK_TOP * h, Align.RIGHT);
+                hasNumber ? x + m.badgeWidth[index] - BAR_LATIN_RIGHT * h : x + BAR_NUMBER_LEFT * h,
+                m.centerY + BAR_LATIN_INK_TOP * h, hasNumber ? Align.RIGHT : Align.LEFT);
     }
 
     /** 线路色圆角色块。 */
@@ -357,13 +375,16 @@ public final class BjSignCanvas {
         g.setColor(WHITE);
         final float rightColumnLeft = x + pad + m.bigWidth[index]
                 + (hasNumber && !badge.suffix().isEmpty() ? CHIP_INNER_GAP * h : 0F);
-        drawInk(g, m.numberFont, hasNumber ? badge.number() : badge.suffix(),
-                x + pad, m.centerY + CHIP_NUMBER_INK_TOP * h, Align.LEFT);
         if (hasNumber) {
+            drawInk(g, m.numberFont, badge.number(), x + pad, m.centerY + CHIP_NUMBER_INK_TOP * h, Align.LEFT);
             drawInk(g, m.suffixFont, badge.suffix(), rightColumnLeft,
                     m.centerY + CHIP_SUFFIX_INK_TOP * h, Align.LEFT);
+        } else {
+            drawInk(g, m.suffixFont, badge.suffix(), x + pad,
+                    m.centerY + CHIP_SUFFIX_INK_TOP * h, Align.LEFT);
         }
-        drawInk(g, m.latinFont, badge.latin(), x + width - pad,
-                m.centerY + CHIP_LATIN_INK_TOP * h, Align.RIGHT);
+        drawInk(g, m.latinFont, badge.latin(),
+                hasNumber ? x + width - pad : x + pad,
+                m.centerY + CHIP_LATIN_INK_TOP * h, hasNumber ? Align.RIGHT : Align.LEFT);
     }
 }

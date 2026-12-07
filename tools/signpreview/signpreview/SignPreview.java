@@ -62,6 +62,20 @@ public final class SignPreview {
         renderVariant(out, font, logo, "game_6_bj_s1_pinyin", 5, 256, false, BadgeStyle.CHIP,
                 "团结湖站", "Tuanjiehu Zhan", oneS1);
 
+        // 3) 纯文字线路名（亦庄线 / S1 线）与混合场景
+        final List<Badge> textOnly = List.of(
+                new Badge("", "亦庄线", "YiZhuang Line", 0xE4007F),
+                new Badge("", "S1线", "S1 Line", 0xA21C74));
+        final List<Badge> mixed = List.of(
+                new Badge("1", "号线", "Line 1", 0xC23A30),
+                new Badge("", "亦庄线", "YiZhuang Line", 0xE4007F),
+                new Badge("", "S1线", "S1 Line", 0xA21C74));
+        write(out, "cmp_text_badges.png", BjSignCanvas.render(1425, 130, false, BadgeStyle.BIG_BAR,
+                font, logo, "苹果园站", "Pingguoyuan Station", textOnly));
+        write(out, "cmp_text_mixed.png", BjSignCanvas.render(1425, 130, false, BadgeStyle.BIG_BAR,
+                font, logo, "苹果园站", "Pingguoyuan Station", mixed));
+        write(out, "cmp_text_chip.png", BjSignCanvas.render(1433, 137, true, BadgeStyle.CHIP,
+                font, logo, "团结湖站", "Tuanjiehu Station", textOnly));
         System.out.println("preview written to " + out.toAbsolutePath());
     }
 
