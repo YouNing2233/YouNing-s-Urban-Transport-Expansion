@@ -2,11 +2,11 @@ package younin.use.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import mtr.client.ClientCache;
 import mtr.client.ClientData;
 import mtr.client.IDrawing;
 import mtr.data.IGui;
 import mtr.data.RailwayData;
-import mtr.data.Route;
 import mtr.data.Station;
 import mtr.mappings.BlockEntityRendererMapper;
 import mtr.mappings.Text;
@@ -18,16 +18,17 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import younin.use.block.BlockStationNameBj;
+import younin.use.client.BjSignCanvas;
 import younin.use.client.BjSignPainter;
 import younin.use.client.BjSignTextures;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
- * 站名（出入口、北京）：整块牌子烘焙成一张贴图，每格按 1/total 的 UV 切片绘制，
- * 与天津版（RenderStationNameEntranceTianjin）保持同样的排版与变换。
- * 移植自 ZiYueCommentary 的 Tianjin-Metro（MIT）。
+ * 站名（出入口、北京）：整块牌子烘焙成一张贴图，每格按 1/total 的 UV 切片绘制。
+ * 站名与线路全部取自 MTR 的客户端数据（站名 → 站；线路 → {@link ClientCache#stationIdToRoutes}）。
  */
 public class RenderStationNameBj extends BlockEntityRendererMapper<BlockStationNameBj.Tile> implements IGui {
 
@@ -55,26 +56,13 @@ public class RenderStationNameBj extends BlockEntityRendererMapper<BlockStationN
         final int total = Math.max(1, left + right - 1);
 
         final Station station = RailwayData.getStation(ClientData.STATIONS, ClientData.DATA_CACHE, pos);
-        final String cn = station == null ? Text.translatable("gui.mtr.untitled").getString() : Text.translatable(station.name).getString();
-        final String en = station == null ? "" : englishName(station.name);
+        final String[] stationName = splitName(station == null ? "" : station.name);
+        final String cn = cnLine(stationName[0]);
+        final String en = enLine(stationName, block.pinyin);
+        final List<BjSignCanvas.Badge> badges = station == null ? new ArrayList<>() : badges(station);
 
-        final List<BlockStationNameBj.Style> styleList = new ArrayList<>();
-        styleList.add(block.style);
-        final List<BjSignPainter.Line> lines = new ArrayList<>();
-        for (final Route route : ClientData.ROUTES) {
-            boolean hit = false;
-            for (final mtr.data.Platform platform : ClientData.PLATFORMS) {
-                if (platform.containsPos(pos) && route.containsPlatformId(platform.id)) {
-                    hit = true;
-                    break;
-                }
-            }
-            if (hit) {
-                lines.add(new BjSignPainter.Line(routeNumber(route.name), routeEnglish(route.name), route.color));
-            }
-        }
-        final String key = block.style + "|" + block.pinyin + "|" + total + "|" + cn + "|" + en + "|" + lines;
-        final ResourceLocation texture = BjSignTextures.of(key, BjSignPainter.paint(block.style, block.pinyin, total, cn, en, lines));
+        final String key = block.style + "|" + block.pinyin + "|" + total + "|" + cn + "|" + en + "|" + badges;
+        final ResourceLocation texture = BjSignTextures.of(key, BjSignPainter.paint(block.style, block.pinyin, total, cn, en, badges));
 
         final float u0 = (float) (left - 1) / total;
         final float u1 = (float) left / total;
@@ -103,24 +91,87 @@ public class RenderStationNameBj extends BlockEntityRendererMapper<BlockStationN
         }
     }
 
-    private static String englishName(String name) {
-        final String[] parts = name.split("\\|");
-        return parts.length > 1 ? parts[1].trim() + " Station" : "";
+    // ─────────────────────────────── 站名 ───────────────────────────────
+
+    /** 把 MTR 的「中文|English」站名拆开并解析翻译键。 */
+    private static String[] splitName(String name) {
+        final String[] parts = name.split("\\|", -1);
+        final String cn = Text.translatable(parts[0].trim()).getString().trim();
+        final String en = parts.length > 1 ? Text.translatable(parts[1].trim()).getString().trim() : "";
+        return new String[]{cn, en};
     }
 
-    private static String routeNumber(String name) {
-        final String cjk = name.split("\\|")[0];
-        final StringBuilder digits = new StringBuilder();
-        for (final char c : cjk.toCharArray()) {
-            if (Character.isDigit(c) || Character.isLetter(c)) {
-                digits.append(c);
+    /** 中文行：北京出入口站牌写作「团结湖站」。 */
+    private static String cnLine(String cn) {
+        if (cn.isEmpty()) {
+            return Text.translatable("gui.mtr.untitled").getString();
+        }
+        return cn.endsWith("站") ? cn : cn + "站";
+    }
+
+    /** 英文行：普通版「Tuanjiehu Station」，拼音版「Tuanjiehu Zhan」。 */
+    private static String enLine(String[] name, boolean pinyin) {
+        final String base = name[1].isEmpty() ? name[0] : name[1];
+        return base + (pinyin ? " Zhan" : " Station");
+    }
+
+    // ─────────────────────────────── 线路 ───────────────────────────────
+
+    /** 本站经过的线路（取自 MTR 客户端的 站 → 线路 表）。 */
+    private static List<BjSignCanvas.Badge> badges(Station station) {
+        final List<BjSignCanvas.Badge> badges = new ArrayList<>();
+        final Map<Integer, ClientCache.ColorNameTuple> routes = ClientData.DATA_CACHE.stationIdToRoutes.get(station.id);
+        if (routes == null) {
+            return badges;
+        }
+        for (final ClientCache.ColorNameTuple route : routes.values()) {
+            if (route != null) {
+                badges.add(toBadge(route));
             }
         }
-        return digits.length() > 0 ? digits.toString() : cjk;
+        badges.sort((a, b) -> {
+            final long ka = lineOrder(a.number());
+            final long kb = lineOrder(b.number());
+            return ka != kb ? Long.compare(ka, kb) : (a.number() + a.suffix()).compareTo(b.number() + b.suffix());
+        });
+        return badges;
     }
 
-    private static String routeEnglish(String name) {
-        final String[] parts = name.split("\\|");
-        return parts.length > 1 ? parts[1].trim() : "";
+    /** 「3号线|Line 3」→ 数字「3」+ 后缀「号线」+ 拉丁「Line 3」；「亦庄线」这类无数字线路整体作徽标文字。 */
+    private static BjSignCanvas.Badge toBadge(ClientCache.ColorNameTuple route) {
+        final String[] parts = route.name.split("\\|", -1);
+        final String cn = Text.translatable(parts[0].trim()).getString().trim();
+        final String en = parts.length > 1 ? Text.translatable(parts[1].trim()).getString().trim() : "";
+        int split = 0;
+        while (split < cn.length() && isLineNumberChar(cn.charAt(split))) {
+            split++;
+        }
+        final String number = cn.substring(0, split);
+        String suffix = cn.substring(split);
+        if (suffix.isEmpty() && !number.isEmpty()) {
+            suffix = "号线";
+        }
+        final String latin = en.isEmpty() ? (number.isEmpty() ? "" : "Line " + number) : en;
+        return new BjSignCanvas.Badge(number, suffix, latin, route.color);
+    }
+
+    private static boolean isLineNumberChar(char c) {
+        return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+    }
+
+    private static long lineOrder(String number) {
+        if (number.isEmpty()) {
+            return Long.MAX_VALUE;
+        }
+        for (int i = 0; i < number.length(); i++) {
+            if (!Character.isDigit(number.charAt(i))) {
+                return Long.MAX_VALUE;
+            }
+        }
+        try {
+            return Long.parseLong(number);
+        } catch (NumberFormatException e) {
+            return Long.MAX_VALUE;
+        }
     }
 }

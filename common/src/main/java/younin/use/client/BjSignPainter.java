@@ -1,127 +1,105 @@
 package younin.use.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import mtr.mappings.Text;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import younin.use.Use;
 import younin.use.block.BlockStationNameBj;
 
-import java.awt.Color;
+import javax.imageio.ImageIO;
 import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
+import java.io.InputStream;
 import java.util.List;
 
 /**
- * 北京地铁「站名（出入口）」整幅贴图的烘焙器（AWT，使用模组自带字体）。
- * 与天津版一致：整块牌子只生成一张纹理，每个方块按 1/total 的 UV 切片绘制。
- * 移植自 ZiYueCommentary 的 Tianjin-Metro（MIT）。
+ * 北京地铁「站名（出入口）」整幅贴图的烘焙器。
+ *
+ * <p>与天津版一致：整块牌子只生成一张贴图，每个方块按 1/total 的 UV 切片绘制。
+ * 真正的版式由 {@link BjSignCanvas} 负责（纯 AWT，可离线预览），
+ * 这里只负责从模组资源载入等线字体与北京地铁徽标，并把 AWT 图转成 {@link NativeImage}。</p>
  */
 public final class BjSignPainter {
 
+    /** 单格贴图边长：每格在方块面上是一个正方形，因此贴图宽 = 方块数 × 本值。 */
     public static final int BLOCK_PX = 256;
-    public static final int HEIGHT_PX = 128;
+
+    private static Font baseFont;
+    private static BufferedImage logo;
+    private static boolean logoLoaded;
 
     private BjSignPainter() {
     }
 
-    /** 线路徽标的文案与颜色。 */
-    public record Line(String number, String latin, int color) {
+    /**
+     * 烘焙一张整幅站名牌贴图。
+     *
+     * @param style  方块样式（决定底板与徽标样式）
+     * @param pinyin 是否为拼音版（英文行以「Zhan」结尾）
+     * @param total  牌子横跨的方块数
+     * @param cn     站名中文行
+     * @param en     站名英文行
+     * @param badges 线路徽标
+     */
+    public static NativeImage paint(BlockStationNameBj.Style style, boolean pinyin, int total,
+                                    String cn, String en, List<BjSignCanvas.Badge> badges) {
+        final int blocks = Math.max(1, total);
+        final BufferedImage image = BjSignCanvas.render(BLOCK_PX * blocks, BLOCK_PX,
+                style == BlockStationNameBj.Style.NAVY_CHIPS,
+                style == BlockStationNameBj.Style.BLACK_BIG ? BjSignCanvas.BadgeStyle.BIG_BAR : BjSignCanvas.BadgeStyle.CHIP,
+                baseFont(), logo(), cn, en, badges);
+        return toNative(image);
     }
 
-    private static Font baseFont() {
-        try {
-            return Font.createFont(Font.TRUETYPE_FONT, Minecraft.getInstance().getResourceManager()
-                    .getResource(new ResourceLocation(Use.MOD_ID, "font/dengxian.ttf"))
-                    .orElseThrow().open());
-        } catch (Exception e) {
-            return new Font(Font.SANS_SERIF, Font.PLAIN, 12);
-        }
-    }
+    // ─────────────────────────────── 资源 ───────────────────────────────
 
-    public static BufferedImage paint(BlockStationNameBj.Style style, boolean pinyin, int total, String cn, String en, List<Line> lines) {
-        final int w = BLOCK_PX * Math.max(1, total);
-        final int h = HEIGHT_PX;
-        final BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-        final Graphics2D g = img.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-
-        final boolean navy = style == BlockStationNameBj.Style.NAVY_CHIPS;
-        g.setColor(navy ? new Color(43, 58, 94) : Color.BLACK);
-        g.fillRect(0, 0, w, h);
-        if (navy) {
-            g.setColor(new Color(244, 247, 252));
-            g.setStroke(new java.awt.BasicStroke(6F));
-            g.drawRect(3, 3, w - 7, h - 7);
-        }
-
-        final Font f = baseFont();
-        final int logoBox = 92;
-        final int logoX = (BLOCK_PX - logoBox) / 2;
-        final int logoY = (h - logoBox) / 2;
-        drawLogo(g, logoX, logoY, logoBox);
-
-        g.setColor(Color.WHITE);
-        final int textX0 = BLOCK_PX;
-        final int textW = BLOCK_PX;
-        if (cn != null && !cn.isEmpty()) {
-            drawFitted(g, f, cn, textX0, 8, textW, pinyin ? 58 : 56);
-            drawFitted(g, f.deriveFont(Font.PLAIN, 26F), pinyin ? cn + " Zhan" : en, textX0, 74, textW, 30);
-        }
-
-        int x = BLOCK_PX * 2;
-        for (final Line line : lines) {
-            if (x + BLOCK_PX > w) {
-                break;
+    /** 等线字体（与站名牌文字一致）。 */
+    public static synchronized Font baseFont() {
+        if (baseFont == null) {
+            try (InputStream stream = Minecraft.getInstance().getResourceManager()
+                    .getResource(new ResourceLocation(Use.MOD_ID, "font/dengxian.ttf")).orElseThrow().open()) {
+                baseFont = Font.createFont(Font.TRUETYPE_FONT, stream);
+            } catch (Exception e) {
+                baseFont = new Font(Font.SANS_SERIF, Font.PLAIN, 12);
             }
-            drawBadge(g, f, line, x, h);
-            x += BLOCK_PX;
         }
-
-        g.dispose();
-        return img;
+        return baseFont;
     }
 
-    private static void drawLogo(Graphics2D g, int x, int y, int size) {
-        g.setColor(Color.WHITE);
-        g.setStroke(new java.awt.BasicStroke(9F));
-        g.drawOval(x + 6, y + 6, size - 12, size - 12);
-        g.fillRoundRect(x + size / 3, y + size / 4, size / 3, size / 2, 12, 12);
-        g.setColor(new Color(0, 0, 0, 255));
-        g.fillRect(x + size / 3 + size / 10, y + size / 4 + size / 8, size / 8, size / 4);
-    }
-
-    private static void drawBadge(Graphics2D g, Font f, Line line, int blockX, int h) {
-        final boolean big = line.number() != null && line.number().length() <= 2;
-        final int cy = h / 2;
-        g.setColor(Color.WHITE);
-        final Font numFont = f.deriveFont(Font.BOLD, big ? 64F : 40F);
-        final FontMetrics fm = g.getFontMetrics(numFont);
-        final int nx = blockX + (BLOCK_PX - fm.stringWidth(line.number())) / 2;
-        g.setFont(numFont);
-        g.drawString(line.number(), nx, cy + 6);
-        g.setFont(f.deriveFont(Font.PLAIN, 22F));
-        final FontMetrics fm2 = g.getFontMetrics();
-        g.drawString(line.latin(), blockX + (BLOCK_PX - fm2.stringWidth(line.latin())) / 2, cy + 40);
-        g.setColor(new Color(line.color() | 0xFF000000, true));
-        g.fillRoundRect(blockX + BLOCK_PX / 6, h - 26, BLOCK_PX * 2 / 3, 14, 7, 7);
-    }
-
-    private static void drawFitted(Graphics2D g, Font base, String text, int x, int y, int maxW, int size) {
-        Font f = base.deriveFont(Font.BOLD, (float) size);
-        while (size > 10 && g.getFontMetrics(f).stringWidth(text) > maxW - 12) {
-            size -= 2;
-            f = base.deriveFont(Font.BOLD, (float) size);
+    /** 北京地铁徽标（白色、透明底），已裁掉四周的透明留白。 */
+    public static synchronized BufferedImage logo() {
+        if (!logoLoaded) {
+            logoLoaded = true;
+            try (InputStream stream = Minecraft.getInstance().getResourceManager()
+                    .getResource(new ResourceLocation(Use.MOD_ID, "textures/block/logo_white.png")).orElseThrow().open()) {
+                logo = trimTransparent(ImageIO.read(stream));
+            } catch (Exception e) {
+                logo = null;
+            }
         }
-        g.setFont(f);
-        final FontMetrics fm = g.getFontMetrics();
-        g.drawString(text, x + (maxW - fm.stringWidth(text)) / 2, y + fm.getAscent());
+        return logo;
+    }
+
+    /** 裁掉图片四周的透明留白，使图形紧贴边界（版式按外接尺寸等比缩放）。 */
+    private static BufferedImage trimTransparent(BufferedImage source) {
+        int minX = source.getWidth();
+        int minY = source.getHeight();
+        int maxX = -1;
+        int maxY = -1;
+        for (int y = 0; y < source.getHeight(); y++) {
+            for (int x = 0; x < source.getWidth(); x++) {
+                if ((source.getRGB(x, y) >>> 24) > 8) {
+                    minX = Math.min(minX, x);
+                    minY = Math.min(minY, y);
+                    maxX = Math.max(maxX, x);
+                    maxY = Math.max(maxY, y);
+                }
+            }
+        }
+        if (maxX < minX || maxY < minY) {
+            return source;
+        }
+        return source.getSubimage(minX, minY, maxX - minX + 1, maxY - minY + 1);
     }
 
     /** 把 AWT 图转成 NativeImage（ARGB -> ABGR）。 */
