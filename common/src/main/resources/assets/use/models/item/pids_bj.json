@@ -1,6 +1,1 @@
-{
-    "parent": "item/generated",
-    "textures": {
-        "layer0": "use:item/pids_bj"
-    }
-}
+{"parent":"item/generated","textures":{"layer0":"use:item/pids_bj"}}
