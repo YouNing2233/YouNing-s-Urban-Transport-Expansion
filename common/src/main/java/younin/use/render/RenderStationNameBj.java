@@ -58,7 +58,7 @@ public class RenderStationNameBj extends BlockEntityRendererMapper<BlockStationN
         final Station station = RailwayData.getStation(ClientData.STATIONS, ClientData.DATA_CACHE, pos);
         final String[] stationName = splitName(station == null ? "" : station.name);
         final String cn = cnLine(stationName[0]);
-        final String en = enLine(stationName, block.pinyin);
+        final String en = enLine(stationName, block.pinyin, cn);
         final List<BjSignCanvas.Badge> badges = station == null ? new ArrayList<>() : badges(station);
 
         final String key = block.style + "|" + block.pinyin + "|" + total + "|" + cn + "|" + en + "|" + badges;
@@ -110,8 +110,11 @@ public class RenderStationNameBj extends BlockEntityRendererMapper<BlockStationN
     }
 
     /** 英文行：普通版「Tuanjiehu Station」，拼音版「Tuanjiehu Zhan」。 */
-    private static String enLine(String[] name, boolean pinyin) {
-        final String base = name[1].isEmpty() ? name[0] : name[1];
+    private static String enLine(String[] name, boolean pinyin, String cn) {
+        String base = name[1].isEmpty() ? name[0] : name[1];
+        if (base.isEmpty()) {
+            base = cn;
+        }
         return base + (pinyin ? " Zhan" : " Station");
     }
 
@@ -120,6 +123,9 @@ public class RenderStationNameBj extends BlockEntityRendererMapper<BlockStationN
     /** 本站经过的线路（取自 MTR 客户端的 站 → 线路 表）。 */
     private static List<BjSignCanvas.Badge> badges(Station station) {
         final List<BjSignCanvas.Badge> badges = new ArrayList<>();
+        if (ClientData.DATA_CACHE == null) {
+            return badges;
+        }
         final Map<Integer, ClientCache.ColorNameTuple> routes = ClientData.DATA_CACHE.stationIdToRoutes.get(station.id);
         if (routes == null) {
             return badges;

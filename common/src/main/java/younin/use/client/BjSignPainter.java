@@ -41,14 +41,13 @@ public final class BjSignPainter {
      * @param en     站名英文行
      * @param badges 线路徽标
      */
-    public static NativeImage paint(BlockStationNameBj.Style style, boolean pinyin, int total,
-                                    String cn, String en, List<BjSignCanvas.Badge> badges) {
+    public static BufferedImage paint(BlockStationNameBj.Style style, boolean pinyin, int total,
+                                      String cn, String en, List<BjSignCanvas.Badge> badges) {
         final int blocks = Math.max(1, total);
-        final BufferedImage image = BjSignCanvas.render(BLOCK_PX * blocks, BLOCK_PX,
+        return BjSignCanvas.render(BLOCK_PX * blocks, BLOCK_PX,
                 style == BlockStationNameBj.Style.NAVY_CHIPS,
                 style == BlockStationNameBj.Style.BLACK_BIG ? BjSignCanvas.BadgeStyle.BIG_BAR : BjSignCanvas.BadgeStyle.CHIP,
                 baseFont(), logo(), cn, en, badges);
-        return toNative(image);
     }
 
     // ─────────────────────────────── 资源 ───────────────────────────────
