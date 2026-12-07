@@ -94,6 +94,8 @@ public final class BjSignCanvas {
     private static final float CHIP_SUFFIX_INK_TOP = 6.2F / REF;
     private static final float CHIP_LATIN_SIZE = 8.6F / REF;
     private static final float CHIP_LATIN_INK_TOP = 19.5F / REF;
+    /** 纯文字线路（亦庄线 / S1线）在色块里的拉丁行位置，比号码版略上。 */
+    private static final float CHIP_TEXT_LATIN_INK_TOP = 14F / REF;
     private static final float CHIP_PAD = 6.6F / REF;
     private static final float CHIP_INNER_GAP = 3F / REF;
     private static final float CHIP_TOP = 3.3F / REF;
@@ -385,6 +387,7 @@ public final class BjSignCanvas {
         }
         drawInk(g, m.latinFont, badge.latin(),
                 hasNumber ? x + width - pad : x + pad,
-                m.centerY + CHIP_LATIN_INK_TOP * h, hasNumber ? Align.RIGHT : Align.LEFT);
+                m.centerY + (hasNumber ? CHIP_LATIN_INK_TOP : CHIP_TEXT_LATIN_INK_TOP) * h,
+                hasNumber ? Align.RIGHT : Align.LEFT);
     }
 }
