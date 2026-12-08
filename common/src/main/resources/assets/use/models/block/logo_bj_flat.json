@@ -1,7 +1,7 @@
 {
   "textures": {
-    "particle": "use:block/logo",
-    "logo": "use:block/logo"
+    "particle": "use:block/logo_bj_flat",
+    "logo": "use:block/logo_bj_flat"
   },
   "elements": [
     {
@@ -30,24 +30,6 @@
             0,
             0,
             16,
-            16
-          ],
-          "texture": "#logo"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            1,
-            16
-          ],
-          "texture": "#logo"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            1,
             16
           ],
           "texture": "#logo"

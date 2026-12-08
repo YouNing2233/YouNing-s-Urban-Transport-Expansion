@@ -1,19 +1,7 @@
 {
   "variants": {
-    "facing=north": {
+    "": {
       "model": "use:block/logo_bj_flat"
-    },
-    "facing=east": {
-      "model": "use:block/logo_bj_flat",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "use:block/logo_bj_flat",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "use:block/logo_bj_flat",
-      "y": 270
     }
   }
 }
