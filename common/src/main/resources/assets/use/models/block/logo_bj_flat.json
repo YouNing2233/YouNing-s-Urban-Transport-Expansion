@@ -51,24 +51,6 @@
             16
           ],
           "texture": "#logo"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            1
-          ],
-          "texture": "#logo"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            1
-          ],
-          "texture": "#logo"
         }
       }
     }
