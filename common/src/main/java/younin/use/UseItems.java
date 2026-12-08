@@ -29,6 +29,13 @@ public final class UseItems {
 
 
 
+    public static final RegistrySupplier<Block> LOGO_BJ_FLAT = BLOCKS.register("logo_bj_flat",
+            () -> new younin.use.block.BlockLogoBjFlat(BlockBehaviour.Properties.of().strength(0.5F)
+                    .sound(SoundType.METAL).noOcclusion()));
+
+    public static final RegistrySupplier<Item> LOGO_BJ_FLAT_ITEM = ITEMS.register("logo_bj_flat",
+            () -> new BlockItem(LOGO_BJ_FLAT.get(), new Item.Properties()));
+
     public static final RegistrySupplier<Block> LOGO = BLOCKS.register("logo", BlockLogo::new);
 
     public static final RegistrySupplier<Item> LOGO_ITEM = ITEMS.register("logo",
@@ -116,7 +123,7 @@ public final class UseItems {
         ITEMS.register();
         TABS.register();
         UseBlockEntityTypes.register();
-        CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get(), STATION_NAME_ENTRANCE_BJ_ITEM.get(), STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM.get(), PIDS_BJ_POLE_ITEM.get());
+        CreativeTabRegistry.append(BEIJING_TAB, LOGO_BJ_FLAT_ITEM.get(), LOGO_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get(), STATION_NAME_ENTRANCE_BJ_ITEM.get(), STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM.get(), PIDS_BJ_POLE_ITEM.get());
         // CreativeTabRegistry.append(BEIJING_TAB, PSD_DOOR_WIDE_ITEM.get(), APG_DOOR_WIDE_ITEM.get());
     }
 }
