@@ -3,7 +3,7 @@
   "advertisement.use.description": "USE default advertisement",
   "advertisement.use.name": "USE",
   "block.use.apg_door_wide": "Three-leaf PSD Door (Half Height)",
-  "block.use.logo": "Beijing Subway Logo",
+  "block.use.logo": "Beijing Metro Logo (Wall)",
   "block.use.pids_bj": "Passenger Information Display (Beijing)",
   "block.use.pids_bj_pole": "Passenger Information Display Pole (Beijing)",
   "block.use.pids_bj_single": "Passenger Information Display (Beijing, Single)",
@@ -30,5 +30,6 @@
   "modmenu.nameTranslation.use": "USE",
   "tooltip.use.pids_bj_pole": "Must be placed on a Passenger Information Display (Beijing)",
   "tooltip.use.wide_door": "Use the Dispatcher's Baton to change how it opens",
-  "tooltip.use.station_name_bj": "Place at least 3 blocks for the best result"
+  "tooltip.use.station_name_bj": "Place at least 3 blocks for the best result",
+  "block.use.logo_bj_flat": "Beijing Metro Logo"
 }

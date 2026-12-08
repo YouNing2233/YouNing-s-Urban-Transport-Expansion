@@ -3,7 +3,7 @@
   "advertisement.use.description": "USE 默认广告",
   "advertisement.use.name": "USE",
   "block.use.apg_door_wide": "三扇宽屏蔽门（半高）",
-  "block.use.logo": "北京地铁Logo",
+  "block.use.logo": "北京地铁标志（墙上）",
   "block.use.pids_bj": "乘客资讯显示屏（北京）",
   "block.use.pids_bj_pole": "乘客资讯显示屏柱（北京）",
   "block.use.pids_bj_single": "乘客资讯显示屏（北京、单面）",
@@ -30,5 +30,6 @@
   "modmenu.nameTranslation.use": "USE",
   "tooltip.use.pids_bj_pole": "必须放在乘客资讯显示屏（北京）上",
   "tooltip.use.wide_door": "用调度棒右键切换开门方式",
-  "tooltip.use.station_name_bj": "建议至少放置三格以上获取最佳体验"
+  "tooltip.use.station_name_bj": "建议至少放置三格以上获取最佳体验",
+  "block.use.logo_bj_flat": "北京地铁标志"
 }
