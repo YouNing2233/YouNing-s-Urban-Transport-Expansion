@@ -1,7 +1,8 @@
 {
+  "parent": "block/block",
   "textures": {
-    "particle": "use:block/logo_bj_flat",
-    "logo": "use:block/logo_bj_flat"
+    "0": "use:block/logo",
+    "particle": "use:block/logo"
   },
   "elements": [
     {
@@ -15,6 +16,7 @@
         16,
         1
       ],
+      "shade": false,
       "faces": {
         "north": {
           "uv": [
@@ -23,7 +25,7 @@
             16,
             16
           ],
-          "texture": "#logo"
+          "texture": "#0"
         },
         "south": {
           "uv": [
@@ -32,9 +34,30 @@
             16,
             16
           ],
-          "texture": "#logo"
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            15,
+            0,
+            16,
+            16
+          ],
+          "texture": "#0"
         }
       }
     }
-  ]
+  ],
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "gui_light": "front"
 }
