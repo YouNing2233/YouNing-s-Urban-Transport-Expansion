@@ -191,27 +191,20 @@ public class PidsBjConfigScreen extends ScreenMapper implements IGui {
     }
 
     private void sendConfigToServer(Set<Long> platformIds, int displayPage, boolean useRealTime, boolean onlyFirstLastTrain) {
-        final net.minecraft.world.level.Level level = net.minecraft.client.Minecraft.getInstance().level;
-        if (level == null) {
+        if (net.minecraft.client.Minecraft.getInstance().level == null) {
             return;
         }
-        final net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(blockPos);
-        if (!(blockEntity instanceof younin.use.block.BlockPidsBj.TileEntityBlockPidsBj entity)) {
-            return;
+        final long[] ids = new long[platformIds.size()];
+        int i = 0;
+        for (long id : platformIds) {
+            ids[i++] = id;
         }
-
-        // messages[0] 里带首末班/实时开关的隐藏标记，走 MTR 的 PIDS 配置包即可存到服务端
-        final String[] messages = entity.messagesWithFlags(useRealTime, onlyFirstLastTrain);
-        final boolean[] hideArrival = new boolean[entity.getMaxArrivals()];
-        for (int i = 0; i < hideArrival.length; i++) {
-            hideArrival[i] = entity.getHideArrival(i);
+        // 客户端即时生效
+        if (net.minecraft.client.Minecraft.getInstance().level.getBlockEntity(blockPos)
+                instanceof younin.use.block.BlockPidsBj.TileEntityBlockPidsBj tile) {
+            tile.setData(new String[0], new boolean[0], platformIds, displayPage, useRealTime, onlyFirstLastTrain);
         }
-
-        // 先写本机方块实体：单人/客户端立刻生效，不用等一个 tick 的回包
-        entity.setData(messages, hideArrival, platformIds, displayPage, useRealTime, onlyFirstLastTrain);
-        entity.setChanged();
-
-        // 再同步到服务端：只有服务端知道站台，PIDS 才会收到该站的到站/时刻表数据
-        mtr.packet.PacketTrainDataGuiClient.sendPIDSConfigC2S(blockPos, blockPos, messages, hideArrival, platformIds, displayPage);
+        // 交给服务端：setChanged + syncData 广播
+        younin.use.packet.UsePackets.sendPidsConfig(blockPos, ids, displayPage, useRealTime, onlyFirstLastTrain);
     }
 }
