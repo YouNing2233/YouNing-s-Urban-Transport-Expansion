@@ -59,9 +59,24 @@ public class DisplayWallScreen extends Screen {
     }
 
     private void apply() {
-        if (minecraft != null && minecraft.level != null
-                && minecraft.level.getBlockEntity(pos) instanceof BlockDisplayWall.Tile tile) {
-            tile.setDataClient(textField.getValue(), textColor, bgColor);
+        if (minecraft == null || minecraft.level == null) {
+            return;
+        }
+        final String text = textField.getValue();
+        // 客户端即时预览
+        if (minecraft.level.getBlockEntity(pos) instanceof BlockDisplayWall.Tile tile) {
+            tile.setDataClient(text, textColor, bgColor);
+        }
+        // 单人/局域网：交给服务端写入（会存档并广播给其他玩家）
+        final net.minecraft.server.MinecraftServer server = minecraft.getSingleplayerServer();
+        if (server != null) {
+            final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension = minecraft.level.dimension();
+            server.execute(() -> {
+                final net.minecraft.server.level.ServerLevel serverLevel = server.getLevel(dimension);
+                if (serverLevel != null && serverLevel.getBlockEntity(pos) instanceof BlockDisplayWall.Tile serverTile) {
+                    serverTile.setData(text, textColor, bgColor);
+                }
+            });
         }
     }
 
