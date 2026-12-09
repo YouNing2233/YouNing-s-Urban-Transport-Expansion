@@ -45,19 +45,36 @@ public final class DisplayWallTextures {
         return font;
     }
 
-    public static ResourceLocation of(String text, int color) {
-        final String key = text + "|" + color;
+    private static ResourceLocation blankTexture;
+
+    /** 纯白 1×1 贴图，用于按颜色铺底色与边框。 */
+    public static ResourceLocation blank() {
+        if (blankTexture != null) {
+            return blankTexture;
+        }
+        final NativeImage nativeImage = new NativeImage(1, 1, true);
+        nativeImage.setPixelRGBA(0, 0, 0xFFFFFFFF);
+        final DynamicTexture texture = new DynamicTexture(nativeImage);
+        texture.setFilter(false, false);
+        blankTexture = new ResourceLocation(Use.MOD_ID, "dynamic/display_blank");
+        Minecraft.getInstance().getTextureManager().register(blankTexture, texture);
+        return blankTexture;
+    }
+
+    public static ResourceLocation of(String text, int color, int total) {
+        final String key = text + "|" + color + "|" + total;
         final ResourceLocation cached = CACHE.get(key);
         if (cached != null) {
             return cached;
         }
-        final BufferedImage image = new BufferedImage(TILE_W, TILE_H, BufferedImage.TYPE_INT_ARGB);
+        final BufferedImage image = new BufferedImage(TILE_W * Math.max(1, total), TILE_H, BufferedImage.TYPE_INT_ARGB);
         final Graphics2D graphics = image.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         graphics.setFont(font());
         graphics.setColor(new Color(color, true));
+        final int fullW = TILE_W * Math.max(1, total);
         final int width = graphics.getFontMetrics().stringWidth(text);
-        graphics.drawString(text, Math.max(0, (TILE_W - width) / 2), TILE_H / 2 + graphics.getFontMetrics().getAscent() / 2 - 2);
+        graphics.drawString(text, Math.max(0, (fullW - width) / 2), TILE_H / 2 + graphics.getFontMetrics().getAscent() / 2 - 2);
         graphics.dispose();
 
         final NativeImage nativeImage = toNative(image);
