@@ -31,5 +31,6 @@
   "tooltip.use.pids_bj_pole": "Must be placed on a Passenger Information Display (Beijing)",
   "tooltip.use.wide_door": "Use the Dispatcher's Baton to change how it opens",
   "tooltip.use.station_name_bj": "Place at least 3 blocks for the best result",
-  "block.use.logo_bj_flat": "Beijing Metro Logo"
+  "block.use.logo_bj_flat": "Beijing Metro Logo",
+  "block.use.display_wall": "Display (Entrance/Exit, Wall)"
 }
