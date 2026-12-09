@@ -79,6 +79,18 @@ public class BlockDisplayWall extends HorizontalDirectionalBlock implements Enti
     }
 
     @Override
+    public net.minecraft.world.InteractionResult use(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+                                                     net.minecraft.world.entity.player.Player player,
+                                                     net.minecraft.world.InteractionHand hand,
+                                                     net.minecraft.world.phys.BlockHitResult hit) {
+        if (level.isClientSide) {
+            net.minecraft.client.Minecraft.getInstance().setScreen(new younin.use.client.DisplayWallScreen(pos));
+            return net.minecraft.world.InteractionResult.SUCCESS;
+        }
+        return net.minecraft.world.InteractionResult.PASS;
+    }
+
+    @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new Tile(pos, state);
     }
@@ -95,6 +107,14 @@ public class BlockDisplayWall extends HorizontalDirectionalBlock implements Enti
         public String getText() { return text; }
         public int getTextColor() { return textColor; }
         public int getBgColor() { return bgColor; }
+
+        /** 客户端本地写入（不广播），用于配置界面即时预览。 */
+        public void setDataClient(String text, int textColor, int bgColor) {
+            this.text = text == null || text.isEmpty() ? DEFAULT_TEXT : text;
+            this.textColor = textColor;
+            this.bgColor = bgColor;
+            setChanged();
+        }
 
         public void setData(String text, int textColor, int bgColor) {
             this.text = text == null || text.isEmpty() ? DEFAULT_TEXT : text;

@@ -32,5 +32,9 @@
   "tooltip.use.wide_door": "Use the Dispatcher's Baton to change how it opens",
   "tooltip.use.station_name_bj": "Place at least 3 blocks for the best result",
   "block.use.logo_bj_flat": "Beijing Metro Logo",
-  "block.use.display_wall": "Display (Entrance/Exit, Wall)"
+  "block.use.display_wall": "Display (Entrance/Exit, Wall)",
+  "gui.use.display_wall": "Display Settings",
+  "gui.use.text_color": "Text color",
+  "gui.use.bg_color": "Background",
+  "gui.use.save": "Save"
 }

@@ -32,5 +32,9 @@
   "tooltip.use.wide_door": "用调度棒右键切换开门方式",
   "tooltip.use.station_name_bj": "建议至少放置三格以上获取最佳体验",
   "block.use.logo_bj_flat": "北京地铁标志",
-  "block.use.display_wall": "显示屏（出入口、墙上）"
+  "block.use.display_wall": "显示屏（出入口、墙上）",
+  "gui.use.display_wall": "显示屏设置",
+  "gui.use.text_color": "文字颜色",
+  "gui.use.bg_color": "背景颜色",
+  "gui.use.save": "保存"
 }
