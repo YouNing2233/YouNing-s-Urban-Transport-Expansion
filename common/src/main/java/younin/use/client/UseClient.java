@@ -24,6 +24,8 @@ public final class UseClient {
         RenderTypeRegistry.register(RenderType.cutout(), UseItems.LOGO.get());
         // 贴片式北京地铁标志：透明底靠 cutout 生效
         RenderTypeRegistry.register(RenderType.cutout(), UseItems.LOGO_BJ_FLAT.get());
+                BlockEntityRendererRegistry.register(UseBlockEntityTypes.DISPLAY_WALL.get(),
+                younin.use.render.RenderDisplayWall::new);
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.PIDS_BJ.get(), RenderPidsBj::new);
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.PIDS_BJ_SINGLE.get(), RenderPidsBj.Single::new);
         RenderTypeRegistry.register(RenderType.cutout(), UseItems.PIDS_BJ.get(), UseItems.PIDS_BJ_SINGLE.get());

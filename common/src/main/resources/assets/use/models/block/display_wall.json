@@ -1,0 +1,31 @@
+{
+  "textures": {
+    "particle": "use:block/display_wall",
+    "panel": "use:block/display_wall"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        6,
+        0.5
+      ],
+      "to": [
+        16,
+        10,
+        1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ]
+        }
+      }
+    }
+  ]
+}
