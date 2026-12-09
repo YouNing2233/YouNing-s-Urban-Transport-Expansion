@@ -77,6 +77,12 @@ public final class UseItems {
     public static final RegistrySupplier<Item> STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM = ITEMS.register("station_name_entrance_bj_s1_pinyin",
             () -> new younin.use.item.ItemStationNameBj(STATION_NAME_ENTRANCE_BJ_S1_PINYIN.get(), new Item.Properties()));
 
+    public static final RegistrySupplier<Block> DISPLAY_WALL = BLOCKS.register("display_wall",
+            () -> new younin.use.block.BlockDisplayWall());
+
+    public static final RegistrySupplier<Item> DISPLAY_WALL_ITEM = ITEMS.register("display_wall",
+            () -> new BlockItem(DISPLAY_WALL.get(), new Item.Properties()));
+
     public static final RegistrySupplier<Block> PIDS_BJ = BLOCKS.register("pids_bj",
             () -> new BlockPidsBj());
 

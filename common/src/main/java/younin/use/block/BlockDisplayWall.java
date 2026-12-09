@@ -105,16 +105,14 @@ public class BlockDisplayWall extends HorizontalDirectionalBlock implements Enti
         }
 
         @Override
-        public void saveAdditional(CompoundTag tag) {
-            super.saveAdditional(tag);
+        public void writeCompoundTag(CompoundTag tag) {
             tag.putString("Text", text);
             tag.putInt("TextColor", textColor);
             tag.putInt("BgColor", bgColor);
         }
 
         @Override
-        public void load(CompoundTag tag) {
-            super.load(tag);
+        public void readCompoundTag(CompoundTag tag) {
             text = tag.contains("Text") ? tag.getString("Text") : DEFAULT_TEXT;
             textColor = tag.contains("TextColor") ? tag.getInt("TextColor") : DEFAULT_TEXT_COLOR;
             bgColor = tag.contains("BgColor") ? tag.getInt("BgColor") : DEFAULT_BG_COLOR;
