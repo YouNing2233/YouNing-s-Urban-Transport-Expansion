@@ -1,0 +1,58 @@
+package younin.use.packet;
+
+import dev.architectury.networking.NetworkManager;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import younin.use.block.BlockDisplayWall;
+
+/** 显示屏的服务端同步：C2S 修改 → 服务端写方块实体（setChanged + syncData 广播给附近玩家）。 */
+public final class UsePackets {
+
+    private UsePackets() {
+    }
+
+    public static void init() {
+        NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_UPDATE_DISPLAY_CONFIG, UsePackets::onDisplayConfigC2S);
+        NetworkManager.registerReceiver(NetworkManager.Side.S2C, IPacket.PACKET_UPDATE_DISPLAY_CONFIG, UsePackets::onDisplayConfigS2C);
+    }
+
+    public static void sendDisplayConfig(BlockPos pos, String text, int textColor, int bgColor) {
+        final FriendlyByteBuf buffer = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        buffer.writeBlockPos(pos);
+        buffer.writeUtf(text, 64);
+        buffer.writeInt(textColor);
+        buffer.writeInt(bgColor);
+        NetworkManager.sendToServer(IPacket.PACKET_UPDATE_DISPLAY_CONFIG, buffer);
+    }
+
+    private static void onDisplayConfigC2S(FriendlyByteBuf buffer, NetworkManager.PacketContext context) {
+        final BlockPos pos = buffer.readBlockPos();
+        final String text = buffer.readUtf(64);
+        final int textColor = buffer.readInt();
+        final int bgColor = buffer.readInt();
+        final ServerPlayer player = (ServerPlayer) context.getPlayer();
+        player.server.execute(() -> {
+            final ServerLevel level = player.serverLevel();
+            final BlockEntity entity = level.getBlockEntity(pos);
+            if (entity instanceof BlockDisplayWall.Tile tile) {
+                tile.setData(text, textColor, bgColor);
+            }
+        });
+    }
+
+    private static void onDisplayConfigS2C(FriendlyByteBuf buffer, NetworkManager.PacketContext context) {
+        final BlockPos pos = buffer.readBlockPos();
+        final String text = buffer.readUtf(64);
+        final int textColor = buffer.readInt();
+        final int bgColor = buffer.readInt();
+        context.queue(() -> {
+            if (net.minecraft.client.Minecraft.getInstance().level != null
+                    && net.minecraft.client.Minecraft.getInstance().level.getBlockEntity(pos) instanceof BlockDisplayWall.Tile tile) {
+                tile.setDataClient(text, textColor, bgColor);
+            }
+        });
+    }
+}
