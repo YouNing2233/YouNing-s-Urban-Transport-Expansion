@@ -67,17 +67,8 @@ public class DisplayWallScreen extends Screen {
         if (minecraft.level.getBlockEntity(pos) instanceof BlockDisplayWall.Tile tile) {
             tile.setDataClient(text, textColor, bgColor);
         }
-        // 单人/局域网：交给服务端写入（会存档并广播给其他玩家）
-        final net.minecraft.server.MinecraftServer server = minecraft.getSingleplayerServer();
-        if (server != null) {
-            final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension = minecraft.level.dimension();
-            server.execute(() -> {
-                final net.minecraft.server.level.ServerLevel serverLevel = server.getLevel(dimension);
-                if (serverLevel != null && serverLevel.getBlockEntity(pos) instanceof BlockDisplayWall.Tile serverTile) {
-                    serverTile.setData(text, textColor, bgColor);
-                }
-            });
-        }
+        // 发给服务端：单人/局域网/专用服务器统一走这条路（服务端 setData → setChanged + syncData）
+        younin.use.packet.UsePackets.sendDisplayConfig(pos, text, textColor, bgColor);
     }
 
     @Override
