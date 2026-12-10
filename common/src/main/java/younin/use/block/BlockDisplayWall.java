@@ -38,10 +38,10 @@ public class BlockDisplayWall extends HorizontalDirectionalBlock implements Enti
 
     private static VoxelShape shape(Direction facing) {
         switch (facing) {
-            case SOUTH: return Block.box(0, 6, 15, 16, 10, 16);
-            case EAST: return Block.box(15, 6, 0, 16, 10, 16);
-            case WEST: return Block.box(0, 6, 0, 1, 10, 16);
-            default: return Block.box(0, 6, 0, 16, 10, 1);
+            case SOUTH: return Block.box(0, 4, 15, 16, 12, 16);
+            case EAST: return Block.box(15, 4, 0, 16, 12, 16);
+            case WEST: return Block.box(0, 4, 0, 1, 12, 16);
+            default: return Block.box(0, 4, 0, 16, 12, 1);
         }
     }
 
