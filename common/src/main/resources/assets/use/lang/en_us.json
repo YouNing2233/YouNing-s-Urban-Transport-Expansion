@@ -36,5 +36,8 @@
   "gui.use.display_wall": "Display Settings",
   "gui.use.text_color": "Text color",
   "gui.use.bg_color": "Background",
-  "gui.use.save": "Save"
+  "gui.use.save": "Save",
+  "gui.use.pick_bg_color": "Custom Background…",
+  "gui.use.pick_text_color": "Custom Text Color…",
+  "gui.use.color_picker": "Color Picker"
 }

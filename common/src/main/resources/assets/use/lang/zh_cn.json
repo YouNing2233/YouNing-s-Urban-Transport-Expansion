@@ -36,5 +36,8 @@
   "gui.use.display_wall": "显示屏设置",
   "gui.use.text_color": "文字颜色",
   "gui.use.bg_color": "背景颜色",
-  "gui.use.save": "保存"
+  "gui.use.save": "保存",
+  "gui.use.pick_bg_color": "自定义背景色…",
+  "gui.use.pick_text_color": "自定义文字色…",
+  "gui.use.color_picker": "选择颜色"
 }

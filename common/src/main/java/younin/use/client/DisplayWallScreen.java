@@ -50,6 +50,22 @@ public class DisplayWallScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal(" "), b -> bgColor = color)
                     .bounds(width / 2 - 120 + i * 31, 122, 28, 18).build());
         }
+        // MTR color picker for background color
+        addRenderableWidget(Button.builder(Component.translatable("gui.use.pick_bg_color"), b ->
+                minecraft.setScreen(new younin.use.screen.ColorPickerScreen(bgColor, picked -> {
+                    if (picked != -1) {
+                        bgColor = 0xFF000000 | (picked & 0xFFFFFF);
+                    }
+                    minecraft.setScreen(new DisplayWallScreen(pos));
+                }))).bounds(20, height - 52, 120, 20).build());
+        // MTR color picker for text color
+        addRenderableWidget(Button.builder(Component.translatable("gui.use.pick_text_color"), b ->
+                minecraft.setScreen(new younin.use.screen.ColorPickerScreen(textColor, picked -> {
+                    if (picked != -1) {
+                        textColor = 0xFF000000 | (picked & 0xFFFFFF);
+                    }
+                    minecraft.setScreen(new DisplayWallScreen(pos));
+                }))).bounds(148, height - 52, 120, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.use.save"), b -> {
             apply();
             onClose();
