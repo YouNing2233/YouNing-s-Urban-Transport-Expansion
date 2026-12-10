@@ -6,127 +6,144 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import younin.use.block.BlockDisplayWall;
+import younin.use.block.BlockPidsBj;
 
-/** 显示屏的服务端同步：C2S 修改 → 服务端写方块实体（setChanged + syncData 广播给附近玩家）。 */
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * PIDS 配置的服务端同步：C2S 修改 → 服务端落值 + 广播回客户端。
+ *
+ * <p>为什么不走 MTR 自己的 {@code PACKET_PIDS_UPDATE}：MTR 的包只带
+ * messages / hideArrival / platformIds / displayPage，本模组多出来的
+ * 「实时 / 首末班」开关与广告选择（类别列表 + 两个下标）没有位置放。
+ * 之前是把它们偷偷编进 {@code messages[0]}/{@code messages[1]} 的隐藏标记里，
+ * 服务端却从不解析、还硬编码 {@code useRealTime=true, onlyFirstLastTrain=false}，
+ * 于是玩家一退出配置界面，所有设置都被冲回默认。</p>
+ *
+ * <p>现在这些字段直接作为独立字段随包发送，服务端拿到的就是要保存的值；
+ * 落值后再主动回包给同维度的玩家，不依赖 {@code blockChanged} 是否重发 NBT。</p>
+ */
 public final class UsePackets {
 
     private UsePackets() {
     }
 
     public static void init() {
-        NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_UPDATE_DISPLAY_CONFIG, UsePackets::onDisplayConfigC2S);
-        NetworkManager.registerReceiver(NetworkManager.Side.S2C, IPacket.PACKET_UPDATE_DISPLAY_CONFIG, UsePackets::onDisplayConfigS2C);
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_UPDATE_PIDS_CONFIG, UsePackets::onPidsConfigC2S);
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, IPacket.PACKET_UPDATE_PIDS_CONFIG, UsePackets::onPidsConfigS2C);
     }
 
-    public static void sendDisplayConfig(BlockPos pos, String text, int textColor, int bgColor) {
-        final FriendlyByteBuf buffer = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
-        buffer.writeBlockPos(pos);
-        buffer.writeUtf(text, 64);
-        buffer.writeInt(textColor);
-        buffer.writeInt(bgColor);
-        NetworkManager.sendToServer(IPacket.PACKET_UPDATE_DISPLAY_CONFIG, buffer);
+    /** PIDS 配置的一份完整快照（客户端 → 服务端 → 所有客户端）。 */
+    private record PidsConfig(BlockPos pos, String[] messages, boolean[] hideArrival, long[] platformIds,
+                              int displayPage, boolean useRealTime, boolean onlyFirstLastTrain,
+                              long[] categoryIds, int categoryIndex, int advertisementIndex) {
+
+        Set<Long> platformIdSet() {
+            final Set<Long> set = new HashSet<>();
+            for (final long id : platformIds) {
+                set.add(id);
+            }
+            return set;
+        }
+
+        void write(FriendlyByteBuf buffer) {
+            buffer.writeBlockPos(pos);
+            buffer.writeVarInt(messages.length);
+            for (final String message : messages) {
+                buffer.writeUtf(message == null ? "" : message, 512);
+            }
+            buffer.writeVarInt(hideArrival.length);
+            for (final boolean hidden : hideArrival) {
+                buffer.writeBoolean(hidden);
+            }
+            buffer.writeVarInt(platformIds.length);
+            for (final long id : platformIds) {
+                buffer.writeLong(id);
+            }
+            buffer.writeVarInt(displayPage);
+            // 以下是 MTR 的包装不下、之前被冲掉的那些字段
+            buffer.writeBoolean(useRealTime);
+            buffer.writeBoolean(onlyFirstLastTrain);
+            buffer.writeVarInt(categoryIds.length);
+            for (final long id : categoryIds) {
+                buffer.writeLong(id);
+            }
+            buffer.writeVarInt(categoryIndex);
+            buffer.writeVarInt(advertisementIndex);
+        }
+
+        static PidsConfig read(FriendlyByteBuf buffer) {
+            final BlockPos pos = buffer.readBlockPos();
+            final int messageCount = buffer.readVarInt();
+            final String[] messages = new String[messageCount];
+            for (int i = 0; i < messageCount; i++) {
+                messages[i] = buffer.readUtf(512);
+            }
+            final int hideCount = buffer.readVarInt();
+            final boolean[] hideArrival = new boolean[hideCount];
+            for (int i = 0; i < hideCount; i++) {
+                hideArrival[i] = buffer.readBoolean();
+            }
+            final int platformCount = buffer.readVarInt();
+            final long[] platformIds = new long[platformCount];
+            for (int i = 0; i < platformCount; i++) {
+                platformIds[i] = buffer.readLong();
+            }
+            final int displayPage = buffer.readVarInt();
+            final boolean useRealTime = buffer.readBoolean();
+            final boolean onlyFirstLastTrain = buffer.readBoolean();
+            final int categoryCount = buffer.readVarInt();
+            final long[] categoryIds = new long[categoryCount];
+            for (int i = 0; i < categoryCount; i++) {
+                categoryIds[i] = buffer.readLong();
+            }
+            final int categoryIndex = buffer.readVarInt();
+            final int advertisementIndex = buffer.readVarInt();
+            return new PidsConfig(pos, messages, hideArrival, platformIds, displayPage, useRealTime,
+                    onlyFirstLastTrain, categoryIds, categoryIndex, advertisementIndex);
+        }
     }
 
-    public static void sendPidsConfig(BlockPos pos, String[] messages, boolean[] hideArrival, long[] platformIds, int displayPage) {
+    public static void sendPidsConfig(BlockPos pos, String[] messages, boolean[] hideArrival, long[] platformIds,
+                                      int displayPage, boolean useRealTime, boolean onlyFirstLastTrain,
+                                      long[] categoryIds, int categoryIndex, int advertisementIndex) {
         final FriendlyByteBuf buffer = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
-        buffer.writeBlockPos(pos);
-        buffer.writeVarInt(messages.length);
-        for (String message : messages) {
-            buffer.writeUtf(message == null ? "" : message, 512);
-        }
-        buffer.writeVarInt(hideArrival.length);
-        for (boolean hidden : hideArrival) {
-            buffer.writeBoolean(hidden);
-        }
-        buffer.writeVarInt(platformIds.length);
-        for (long id : platformIds) {
-            buffer.writeLong(id);
-        }
-        buffer.writeVarInt(displayPage);
+        new PidsConfig(pos, messages, hideArrival, platformIds, displayPage, useRealTime, onlyFirstLastTrain,
+                categoryIds, categoryIndex, advertisementIndex).write(buffer);
         NetworkManager.sendToServer(IPacket.PACKET_UPDATE_PIDS_CONFIG, buffer);
     }
 
     private static void onPidsConfigC2S(FriendlyByteBuf buffer, NetworkManager.PacketContext context) {
-        final BlockPos pos = buffer.readBlockPos();
-        final int msgCount = buffer.readVarInt();
-        final String[] messages = new String[msgCount];
-        for (int i = 0; i < msgCount; i++) {
-            messages[i] = buffer.readUtf(512);
-        }
-        final int hideCount = buffer.readVarInt();
-        final boolean[] hideArrival = new boolean[hideCount];
-        for (int i = 0; i < hideCount; i++) {
-            hideArrival[i] = buffer.readBoolean();
-        }
-        final int count = buffer.readVarInt();
-        final java.util.Set<Long> platformIds = new java.util.HashSet<>();
-        for (int i = 0; i < count; i++) {
-            platformIds.add(buffer.readLong());
-        }
-        final int displayPage = buffer.readVarInt();
+        final PidsConfig config = PidsConfig.read(buffer);
         final ServerPlayer player = (ServerPlayer) context.getPlayer();
         player.server.execute(() -> {
             final ServerLevel level = player.serverLevel();
-            final BlockEntity entity = level.getBlockEntity(pos);
-            if (entity instanceof younin.use.block.BlockPidsBj.TileEntityBlockPidsBj tile) {
-                tile.setData(messages, hideArrival, platformIds, displayPage, true, false);
+            final BlockEntity entity = level.getBlockEntity(config.pos());
+            if (!(entity instanceof BlockPidsBj.TileEntityBlockPidsBj tile)) {
+                return;
+            }
+            tile.applyConfig(config.messages(), config.hideArrival(), config.platformIdSet(), config.displayPage(),
+                    config.useRealTime(), config.onlyFirstLastTrain(), config.categoryIds(),
+                    config.categoryIndex(), config.advertisementIndex(), true);
+            // 主动回包：玩家自己也收到一份权威值，其它玩家同步看到
+            for (final ServerPlayer target : level.players()) {
+                final FriendlyByteBuf out = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+                config.write(out);
+                NetworkManager.sendToPlayer(target, IPacket.PACKET_UPDATE_PIDS_CONFIG, out);
             }
         });
     }
 
     private static void onPidsConfigS2C(FriendlyByteBuf buffer, NetworkManager.PacketContext context) {
-        final BlockPos pos = buffer.readBlockPos();
-        final int msgCount = buffer.readVarInt();
-        final String[] messages = new String[msgCount];
-        for (int i = 0; i < msgCount; i++) {
-            messages[i] = buffer.readUtf(512);
-        }
-        final int hideCount = buffer.readVarInt();
-        final boolean[] hideArrival = new boolean[hideCount];
-        for (int i = 0; i < hideCount; i++) {
-            hideArrival[i] = buffer.readBoolean();
-        }
-        final int count = buffer.readVarInt();
-        final java.util.Set<Long> platformIds = new java.util.HashSet<>();
-        for (int i = 0; i < count; i++) {
-            platformIds.add(buffer.readLong());
-        }
-        final int displayPage = buffer.readVarInt();
+        final PidsConfig config = PidsConfig.read(buffer);
         context.queue(() -> {
             if (net.minecraft.client.Minecraft.getInstance().level != null
-                    && net.minecraft.client.Minecraft.getInstance().level.getBlockEntity(pos) instanceof younin.use.block.BlockPidsBj.TileEntityBlockPidsBj tile) {
-                tile.applyClientData(messages, hideArrival, platformIds, displayPage);
-            }
-        });
-    }
-
-    private static void onDisplayConfigC2S(FriendlyByteBuf buffer, NetworkManager.PacketContext context) {
-        final BlockPos pos = buffer.readBlockPos();
-        final String text = buffer.readUtf(64);
-        final int textColor = buffer.readInt();
-        final int bgColor = buffer.readInt();
-        final ServerPlayer player = (ServerPlayer) context.getPlayer();
-        player.server.execute(() -> {
-            final ServerLevel level = player.serverLevel();
-            final BlockEntity entity = level.getBlockEntity(pos);
-            if (entity instanceof BlockDisplayWall.Tile tile) {
-                tile.setData(text, textColor, bgColor);
-            }
-        });
-    }
-
-    private static void onDisplayConfigS2C(FriendlyByteBuf buffer, NetworkManager.PacketContext context) {
-        final BlockPos pos = buffer.readBlockPos();
-        final String text = buffer.readUtf(64);
-        final int textColor = buffer.readInt();
-        final int bgColor = buffer.readInt();
-        context.queue(() -> {
-            if (net.minecraft.client.Minecraft.getInstance().level != null
-                    && net.minecraft.client.Minecraft.getInstance().level.getBlockEntity(pos) instanceof BlockDisplayWall.Tile tile) {
-                tile.setDataClient(text, textColor, bgColor);
+                    && net.minecraft.client.Minecraft.getInstance().level.getBlockEntity(config.pos())
+                    instanceof BlockPidsBj.TileEntityBlockPidsBj tile) {
+                tile.applyConfig(config.messages(), config.hideArrival(), config.platformIdSet(), config.displayPage(),
+                        config.useRealTime(), config.onlyFirstLastTrain(), config.categoryIds(),
+                        config.categoryIndex(), config.advertisementIndex(), false);
             }
         });
     }

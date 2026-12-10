@@ -60,8 +60,10 @@ public class PidsBjConfigScreen extends ScreenMapper implements IGui {
     private final Button categoryButton;
     private final WidgetBetterTextField displayPageInput;
     private final Set<Long> filterPlatformIds;
-    private final int displayPage;
+    private int displayPage;
     private final int filteredAdsCount;
+    /** {@link #init()} 会在从子界面返回时被再次调用，页码输入框只在第一次初始化时填值。 */
+    private boolean pageInputInitialised;
     private boolean useRealTime;
     private boolean onlyFirstLastTrain;
     /** 吊板版 PIDS 不支持「仅显示首末车时间」，界面里直接不显示该选项。 */
@@ -116,7 +118,10 @@ public class PidsBjConfigScreen extends ScreenMapper implements IGui {
         IDrawing.setPositionAndWidth(filterButton, SQUARE_SIZE, SQUARE_SIZE * 3, PANEL_WIDTH / 2);
         addDrawableChild(filterButton);
 
-        displayPageInput.setValue(String.valueOf(displayPage + 1));
+        if (!pageInputInitialised) {
+            displayPageInput.setValue(String.valueOf(displayPage + 1));
+            pageInputInitialised = true;
+        }
         IDrawing.setPositionAndWidth(displayPageInput, SQUARE_SIZE + TEXT_FIELD_PADDING / 2, SQUARE_SIZE * 5 + TEXT_FIELD_PADDING / 2, PANEL_WIDTH / 2 - TEXT_FIELD_PADDING);
         addDrawableChild(displayPageInput);
 
@@ -156,6 +161,7 @@ public class PidsBjConfigScreen extends ScreenMapper implements IGui {
         } catch (Exception e) {
             e.printStackTrace();
         }
+        this.displayPage = displayPage;
         sendConfigToServer(filterPlatformIds, displayPage, useRealTime, onlyFirstLastTrain);
         super.onClose();
     }
@@ -191,7 +197,8 @@ public class PidsBjConfigScreen extends ScreenMapper implements IGui {
     }
 
     private void sendConfigToServer(Set<Long> platformIds, int displayPage, boolean useRealTime, boolean onlyFirstLastTrain) {
-        if (net.minecraft.client.Minecraft.getInstance().level == null) {
+        final Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) {
             return;
         }
         final long[] ids = new long[platformIds.size()];
@@ -201,15 +208,27 @@ public class PidsBjConfigScreen extends ScreenMapper implements IGui {
         }
         String[] messages = new String[0];
         boolean[] hideArrival = new boolean[0];
-        // 客户端即时生效，并取出带标志位的 messages（里面带「实时/首末班」与广告选择）
-        final net.minecraft.world.level.block.entity.BlockEntity be =
-                net.minecraft.client.Minecraft.getInstance().level.getBlockEntity(blockPos);
-        if (be instanceof younin.use.block.BlockPidsBj.TileEntityBlockPidsBj tile) {
-            messages = tile.messagesWithFlags(useRealTime, onlyFirstLastTrain);
+        long[] categoryIds = new long[0];
+        int categoryIndex = 0;
+        int advertisementIndex = 0;
+        final BlockEntity be = minecraft.level.getBlockEntity(blockPos);
+        if (be instanceof BlockPidsBj.TileEntityBlockPidsBj tile) {
+            // 广告选择由子界面直接写回方块实体，这里必须以方块实体为准，不能用界面里的旧快照
+            final BlockPidsBj.LongAdderList categories = tile.getCategories();
+            categoryIds = new long[categories.size()];
+            for (int j = 0; j < categoryIds.length; j++) {
+                categoryIds[j] = categories.getLong(j);
+            }
+            categoryIndex = tile.getCategoryIndex();
+            advertisementIndex = tile.getAdvertisementIndex();
+            messages = tile.messagesWithFlags(useRealTime, onlyFirstLastTrain, categories, categoryIndex, advertisementIndex);
             hideArrival = new boolean[messages.length];
-            tile.applyClientData(messages, hideArrival, platformIds, displayPage);
+            // 客户端先落一份：界面一关就是新配置，随后服务端回包再校准
+            tile.applyConfig(messages, hideArrival, platformIds, displayPage, useRealTime, onlyFirstLastTrain,
+                    categoryIds, categoryIndex, advertisementIndex, false);
         }
-        // 交给服务端：setChanged + syncData 广播
-        younin.use.packet.UsePackets.sendPidsConfig(blockPos, messages, hideArrival, ids, displayPage);
+        // 服务端落值 + 回包给同维度所有玩家（含自己），不再依赖 blockChanged 重发 NBT
+        younin.use.packet.UsePackets.sendPidsConfig(blockPos, messages, hideArrival, ids, displayPage,
+                useRealTime, onlyFirstLastTrain, categoryIds, categoryIndex, advertisementIndex);
     }
 }

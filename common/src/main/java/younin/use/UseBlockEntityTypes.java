@@ -2,7 +2,6 @@ package younin.use;
 
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
-import younin.use.block.BlockDisplayWall;
 import younin.use.block.BlockPidsBj;
 import younin.use.block.BlockStationNameBj;
 import younin.use.block.BlockPidsBjSingle;
@@ -35,11 +34,6 @@ public final class UseBlockEntityTypes {
     //         BLOCK_ENTITY_TYPES.register("psd_top_wide", () -> BlockEntityType.Builder
     //                 .of(BlockPSDTopWide.TileEntityPSDTopWide::new, UseItems.PSD_TOP_WIDE.get())
     //                 .build(null));
-
-    public static final RegistrySupplier<BlockEntityType<BlockDisplayWall.Tile>> DISPLAY_WALL =
-            BLOCK_ENTITY_TYPES.register("display_wall", () -> BlockEntityType.Builder
-                    .of(BlockDisplayWall.Tile::new, UseItems.DISPLAY_WALL.get())
-                    .build(null));
 
     public static final RegistrySupplier<BlockEntityType<BlockPidsBj.TileEntityBlockPidsBj>> PIDS_BJ =
             BLOCK_ENTITY_TYPES.register("pids_bj", () -> BlockEntityType.Builder

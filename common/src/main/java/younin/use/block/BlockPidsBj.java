@@ -220,6 +220,42 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
         }
 
         /**
+         * 用一份完整配置覆盖本方块实体：MTR 的 messages / hideArrival / platformIds / displayPage
+         * 加上本模组自己的「实时 / 首末班」开关与广告选择。
+         *
+         * <p>服务端收到配置包后调用它落值（{@code pushToClients = true} 会广播 NBT），
+         * 客户端收到回包后也用它刷新本地状态（{@code pushToClients = false}）。</p>
+         *
+         * <p>这是「设置退出后恢复默认」的正式修法：此前服务端处理配置包时把两个开关写死成
+         * {@code true/false}，还让 {@link #syncFlagMarker()} 用服务端上的旧值覆盖
+         * {@code messages[1]} 里的广告选择，导致所有设置都被冲掉。</p>
+         */
+        public void applyConfig(String[] messages, boolean[] hideArrival, java.util.Set<Long> platformIds, int displayPage,
+                                boolean useRealTime, boolean onlyFirstLastTrain, long[] categoryIds,
+                                int categoryIndex, int advertisementIndex, boolean pushToClients) {
+            this.useRealTime = useRealTime;
+            this.onlyFirstLastTrain = onlyFirstLastTrain;
+            this.categories.clear();
+            if (categoryIds != null) {
+                for (final long categoryId : categoryIds) {
+                    this.categories.add(categoryId);
+                }
+            }
+            this.categoryIndex = this.categories.isEmpty() ? 0 : Math.floorMod(categoryIndex, this.categories.size());
+            this.advertisementIndex = Math.max(0, advertisementIndex);
+            // 缓存的是上一次解析出来的广告对象，配置变了就必须失效
+            this.advertisement = null;
+            // 数组拷贝 + setChanged（服务端内部还会 syncData 广播 NBT）
+            super.setData(messages, hideArrival, platformIds, displayPage);
+            // 兼容：把两个开关与广告选择回写进 messages 的隐藏标记，旧存档仍能读到
+            syncFlagMarker();
+            setChanged();
+            if (pushToClients) {
+                syncData();
+            }
+        }
+
+        /**
          * 带着开关标记的 messages 副本，供配置界面回传给服务端。
          */
         public String[] messagesWithFlags() {
