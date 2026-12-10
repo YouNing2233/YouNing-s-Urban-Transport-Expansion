@@ -130,6 +130,13 @@ public final class UseItems {
         TABS.register();
         UseBlockEntityTypes.register();
         CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), LOGO_BJ_FLAT_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get(), STATION_NAME_ENTRANCE_BJ_ITEM.get(), STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM.get(), PIDS_BJ_POLE_ITEM.get(), DISPLAY_WALL_ITEM.get());
+
+        // 兜底：同时挂到原版「工具与实用物品」页，保证任何加载器下都能拿到
+        try {
+            CreativeTabRegistry.appendBuiltin(CreativeModeTabs.TOOLS_AND_UTILITIES,
+                    LOGO_ITEM.get(), LOGO_BJ_FLAT_ITEM.get(), PIDS_BJ_ITEM.get(), DISPLAY_WALL_ITEM.get());
+        } catch (Throwable ignored) {
+        }
         // CreativeTabRegistry.append(BEIJING_TAB, PSD_DOOR_WIDE_ITEM.get(), APG_DOOR_WIDE_ITEM.get());
     }
 }
