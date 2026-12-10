@@ -30,53 +30,75 @@ public final class UsePackets {
         NetworkManager.sendToServer(IPacket.PACKET_UPDATE_DISPLAY_CONFIG, buffer);
     }
 
-    public static void sendPidsConfig(BlockPos pos, long[] platformIds, int displayPage, boolean useRealTime, boolean onlyFirstLastTrain) {
+    public static void sendPidsConfig(BlockPos pos, String[] messages, boolean[] hideArrival, long[] platformIds, int displayPage) {
         final FriendlyByteBuf buffer = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         buffer.writeBlockPos(pos);
+        buffer.writeVarInt(messages.length);
+        for (String message : messages) {
+            buffer.writeUtf(message == null ? "" : message, 512);
+        }
+        buffer.writeVarInt(hideArrival.length);
+        for (boolean hidden : hideArrival) {
+            buffer.writeBoolean(hidden);
+        }
         buffer.writeVarInt(platformIds.length);
         for (long id : platformIds) {
             buffer.writeLong(id);
         }
         buffer.writeVarInt(displayPage);
-        buffer.writeBoolean(useRealTime);
-        buffer.writeBoolean(onlyFirstLastTrain);
         NetworkManager.sendToServer(IPacket.PACKET_UPDATE_PIDS_CONFIG, buffer);
     }
 
     private static void onPidsConfigC2S(FriendlyByteBuf buffer, NetworkManager.PacketContext context) {
         final BlockPos pos = buffer.readBlockPos();
+        final int msgCount = buffer.readVarInt();
+        final String[] messages = new String[msgCount];
+        for (int i = 0; i < msgCount; i++) {
+            messages[i] = buffer.readUtf(512);
+        }
+        final int hideCount = buffer.readVarInt();
+        final boolean[] hideArrival = new boolean[hideCount];
+        for (int i = 0; i < hideCount; i++) {
+            hideArrival[i] = buffer.readBoolean();
+        }
         final int count = buffer.readVarInt();
         final java.util.Set<Long> platformIds = new java.util.HashSet<>();
         for (int i = 0; i < count; i++) {
             platformIds.add(buffer.readLong());
         }
         final int displayPage = buffer.readVarInt();
-        final boolean useRealTime = buffer.readBoolean();
-        final boolean onlyFirstLastTrain = buffer.readBoolean();
         final ServerPlayer player = (ServerPlayer) context.getPlayer();
         player.server.execute(() -> {
             final ServerLevel level = player.serverLevel();
             final BlockEntity entity = level.getBlockEntity(pos);
             if (entity instanceof younin.use.block.BlockPidsBj.TileEntityBlockPidsBj tile) {
-                tile.setData(new String[0], new boolean[0], platformIds, displayPage, useRealTime, onlyFirstLastTrain);
+                tile.setData(messages, hideArrival, platformIds, displayPage, true, false);
             }
         });
     }
 
     private static void onPidsConfigS2C(FriendlyByteBuf buffer, NetworkManager.PacketContext context) {
         final BlockPos pos = buffer.readBlockPos();
+        final int msgCount = buffer.readVarInt();
+        final String[] messages = new String[msgCount];
+        for (int i = 0; i < msgCount; i++) {
+            messages[i] = buffer.readUtf(512);
+        }
+        final int hideCount = buffer.readVarInt();
+        final boolean[] hideArrival = new boolean[hideCount];
+        for (int i = 0; i < hideCount; i++) {
+            hideArrival[i] = buffer.readBoolean();
+        }
         final int count = buffer.readVarInt();
         final java.util.Set<Long> platformIds = new java.util.HashSet<>();
         for (int i = 0; i < count; i++) {
             platformIds.add(buffer.readLong());
         }
         final int displayPage = buffer.readVarInt();
-        final boolean useRealTime = buffer.readBoolean();
-        final boolean onlyFirstLastTrain = buffer.readBoolean();
         context.queue(() -> {
             if (net.minecraft.client.Minecraft.getInstance().level != null
                     && net.minecraft.client.Minecraft.getInstance().level.getBlockEntity(pos) instanceof younin.use.block.BlockPidsBj.TileEntityBlockPidsBj tile) {
-                tile.setData(new String[0], new boolean[0], platformIds, displayPage, useRealTime, onlyFirstLastTrain);
+                tile.setData(messages, hideArrival, platformIds, displayPage, true, false);
             }
         });
     }

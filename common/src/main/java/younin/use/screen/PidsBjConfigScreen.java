@@ -199,12 +199,17 @@ public class PidsBjConfigScreen extends ScreenMapper implements IGui {
         for (long id : platformIds) {
             ids[i++] = id;
         }
-        // 客户端即时生效
-        if (net.minecraft.client.Minecraft.getInstance().level.getBlockEntity(blockPos)
-                instanceof younin.use.block.BlockPidsBj.TileEntityBlockPidsBj tile) {
-            tile.setData(new String[0], new boolean[0], platformIds, displayPage, useRealTime, onlyFirstLastTrain);
+        String[] messages = new String[0];
+        boolean[] hideArrival = new boolean[0];
+        // 客户端即时生效，并取出带标志位的 messages（里面带「实时/首末班」与广告选择）
+        final net.minecraft.world.level.block.entity.BlockEntity be =
+                net.minecraft.client.Minecraft.getInstance().level.getBlockEntity(blockPos);
+        if (be instanceof younin.use.block.BlockPidsBj.TileEntityBlockPidsBj tile) {
+            messages = tile.messagesWithFlags(useRealTime, onlyFirstLastTrain);
+            hideArrival = new boolean[messages.length];
+            tile.setData(messages, hideArrival, platformIds, displayPage, useRealTime, onlyFirstLastTrain);
         }
         // 交给服务端：setChanged + syncData 广播
-        younin.use.packet.UsePackets.sendPidsConfig(blockPos, ids, displayPage, useRealTime, onlyFirstLastTrain);
+        younin.use.packet.UsePackets.sendPidsConfig(blockPos, messages, hideArrival, ids, displayPage);
     }
 }
