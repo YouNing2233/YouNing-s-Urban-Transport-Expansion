@@ -76,8 +76,12 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
 
         final Direction facing = IBlock.getStatePropertySafe(entity.getLevel().getBlockState(entity.getBlockPos()), BlockPidsBj.FACING);
         final LineInfo line = lineInfo(entity);
-        final String date = new SimpleDateFormat("yyyy年M月d日", Locale.CHINA).format(new Date());
-        final String clock = new SimpleDateFormat("HH:mm", Locale.ROOT).format(new Date());
+        // 勾选「使用现实时间」= 画现实时钟与日期；不勾选 = 画游戏内时间，且不画日期（与天津版一致）
+        final boolean realTime = entity.isUseRealTime();
+        final String date = realTime ? new SimpleDateFormat("yyyy年M月d日", Locale.CHINA).format(new Date()) : "";
+        final String clock = realTime ? new SimpleDateFormat("HH:mm", Locale.ROOT).format(new Date()) : worldClock(entity);
+        // 时钟/日期进缓存键：整点跳分钟与切换开关时都要重烤，否则画面会停在旧时间
+        final String timeKey = "/" + (realTime ? "t" : "w") + "/" + date + "/" + clock;
 
         final ResourceLocation texture;
         if (entity.isOnlyFirstLastTrain()) {
@@ -85,7 +89,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
             final String[][] rows = firstLastRows(entity);
             texture = BjPidsTextures.of(
                     "fl/" + entity.getBlockPos().asLong() + "/" + line.number() + "/" + line.color()
-                            + "/" + rows[0][1] + "/" + rows[1][1] + "/" + rows[0][2] + "/" + rows[1][2],
+                            + "/" + rows[0][1] + "/" + rows[1][1] + "/" + rows[0][2] + "/" + rows[1][2] + timeKey,
                     () -> BjPidsPainter.paintFirstLast(date, clock, line.number(), line.name(), line.latin(), line.color(), rows));
         } else {
             final List<ScheduleEntry> entries = arrivals(entity);
@@ -94,7 +98,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
             final String imminent = BjPidsPainter.IMMINENT.equals(cards[0][1]) ? "/arriving" : "";
             texture = BjPidsTextures.of(
                     "pids/" + entity.getBlockPos().asLong() + "/" + line.number() + "/" + line.color()
-                            + "/" + (entries.isEmpty() ? "" : entries.get(0).arrivalMillis / 60000L) + imminent,
+                            + "/" + (entries.isEmpty() ? "" : entries.get(0).arrivalMillis / 60000L) + imminent + timeKey,
                     () -> BjPidsPainter.paintNormal(date, clock, line.number(), line.name(), line.latin(), line.color(), cards, "", ""));
         }
 
@@ -106,6 +110,18 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
             renderFace(matrices, vertexConsumers, entity, back, texture,
                     facing.getStepX(), facing.getStepZ());
         }
+    }
+
+    /**
+     * 游戏内时间（HH:mm）：Minecraft 一天 24000 tick，0 tick 是 06:00，
+     * 1 tick = 3.6 秒，与天津版 {@code getFormattedTime} 的换算一致。
+     */
+    private static String worldClock(final BlockPidsBj.TileEntityBlockPidsBj entity) {
+        if (entity.getLevel() == null) {
+            return "--:--";
+        }
+        final long totalSeconds = entity.getLevel().getDayTime() % 24000L * 36L / 10L;
+        return String.format(Locale.ROOT, "%02d:%02d", (totalSeconds / 3600L + 6L) % 24L, totalSeconds / 60L % 60L);
     }
 
     /** 画一个朝向的面：整块贴图 + 广告 + 滚动条。 */
@@ -403,9 +419,26 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     private final boolean rotate90;
     private final boolean doubleSided;
 
+    /** 每块牌子「当前这张广告开始显示」的时刻（毫秒）；按方块位置区分。 */
+    private static final Map<net.minecraft.core.BlockPos, long[]> AD_SWITCH = new HashMap<>();
+    /** 一张广告至少停留这么久（毫秒），避免文案极短时一帧一换。 */
+    private static final long MIN_AD_MS = 3_000L;
+
     /** 滚动条：文字自下而上平移，只画落在条带内的那一截。 */
     private void drawMarquee(final PoseStack matrices, final MultiBufferSource vertexConsumers,
                              final Direction facing, final BlockPidsBj.TileEntityBlockPidsBj entity) {
+        final long now = System.currentTimeMillis();
+        final long[] switchedAt = AD_SWITCH.computeIfAbsent(entity.getBlockPos().immutable(), key -> new long[]{now});
+        // 换广告的节拍按「当前这张」的滚动条走完时间算：换页后从 0 重新计时，
+        // 不能像以前那样用 now / 时长 的商来比对 —— 每张广告文案行数不同、时长不同，
+        // 换页瞬间商必然跳变，于是会被判成「又过了一轮」而立刻再翻一页，表现就是卡在最后一张。
+        final long previousDuration = Math.max(MIN_AD_MS, marqueeCycleMs(
+                BjPidsTextures.heightOf(BjPidsTextures.marquee(marqueeMessage(entity), (int) MQ_W, MQ_FONT_SIZE))));
+        if (now - switchedAt[0] >= previousDuration) {
+            switchedAt[0] = now;
+            nextSlide(entity, currentCategory(entity));
+        }
+
         final String message = marqueeMessage(entity);
         final ResourceLocation texture = BjPidsTextures.marquee(message, (int) MQ_W, MQ_FONT_SIZE);
         final int stripH = BjPidsTextures.heightOf(texture);
@@ -414,19 +447,9 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
         }
         final VertexConsumer consumer = vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true));
 
-        final BlockPidsBj.Category category = currentCategory(entity);
-        if (category != null && category.size() > 1) {
-            final long cycleNow = System.currentTimeMillis() / marqueeCycleMs(stripH);
-            final long[] last = LAST_CYCLE.computeIfAbsent(entity.getBlockPos().immutable(), key -> new long[]{cycleNow});
-            if (last[0] != cycleNow) {
-                last[0] = cycleNow;
-                final int next = (entity.getAdvertisementIndex() + 1) % category.size();
-                entity.setAdvertisementIndex(next);
-            }
-        }
-
-        final long cycleMs = marqueeCycleMs(stripH);
-        final float progress = (System.currentTimeMillis() % cycleMs) / (float) cycleMs;
+        // 滚动进度也用「这张广告已经显示了多久」，换页时文字重新从下沿进场
+        final long cycleMs = Math.max(MIN_AD_MS, marqueeCycleMs(stripH));
+        final float progress = Math.min(1F, (now - switchedAt[0]) / (float) cycleMs);
         final float scroll = progress * (stripH + MQ_H);
         // 条带顶边：scroll=0 时整条在条带底边之外（从下往上进场），scroll 增大则整体上移
         final float y0 = MQ_Y + MQ_H - scroll;
@@ -442,7 +465,26 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
                 0, v1, 1, v2, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
     }
 
-    private static final Map<net.minecraft.core.BlockPos, long[]> LAST_CYCLE = new HashMap<>();
+    /**
+     * 翻到下一张广告：同一类别内顺延，这一类播完就回到第一张，
+     * 若在配置里选了多个类别，则同时轮到下一个类别（与天津版 {@code nextSlide} 一致）。
+     */
+    private static void nextSlide(final BlockPidsBj.TileEntityBlockPidsBj entity, final BlockPidsBj.Category category) {
+        if (category == null || category.isEmpty()) {
+            return;
+        }
+        final int advertisementIndex = Math.max(0, entity.getAdvertisementIndex());
+        if (advertisementIndex + 1 < category.size()) {
+            entity.setAdvertisementIndex(advertisementIndex + 1);
+            return;
+        }
+        entity.setAdvertisementIndex(0);
+        final BlockPidsBj.LongAdderList selected = entity.getCategories();
+        if (selected.size() > 1) {
+            final int categoryIndex = Math.floorMod(entity.getCategoryIndex(), selected.size());
+            entity.setCategoryIndex((categoryIndex + 1) % selected.size());
+        }
+    }
 
     private static final float AD_X = 736F;
     private static final float AD_Y = 0F;

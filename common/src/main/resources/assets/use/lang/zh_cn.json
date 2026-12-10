@@ -18,7 +18,7 @@
   "gui.tjmetro.filter_platforms": "选择站台",
   "gui.tjmetro.only_first_last_train": "仅显示首末班车时间",
   "gui.tjmetro.play_advertisements": "选择广告",
-  "gui.tjmetro.use_real_time": "使用实时列车数据",
+  "gui.tjmetro.use_real_time": "使用现实时间",
   "gui.use.pids.arriving": "即将到达",
   "gui.use.pids_welcome": "欢迎乘坐北京地铁",
   "itemGroup.use.beijing": "[USE]北京地铁",
