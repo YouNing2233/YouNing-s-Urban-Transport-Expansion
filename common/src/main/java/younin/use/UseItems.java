@@ -134,7 +134,7 @@ public final class UseItems {
 
         // 兜底：同时挂到原版「工具与实用物品」页，保证任何加载器下都能拿到
         try {
-            CreativeTabRegistry.appendBuiltin(CreativeModeTabs.TOOLS_AND_UTILITIES,
+            CreativeTabRegistry.appendBuiltin(net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.TOOLS_AND_UTILITIES),
                     LOGO_ITEM.get(), LOGO_BJ_FLAT_ITEM.get(), PIDS_BJ_ITEM.get(), DISPLAY_WALL_ITEM.get());
         } catch (Throwable ignored) {
         }
