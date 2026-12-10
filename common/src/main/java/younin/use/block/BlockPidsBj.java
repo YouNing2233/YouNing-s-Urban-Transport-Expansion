@@ -209,6 +209,17 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
         }
 
         /**
+         * Client-side only: apply data without sending it back to the server.
+         * Prevents the local preview from racing the authoritative server write.
+         */
+        public void applyClientData(String[] messages, boolean[] hideArrival, java.util.Set<Long> platformIds, int displayPage) {
+            super.setData(messages, hideArrival, platformIds, displayPage);
+            readFlagMarker();
+            readAdMarker();
+            setChanged();
+        }
+
+        /**
          * 带着开关标记的 messages 副本，供配置界面回传给服务端。
          */
         public String[] messagesWithFlags() {

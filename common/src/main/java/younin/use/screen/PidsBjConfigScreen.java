@@ -207,7 +207,7 @@ public class PidsBjConfigScreen extends ScreenMapper implements IGui {
         if (be instanceof younin.use.block.BlockPidsBj.TileEntityBlockPidsBj tile) {
             messages = tile.messagesWithFlags(useRealTime, onlyFirstLastTrain);
             hideArrival = new boolean[messages.length];
-            tile.setData(messages, hideArrival, platformIds, displayPage, useRealTime, onlyFirstLastTrain);
+            tile.applyClientData(messages, hideArrival, platformIds, displayPage);
         }
         // 交给服务端：setChanged + syncData 广播
         younin.use.packet.UsePackets.sendPidsConfig(blockPos, messages, hideArrival, ids, displayPage);

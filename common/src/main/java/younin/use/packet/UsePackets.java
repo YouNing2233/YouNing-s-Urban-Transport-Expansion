@@ -98,7 +98,7 @@ public final class UsePackets {
         context.queue(() -> {
             if (net.minecraft.client.Minecraft.getInstance().level != null
                     && net.minecraft.client.Minecraft.getInstance().level.getBlockEntity(pos) instanceof younin.use.block.BlockPidsBj.TileEntityBlockPidsBj tile) {
-                tile.setData(messages, hideArrival, platformIds, displayPage, true, false);
+                tile.applyClientData(messages, hideArrival, platformIds, displayPage);
             }
         });
     }
