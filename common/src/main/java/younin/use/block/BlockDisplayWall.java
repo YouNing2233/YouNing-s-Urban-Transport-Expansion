@@ -83,7 +83,7 @@ public class BlockDisplayWall extends HorizontalDirectionalBlock implements Enti
                                                       net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
                                                       net.minecraft.world.phys.BlockHitResult hitResult) {
         // 只允许手持刷子（MTR brush）打开配置界面
-        return mtr.data.IBlock.checkHoldingBrush(level, player, () -> {
+        return mtr.block.IBlock.checkHoldingBrush(level, player, () -> {
             if (level.isClientSide()) {
                 net.minecraft.client.Minecraft.getInstance().setScreen(new younin.use.client.DisplayWallScreen(pos));
             }
