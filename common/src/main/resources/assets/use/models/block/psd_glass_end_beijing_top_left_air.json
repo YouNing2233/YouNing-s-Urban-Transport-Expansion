@@ -1,0 +1,7 @@
+{
+	"parent": "use:block/psd_glass_end_beijing_left_air_base",
+	"textures": {
+		"front": "use:block/psd_glass_beijing_diagonal_top",
+		"back": "use:block/psd_glass_beijing_diagonal_top_back"
+	}
+}
