@@ -29,12 +29,13 @@ import static mtr.data.IGui.ARGB_WHITE;
  */
 public final class BjPlateTextures {
 
-    /** 贴图像素高度，对应设计稿 227.5px。 */
-    public static final int PLATE_HEIGHT = 228;
+    /** 贴图像素高度：比实际显示尺寸高一倍，缩小采样后文字才不糊。 */
+    public static final int PLATE_HEIGHT = 456;
     /** 每格对应的像素宽度（PX_PER_BLOCK）。 */
-    public static final int PX_PER_BLOCK = 520;
+    public static final int PX_PER_BLOCK = 1040;
 
-    private static final int BAR_COLOR = 0xFFB4642D;
+    /** 取不到线路色时的兜底。 */
+    private static final int FALLBACK_BAR_COLOR = 0xFFB4642D;
     private static final int INK_COLOR = 0xFF141414;
     private static final int PASSED_COLOR = 0xFFA8A8A8;
     private static final int CURRENT_COLOR = 0xFFE60012;
@@ -71,7 +72,7 @@ public final class BjPlateTextures {
             final int barHeight = Math.round(height * BAR_RATIO);
             final int contentHeight = height - barHeight;
 
-            final NativeImage image = createBoard(width, height, barHeight);
+            final NativeImage image = createBoard(width, height, barHeight, getLineColor(platformId));
 
             final String destinationCn = getDestinationCn(platformId);
             final String destinationEn = getDestinationEn(platformId);
@@ -88,21 +89,22 @@ public final class BjPlateTextures {
                     : PlateText.create(destinationEn, width, (int) (contentHeight * 0.32F), englishFont * 3 / 2, englishFont, 0, IGui.HorizontalAlignment.LEFT);
 
             final int textBlockWidth = Math.max(title.renderWidth(), english.renderWidth());
-            final boolean arrowOnLeft = hasLeft || !hasRight;
-            final int arrowBlockWidth = (hasLeft || hasRight) ? arrowWidth + gap : 0;
-            final int totalWidth = arrowBlockWidth + textBlockWidth;
+            // 两侧各自预留箭头宽度；两侧都有箭头时文字才能真正居中
+            final int leftBlock = hasLeft ? arrowWidth + gap : 0;
+            final int rightBlock = hasRight ? arrowWidth + gap : 0;
+            final int totalWidth = leftBlock + textBlockWidth + rightBlock;
             final int startX = Math.max(0, (width - totalWidth) / 2);
 
             final int lineGap = Math.round(height * 0.03F);
             final int textBlockHeight = title.height() + (english.isEmpty() ? 0 : lineGap + english.height());
             final int titleTop = Math.max(0, (contentHeight - textBlockHeight) / 2);
-            final int textX = arrowOnLeft ? startX + arrowBlockWidth : startX;
+            final int textX = startX + leftBlock;
 
             if (hasLeft) {
                 blitArrow(image, startX, (contentHeight - arrowHeight) / 2, arrowWidth, arrowHeight, false);
             }
             if (hasRight) {
-                blitArrow(image, startX + totalWidth - arrowWidth, (contentHeight - arrowHeight) / 2, arrowWidth, arrowHeight, true);
+                blitArrow(image, startX + leftBlock + textBlockWidth + gap, (contentHeight - arrowHeight) / 2, arrowWidth, arrowHeight, true);
             }
 
             PlateText.drawString(image, title, textX, titleTop, IGui.HorizontalAlignment.LEFT, IGui.VerticalAlignment.TOP, 0, INK_COLOR, false);
@@ -125,14 +127,14 @@ public final class BjPlateTextures {
             final int barHeight = Math.round(height * BAR_RATIO);
             final int contentHeight = height - barHeight;
 
-            final NativeImage image = createBoard(width, height, barHeight);
+            final NativeImage image = createBoard(width, height, barHeight, getLineColor(platformId));
 
             final String stationCn = getStationNameCn(platformId);
             final String stationEn = getStationNameEn(platformId);
             final LineInfo mainLine = getMainLine(platformId);
             final String lineName = mainLine == null ? "" : mainLine.number;
             final String lineNameEn = lineName.isEmpty() ? "" : "Line " + lineName;
-            final int lineColor = mainLine == null ? BAR_COLOR : mainLine.color;
+            final int lineColor = mainLine == null ? FALLBACK_BAR_COLOR : mainLine.color();
 
             final int badgeFontCjk = Math.round(height * 0.178F);
             final int badgeFont = Math.round(height * 0.128F);
@@ -192,7 +194,7 @@ public final class BjPlateTextures {
             final int barHeight = Math.round(height * BAR_RATIO);
             final int contentHeight = height - barHeight;
 
-            final NativeImage image = createBoard(width, height, barHeight);
+            final NativeImage image = createBoard(width, height, barHeight, ARGB_BLACK | route.color);
 
             final int count = route.platformIds.size();
             if (count <= 0) {
@@ -201,16 +203,16 @@ public final class BjPlateTextures {
 
             final float x0 = width * 0.035F;
             final float x1 = width * 0.965F;
-            final float centerY = contentHeight / 2F;
+            final float centerY = contentHeight * 0.53F;
             final float step = count > 1 ? (x1 - x0) / (count - 1) : 0;
             final float railHeight = height * 0.040F;
             final float dotSize = height * 0.055F;
             final float iconSize = height * 0.156F;
-            final int nameFontCjk = Math.round(height * 0.062F);
-            final int nameFont = Math.round(height * 0.044F);
+            final int nameFontCjk = Math.round(height * 0.088F);
+            final int nameFont = Math.round(height * 0.060F);
 
             // 轨道线
-            PlateText.drawLine(image, x0, centerY, x1, centerY, railHeight, BAR_COLOR);
+            PlateText.drawLine(image, x0, centerY, x1, centerY, railHeight, ARGB_BLACK | route.color);
 
             int currentIndex = -1;
             for (int i = 0; i < count; i++) {
@@ -250,7 +252,7 @@ public final class BjPlateTextures {
                     final int color = i == currentIndex ? CURRENT_COLOR
                             : (currentIndex >= 0 && i < currentIndex ? PASSED_COLOR : INK_COLOR);
                     final PlateText.Text text = PlateText.create(getStationName(pid), width, height, nameFontCjk, nameFont, 0, IGui.HorizontalAlignment.LEFT);
-                    PlateText.drawStringRotated(image, text, x, centerY - height * 0.066F, 45, color);
+                    PlateText.drawStringRotated(image, text, x, centerY - height * 0.085F, 45, color);
                 }
 
                 if (isTransfer) {
@@ -409,11 +411,21 @@ public final class BjPlateTextures {
 
     // ── 绘制辅助与缓存 ─────────────────────────────────────────
 
-    private static NativeImage createBoard(int width, int height, int barHeight) {
+    private static NativeImage createBoard(int width, int height, int barHeight, int barColor) {
         final NativeImage image = new NativeImage(NativeImage.Format.RGBA, width, height, false);
         PlateText.fill(image, ARGB_WHITE);
-        PlateText.fillRect(image, 0, height - barHeight, width, barHeight, BAR_COLOR);
+        PlateText.fillRect(image, 0, height - barHeight, width, barHeight, barColor);
         return image;
+    }
+
+    /** 本站台所属线路的颜色，全部取 MTR 数据。 */
+    private static int getLineColor(long platformId) {
+        for (Route route : ClientData.ROUTES) {
+            if (route.containsPlatformId(platformId)) {
+                return ARGB_BLACK | route.color;
+            }
+        }
+        return FALLBACK_BAR_COLOR;
     }
 
     private static void blitArrow(NativeImage image, int x, int y, int width, int height, boolean right) {

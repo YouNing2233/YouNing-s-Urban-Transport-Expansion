@@ -133,6 +133,7 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
             }
         }
 
+        // 贴图底条与 MTR 的 colorStrip 都用 MTR 线路色，两条拼在一起正好是一条完整的色带
         renderColorStrip(storedMatrixTransformations, platformId, state, facing.getOpposite(), color, light);
     }
 

@@ -50,7 +50,11 @@ public class BlockPSDTopBeijing extends BlockPSDTop
      */
     @Override
     public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.getItemInHand(hand).getItem() == net.minecraft.world.item.Items.SHEARS) {
+        final Item held = player.getItemInHand(hand).getItem();
+        // 剪刀，或潜行 + 刷子 → 切换样式；普通刷子保持 MTR 原生（切箭头左右）
+        final boolean switchStyle = held == net.minecraft.world.item.Items.SHEARS
+                || (held == Items.BRUSH.get() && player.isShiftKeyDown());
+        if (switchStyle) {
             if (!world.isClientSide) {
                 final EnumPersistent current = IBlock.getStatePropertySafe(state, PERSISTENT);
                 final EnumPersistent next = switch (current) {
