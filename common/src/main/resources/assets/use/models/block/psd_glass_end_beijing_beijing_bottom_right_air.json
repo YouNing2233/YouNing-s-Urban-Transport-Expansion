@@ -1,7 +1,7 @@
 {
-	"parent": "use:block/psd_glass_end_beijing_right_air_base",
+	"parent": "use:block/psd_glass_beijing",
 	"textures": {
-		"front": "use:block/psd_glass_beijing_diagonal_bottom",
-		"back": "use:block/psd_glass_beijing_diagonal_bottom_back"
+		"front": "use:block/psd_glass_beijing",
+		"back": "use:block/psd_glass_beijing"
 	}
 }

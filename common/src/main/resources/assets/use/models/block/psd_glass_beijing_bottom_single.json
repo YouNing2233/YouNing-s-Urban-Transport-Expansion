@@ -3,7 +3,7 @@
 	"textures": {
 		"bottom": "mtr:block/black",
 		"top": "mtr:block/transparent",
-		"front": "use:block/psd_glass_beijing_bottom",
-		"back": "use:block/psd_glass_beijing_bottom_back"
+		"front": "use:block/psd_glass_beijing",
+		"back": "use:block/psd_glass_beijing"
 	}
 }
