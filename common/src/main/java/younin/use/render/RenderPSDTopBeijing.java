@@ -146,12 +146,14 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
     }
 
     /**
-     * 内容类型判定：{@code PERSISTENT=none} 时按下方方块推断，其它值直接决定内容
-     * （ARROW→方向牌、ROUTE→线路图、BLANK→样式2 站名牌）。
+     * 内容类型判定。
      *
-     * <p><strong>下方没有 PSD（门/玻璃/玻璃端）时一律返回 {@link PlateType#NONE}</strong>：
-     * 拆掉下方玻璃后如果继续按「线路图」去画，会因为拿不到 platformId 导致贴图为 null，
-     * 牌面就变成一片空白——这正是「拆玻璃后吊板变空白」的原因。返回 NONE 时只画底板与色带，不再尝试画内容。</p>
+     * <ul>
+     *   <li>8 号线专用吊板：恒为样式2 站名牌，{@code PERSISTENT} 只管整格/半格外观。</li>
+     *   <li>{@code PERSISTENT != none}：{@code PERSISTENT} 已经记住了内容（剪刀剪过），
+     *       <strong>不再依赖下方方块</strong>——因此拆掉下方玻璃后仍会显示原来的线路图 / 站名牌 / 方向牌。</li>
+     *   <li>{@code PERSISTENT = none}：跟随下方方块（门→方向牌、玻璃端→不显示、玻璃→线路图、什么都没有→不显示）。</li>
+     * </ul>
      */
     private static PlateType getPlateType(Level world, BlockPos pos, BlockState state) {
         // 8 号线专用吊板：内容恒为样式2 站名牌，PERSISTENT 只负责外观（none=整格 / 其它=半格）
@@ -159,29 +161,26 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
             return PlateType.STATION_NAME;
         }
         final BlockPSDTop.EnumPersistent persistent = IBlock.getStatePropertySafe(state, BlockPSDTop.PERSISTENT);
-        if (persistent == BlockPSDTop.EnumPersistent.NONE) {
-            final Block blockBelow = world.getBlockState(pos.below()).getBlock();
-            if (blockBelow instanceof BlockPSDAPGDoorBase) {
-                return PlateType.DIRECTION;
-            } else if (blockBelow instanceof BlockPSDAPGGlassEndBase) {
-                return PlateType.NONE;
-            } else if (blockBelow instanceof BlockPSDAPGBase) {
-                // 普通玻璃：显示线路图
-                return PlateType.ROUTE;
-            }
-            // 下方已无 PSD（被拆除）：不再显示任何内容，避免空白
-            return PlateType.NONE;
+        if (persistent != BlockPSDTop.EnumPersistent.NONE) {
+            // 内容已固化在 PERSISTENT 上，与下方方块是否存在无关（拆玻璃后内容不丢）
+            return switch (persistent) {
+                case ARROW -> PlateType.DIRECTION;
+                case ROUTE -> PlateType.ROUTE;
+                case BLANK -> PlateType.STATION_NAME;
+                default -> PlateType.NONE;
+            };
         }
-        // 挂牌状态（剪刀剪出来的突出款）：若下方 PSD 已被拆除，同样不再显示内容，避免空白
-        if (!(world.getBlockState(pos.below()).getBlock() instanceof BlockPSDAPGBase)) {
+        final Block blockBelow = world.getBlockState(pos.below()).getBlock();
+        if (blockBelow instanceof BlockPSDAPGDoorBase) {
+            return PlateType.DIRECTION;
+        } else if (blockBelow instanceof BlockPSDAPGGlassEndBase) {
             return PlateType.NONE;
+        } else if (blockBelow instanceof BlockPSDAPGBase) {
+            // 普通玻璃：显示线路图
+            return PlateType.ROUTE;
         }
-        return switch (persistent) {
-            case ARROW -> PlateType.DIRECTION;
-            case ROUTE -> PlateType.ROUTE;
-            case BLANK -> PlateType.STATION_NAME;
-            default -> PlateType.NONE;
-        };
+        // 下方已无 PSD（被拆除）且没被剪刀固化内容：不显示内容
+        return PlateType.NONE;
     }
 
     /**
@@ -190,6 +189,13 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
      * <p>MTR 的 {@code connectGlass} 改的是玻璃的<strong>左右邻居</strong>，而吊板在玻璃上方，
      * 玻璃左右变化不会触发吊板的 {@code updateShape}，吊板自己的 SIDE_EXTENDED 会一直停在旧值。
      * 因此渲染时直接读下方方块的状态，不再依赖吊板状态是否已同步。</p>
+     */
+    /**
+     * 判断这块吊板在一组里的位置（左/中/右）。
+     *
+     * <p>优先读<strong>下方方块</strong>的实时 side（玻璃左右变化不一定触发吊板 updateShape，读下方更可靠）。
+     * 但下方方块被拆除后就没有 side 可读了，此时<strong>回退到吊板自身保存的 {@code SIDE_EXTENDED}</strong>，
+     * 否则会返回 {@code SINGLE}，导致渲染被跳过、牌面内容整块消失。</p>
      */
     private static IBlock.EnumSide getEffectiveSide(Level world, BlockPos pos) {
         final BlockState below = world.getBlockState(pos.below());
@@ -200,7 +206,8 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
         if (block instanceof BlockPSDAPGBase) {
             return IBlock.getStatePropertySafe(below, SIDE_EXTENDED);
         }
-        return IBlock.EnumSide.SINGLE;
+        // 下方已无 PSD（被拆除）：用吊板自身记录的位置，保证仍能正常绘制
+        return IBlock.getStatePropertySafe(world.getBlockState(pos), SIDE_EXTENDED);
     }
 
     /** 沿门墙数连续的同类吊板数量；边界判断用下方方块的实时 side。 */

@@ -54,15 +54,12 @@ public class BlockPSDTopStationNameBeijing8 extends BlockPSDTopBeijing
      * 必须覆盖父类：父类 {@code updateShape} 返回的是 {@link BlockPSDTopBeijing#getActualState} 的结果，
      * 那是<strong>普通北京吊板</strong>的方块状态，会把本专用吊板换成普通吊板。
      * 这里保留自身方块类型与 persistent，只刷新 facing / side / air 等由下方门决定的属性。
+     *
+     * <p>与普通吊板一致：<strong>不再因下方方块消失而变空气</strong>，拆门后吊板与站名牌内容都保留。</p>
      */
     @Override
     public BlockState updateShape(BlockState state, net.minecraft.core.Direction direction, BlockState newState,
                                   net.minecraft.world.level.LevelAccessor world, BlockPos pos, BlockPos posFrom) {
-        if (direction == net.minecraft.core.Direction.DOWN
-                && IBlock.getStatePropertySafe(state, PERSISTENT) == EnumPersistent.NONE
-                && !(newState.getBlock() instanceof mtr.block.BlockPSDAPGBase)) {
-            return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
-        }
         // 以普通北京吊板算出 facing / side / air，再套回本方块，保持自身类型
         final BlockState generic = getActualState(world, pos);
         BlockState updated = state

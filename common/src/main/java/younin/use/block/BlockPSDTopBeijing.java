@@ -15,7 +15,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import younin.use.UseItems;
@@ -47,14 +46,14 @@ public class BlockPSDTopBeijing extends BlockPSDTop
     }
 
     /**
-     * 右键交互，<strong>逐行对照 TJM 的 {@code BlockPSDTopTianjin.use}</strong>（去掉扳手，因为本模组吊板不提供扳手功能）：
+     * 右键交互，对照 TJM 的 {@code BlockPSDTopTianjin.use}（去掉扳手，本模组吊板不提供扳手功能）：
      *
      * <ul>
      *   <li><strong>刷子</strong>：只循环箭头方向 {@code ARROW_DIRECTION}（0 无 → 1 左 → 2 右 → 3 双 → 0），
-     *       并 propagate 到左右各 1 格。与 TJM 一致。</li>
-     *   <li><strong>剪刀</strong>：切换 {@code PERSISTENT}——即「完整薄片（none）↔ 突出挂牌（arrow / route / blank）」。
+     *       并同步到左右各 1 格。</li>
+     *   <li><strong>剪刀</strong>：切换 {@code PERSISTENT}——「完整薄片（none）↔ 突出挂牌（arrow / route / blank）」，
      *       切上去时按下方方块决定内容：门→ARROW（方向牌）、玻璃→ROUTE（线路图）、玻璃端→BLANK（样式2 站名牌）。
-     *       这也是 TJM 里「样式2」的来源。</li>
+     *       同样同步到左右各 1 格，保证一扇门的 2 格吊板一起切换。</li>
      * </ul>
      *
      * <p>注意：{@code PERSISTENT != none} 时模型是 {@code psd_top_*_persistent_base}（只有上半截），
@@ -63,50 +62,85 @@ public class BlockPSDTopBeijing extends BlockPSDTop
     @Override
     public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         return IBlock.checkHoldingItem(world, player, item -> {
+            final Direction facing = IBlock.getStatePropertySafe(state, FACING);
             if (item == Items.BRUSH.get()) {
-                // TJM：刷子只循环箭头，并同步左右各 1 格
-                world.setBlockAndUpdate(pos, state.cycle(ARROW_DIRECTION));
-                propagate(world, pos, IBlock.getStatePropertySafe(state, FACING).getClockWise(), ARROW_DIRECTION, 1);
-                propagate(world, pos, IBlock.getStatePropertySafe(state, FACING).getCounterClockWise(), ARROW_DIRECTION, 1);
+                // 刷子：循环箭头，并把同样的箭头值同步到左右各 1 格
+                final BlockState updated = state.cycle(ARROW_DIRECTION);
+                final int arrow = IBlock.getStatePropertySafe(updated, ARROW_DIRECTION);
+                world.setBlockAndUpdate(pos, updated);
+                for (Direction direction : new Direction[]{facing.getClockWise(), facing.getCounterClockWise()}) {
+                    final BlockPos side = pos.relative(direction);
+                    final BlockState sideState = world.getBlockState(side);
+                    if (sideState.getBlock() instanceof BlockPSDTopBeijing && IBlock.getStatePropertySafe(sideState, ARROW_DIRECTION) != arrow) {
+                        world.setBlockAndUpdate(side, sideState.setValue(ARROW_DIRECTION, arrow));
+                    }
+                }
             } else {
-                // TJM：剪刀（及默认分支）在「完整薄片 none」与「突出挂牌」之间切换
+                // 剪刀：在「完整薄片 none」与「突出挂牌」之间切换，一扇门的 2 格一起切。
+                // 相邻格直接沿用点击格算出的同一内容类型，避免两格各自按下方方块判断而切出不一致的结果。
                 final boolean shouldBePersistent = IBlock.getStatePropertySafe(state, PERSISTENT) == EnumPersistent.NONE;
+                final EnumPersistent targetType = persistentForBelow(world, pos);
                 setState(world, pos, shouldBePersistent);
-                propagate(world, pos, IBlock.getStatePropertySafe(state, FACING).getClockWise(), offsetPos -> setState(world, offsetPos, shouldBePersistent), 1);
-                propagate(world, pos, IBlock.getStatePropertySafe(state, FACING).getCounterClockWise(), offsetPos -> setState(world, offsetPos, shouldBePersistent), 1);
+                for (Direction direction : new Direction[]{facing.getClockWise(), facing.getCounterClockWise()}) {
+                    final BlockPos side = pos.relative(direction);
+                    final BlockState sideState = world.getBlockState(side);
+                    if (sideState.getBlock() instanceof BlockPSDTopBeijing) {
+                        final EnumPersistent newValue = shouldBePersistent
+                                ? (targetType == EnumPersistent.NONE ? EnumPersistent.ARROW : targetType)
+                                : EnumPersistent.NONE;
+                        if (IBlock.getStatePropertySafe(sideState, PERSISTENT) != newValue) {
+                            world.setBlockAndUpdate(side, sideState.setValue(PERSISTENT, newValue));
+                        }
+                    }
+                }
             }
         }, null, Items.BRUSH.get(), net.minecraft.world.item.Items.SHEARS);
     }
 
     /**
+     * 按下方方块算出「挂牌时该用哪种内容」：门 → ARROW（方向牌）、玻璃端 → BLANK（样式2 站名牌）、
+     * 玻璃 → ROUTE（线路图）。下方没有 PSD 时返回 {@code NONE} 作为未知哨兵。
+     */
+    protected static EnumPersistent persistentForBelow(Level world, BlockPos pos) {
+        final Block blockBelow = world.getBlockState(pos.below()).getBlock();
+        if (blockBelow instanceof BlockPSDAPGDoorBase) {
+            return EnumPersistent.ARROW;
+        }
+        if (blockBelow instanceof BlockPSDGlassEndBeijing) {
+            return EnumPersistent.BLANK;
+        }
+        if (blockBelow instanceof BlockPSDAPGBase) {
+            return EnumPersistent.ROUTE;
+        }
+        return EnumPersistent.NONE;
+    }
+
+    /**
      * 照抄 TJM：按下方方块把 PERSISTENT 设为 none 或对应的挂牌类型。
      * 门 → ARROW（方向牌）；玻璃 → ROUTE（线路图）；玻璃端 → BLANK（样式2 站名牌）。
+     *
+     * <p>下方没有 PSD 时（例如玻璃已被拆走）不再改动，保留原有内容标记，牌面内容不会丢。</p>
      */
     protected void setState(Level world, BlockPos pos, boolean shouldBePersistent) {
-        final Block blockBelow = world.getBlockState(pos.below()).getBlock();
-        if (blockBelow instanceof BlockFlagPSDBeijing) {
-            if (shouldBePersistent) {
-                final EnumPersistent target = blockBelow instanceof BlockPSDAPGDoorBase
-                        ? EnumPersistent.ARROW
-                        : blockBelow instanceof BlockPSDGlassEndBeijing ? EnumPersistent.BLANK : EnumPersistent.ROUTE;
-                world.setBlockAndUpdate(pos, world.getBlockState(pos).setValue(PERSISTENT, target));
-            } else {
-                world.setBlockAndUpdate(pos, world.getBlockState(pos).setValue(PERSISTENT, EnumPersistent.NONE));
-            }
+        if (!(world.getBlockState(pos.below()).getBlock() instanceof BlockFlagPSDBeijing)) {
+            return;
         }
+        final EnumPersistent target = shouldBePersistent ? persistentForBelow(world, pos) : EnumPersistent.NONE;
+        world.setBlockAndUpdate(pos, world.getBlockState(pos).setValue(PERSISTENT, target));
     }
 
     /**
      * 必须覆盖：父类 {@code BlockPSDTop.updateShape} 里调的是 {@code BlockPSDTop.getActualState}（静态绑定），
      * 那只认 MTR 自己的门/玻璃类，不认 USE 的方块，导致玻璃被刷子连接后吊板的 side 不会跟着更新。
+     *
+     * <p><strong>不再把吊板变空气</strong>：原来 {@code PERSISTENT=none} 且下方不是 PSD 时返回
+     * {@code Blocks.AIR}，会让拆掉玻璃后吊板连同内容一起消失。现在改为保留吊板——牌面内容由
+     * {@code PERSISTENT} 记住（剪刀剪过就是挂牌类型），拆掉下方方块后依然显示原来的内容。</p>
      */
     @Override
     public BlockState updateShape(BlockState state, Direction direction, BlockState newState, LevelAccessor world, BlockPos pos, BlockPos posFrom) {
-        if (direction == Direction.DOWN
-                && IBlock.getStatePropertySafe(state, PERSISTENT) == EnumPersistent.NONE
-                && !(newState.getBlock() instanceof BlockPSDAPGBase)) {
-            return Blocks.AIR.defaultBlockState();
-        }
+        return getActualState(world, pos);
+    }
         return getActualState(world, pos);
     }
 
