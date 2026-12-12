@@ -409,6 +409,8 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     private static final float MQ_Y = 650F;
     private static final float MQ_W = 1184F;
     private static final float MQ_H = 234F;
+    /** 走字屏相对背板的 Z 偏移，避免与背板共面导致深度冲突 */
+    private static final float MQ_Z = -0.1F;
     private static final float MQ_SPEED_PX_PER_S = 60F;
     /** 一条文字从条带下沿走到上沿的时间（毫秒）：换广告的节拍与滚动进度共用同一个值。 */
     private static long marqueeCycleMs(final int stripH) {
@@ -461,7 +463,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
         }
         final float v1 = (top - y0) / stripH;
         final float v2 = (bottom - y0) / stripH;
-        IDrawing.drawTexture(matrices, consumer, MQ_X, top, 0, MQ_X + MQ_W, bottom, 0,
+        IDrawing.drawTexture(matrices, consumer, MQ_X, top, MQ_Z, MQ_X + MQ_W, bottom, MQ_Z,
                 0, v1, 1, v2, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
     }
 
@@ -490,6 +492,8 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     private static final float AD_Y = 0F;
     private static final float AD_W = 1184F;
     private static final float AD_H = 642F;
+    /** 广告面相对背板的 Z 偏移，避免与背板共面导致深度冲突（表现为噪点/摩尔纹） */
+    private static final float AD_Z = -0.1F;
 
     /** 右侧广告区：有广告就整张铺满，没有则留底板原样。 */
     private void drawAdvertisement(final PoseStack matrices, final MultiBufferSource vertexConsumers,
@@ -504,7 +508,7 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
             return;
         }
         final VertexConsumer consumer = vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, false));
-        IDrawing.drawTexture(matrices, consumer, AD_X, AD_Y, 0, AD_X + AD_W, AD_Y + AD_H, 0,
+        IDrawing.drawTexture(matrices, consumer, AD_X, AD_Y, AD_Z, AD_X + AD_W, AD_Y + AD_H, AD_Z,
                 0, 0, 1, 1, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
     }
 
