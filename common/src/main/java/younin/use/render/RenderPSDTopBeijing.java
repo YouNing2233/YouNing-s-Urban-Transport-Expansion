@@ -2,6 +2,7 @@ package younin.use.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import mtr.block.BlockPSDAPGDoorBase;
+import mtr.block.BlockPSDAPGBase;
 import mtr.block.BlockPSDAPGGlassEndBase;
 import mtr.block.BlockPSDTop;
 import mtr.block.IBlock;
@@ -106,7 +107,7 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
 
         if (type != PlateType.NONE
                 && leftBlocks < textureBlocks
-                && IBlock.getStatePropertySafe(state, SIDE_EXTENDED) != IBlock.EnumSide.SINGLE) {
+                && getEffectiveSide(world, pos) != IBlock.EnumSide.SINGLE) {
             final float width = textureBlocks - SIDE_PADDING * 2;
             final float height = 1 - TOP_PADDING - BOTTOM_PADDING;
             final int arrowDirection = IBlock.getStatePropertySafe(state, BlockPSDTop.ARROW_DIRECTION);
@@ -166,24 +167,45 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
         };
     }
 
-    /** 照抄 RenderRouteBase：沿门墙数连续的同类吊板数量（含被 side 标记截断的情况）。 */
+    /**
+     * 实时读取下方那一格（门 / 玻璃）的 side。
+     *
+     * <p>MTR 的 {@code connectGlass} 改的是玻璃的<strong>左右邻居</strong>，而吊板在玻璃上方，
+     * 玻璃左右变化不会触发吊板的 {@code updateShape}，吊板自己的 SIDE_EXTENDED 会一直停在旧值。
+     * 因此渲染时直接读下方方块的状态，不再依赖吊板状态是否已同步。</p>
+     */
+    private static IBlock.EnumSide getEffectiveSide(Level world, BlockPos pos) {
+        final BlockState below = world.getBlockState(pos.below());
+        final Block block = below.getBlock();
+        if (block instanceof BlockPSDAPGDoorBase) {
+            return IBlock.getStatePropertySafe(below, SIDE);
+        }
+        if (block instanceof BlockPSDAPGBase) {
+            return IBlock.getStatePropertySafe(below, SIDE_EXTENDED);
+        }
+        return IBlock.EnumSide.SINGLE;
+    }
+
+    /** 沿门墙数连续的同类吊板数量；边界判断用下方方块的实时 side。 */
     private static int getTextureNumber(Level world, BlockPos pos, Direction facing, boolean searchLeft) {
         int number = 0;
         final Block thisBlock = world.getBlockState(pos).getBlock();
 
         while (true) {
-            final BlockState state = world.getBlockState(pos.relative(searchLeft ? facing.getCounterClockWise() : facing.getClockWise(), number));
+            final BlockPos checkPos = pos.relative(searchLeft ? facing.getCounterClockWise() : facing.getClockWise(), number);
+            final BlockState checkState = world.getBlockState(checkPos);
 
-            if (state.getBlock() == thisBlock) {
-                final boolean isLeft = IBlock.getStatePropertySafe(state, SIDE_EXTENDED) == IBlock.EnumSide.LEFT;
-                final boolean isRight = IBlock.getStatePropertySafe(state, SIDE_EXTENDED) == IBlock.EnumSide.RIGHT;
+            if (checkState.getBlock() != thisBlock) {
+                break;
+            }
 
-                if (number == 0 || (searchLeft ? !isRight : !isLeft)) {
-                    number++;
-                    if (searchLeft ? isLeft : isRight) {
-                        break;
-                    }
-                } else {
+            final IBlock.EnumSide side = getEffectiveSide(world, checkPos);
+            final boolean isLeft = side == IBlock.EnumSide.LEFT;
+            final boolean isRight = side == IBlock.EnumSide.RIGHT;
+
+            if (number == 0 || (searchLeft ? !isRight : !isLeft)) {
+                number++;
+                if (searchLeft ? isLeft : isRight) {
                     break;
                 }
             } else {

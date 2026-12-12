@@ -252,7 +252,7 @@ public final class BjPlateTextures {
                     final int color = i == currentIndex ? CURRENT_COLOR
                             : (currentIndex >= 0 && i < currentIndex ? PASSED_COLOR : INK_COLOR);
                     final PlateText.Text text = PlateText.create(getStationName(pid), width, height, nameFontCjk, nameFont, 0, IGui.HorizontalAlignment.LEFT);
-                    PlateText.drawStringRotated(image, text, x, centerY - height * 0.085F, 45, color);
+                    PlateText.drawStringRotated(image, text, x, centerY - height * 0.120F, 45, color);
                 }
 
                 if (isTransfer) {
