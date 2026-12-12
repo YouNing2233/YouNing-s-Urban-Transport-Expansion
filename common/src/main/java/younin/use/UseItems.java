@@ -146,6 +146,9 @@ public final class UseItems {
     // 方块仍需注册，因为自动放置时要用它的 defaultBlockState()。
     public static final RegistrySupplier<Block> PSD_TOP_BEIJING = BLOCKS.register("psd_top_beijing",
             () -> new younin.use.block.BlockPSDTopBeijing());
+    /** 高站台门（北京、8 号线）专用吊板：固定样式2 站名牌，刷子无效、只能剪刀切。 */
+    public static final RegistrySupplier<Block> PSD_TOP_STATION_NAME_BEIJING_8 = BLOCKS.register("psd_top_station_name_beijing_8",
+            () -> new younin.use.block.BlockPSDTopStationNameBeijing8());
 
     public static void register() {
         BLOCKS.register();

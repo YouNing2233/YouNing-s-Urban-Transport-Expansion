@@ -41,9 +41,12 @@ public final class UseClient {
         RenderTypeRegistry.register(RenderType.cutout(),
                 UseItems.PSD_GLASS_BEIJING.get(), UseItems.PSD_GLASS_END_BEIJING.get());
         // 吊板：MTR 原生写的是 mtr:block/psd_top_* 模型，需要 cutout。
-        RenderTypeRegistry.register(RenderType.cutout(), UseItems.PSD_TOP_BEIJING.get());
+        RenderTypeRegistry.register(RenderType.cutout(), UseItems.PSD_TOP_BEIJING.get(), UseItems.PSD_TOP_STATION_NAME_BEIJING_8.get());
         // 吊板渲染器：样式1 方向牌 / 样式2 站名牌 / 玻璃上方线路图（刷子切换样式1↔2）
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.PSD_TOP_BEIJING.get(),
+                younin.use.render.RenderPSDTopBeijing::new);
+        // 8 号线专用站名牌吊板：复用同一渲染器
+        BlockEntityRendererRegistry.register(UseBlockEntityTypes.PSD_TOP_STATION_NAME_BEIJING_8.get(),
                 younin.use.render.RenderPSDTopBeijing::new);
         // ── 三扇宽屏蔽门 / 三格吊板（暂停注册）───────────────────
         // BlockEntityRendererRegistry.register(UseBlockEntityTypes.PSD_DOOR_WIDE.get(), RenderWidePsdDoor::new);

@@ -146,22 +146,10 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
     }
 
     /**
-     * 内容类型判定。
-     *
-     * <p>优先读北京吊板自己的 {@link BlockPSDTopBeijing#STYLE} 属性——它专管内容，
-     * 与 MTR 的 {@code PERSISTENT} 解耦，所以切换内容时方块模型不会变成「半截」。</p>
-     *
-     * <p>兼容旧存档：若方块不是 USE 的吊板（没有 STYLE 属性），退回 MTR 原生判定
-     * （按下方是门还是玻璃决定，或读 persistent）。</p>
+     * 与 MTR / TJM 一致的判定：{@code PERSISTENT=none} 时按下方方块推断（门→方向牌、玻璃→线路图、玻璃端→不显示）；
+     * 其它值直接决定内容（ARROW→方向牌、ROUTE→线路图、BLANK→样式2 站名牌）。
      */
     private static PlateType getPlateType(Level world, BlockPos pos, BlockState state) {
-        if (state.getBlock() instanceof BlockPSDTopBeijing) {
-            return switch (IBlock.getStatePropertySafe(state, BlockPSDTopBeijing.STYLE)) {
-                case DIRECTION -> PlateType.DIRECTION;
-                case STATION_NAME -> PlateType.STATION_NAME;
-                case ROUTE -> PlateType.ROUTE;
-            };
-        }
         final BlockPSDTop.EnumPersistent persistent = IBlock.getStatePropertySafe(state, BlockPSDTop.PERSISTENT);
         if (persistent == BlockPSDTop.EnumPersistent.NONE) {
             final Block blockBelow = world.getBlockState(pos.below()).getBlock();

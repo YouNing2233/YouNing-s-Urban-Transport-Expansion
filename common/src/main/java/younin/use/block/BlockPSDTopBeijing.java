@@ -8,7 +8,6 @@ import mtr.block.BlockPSDTop;
 import mtr.block.IBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -18,8 +17,6 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import younin.use.UseItems;
 import younin.use.block.flag.BlockFlagPSDBeijing;
@@ -43,48 +40,6 @@ import static net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
  */
 public class BlockPSDTopBeijing extends BlockPSDTop
 {
-    /** 整组吊板最大连续块数（防止异常存档导致无限循环）。 */
-    private static final int MAX_GROUP_SIZE = 8;
-
-    /**
-     * 吊板显示内容（独立于 MTR 的 {@code PERSISTENT}）。
-     *
-     * <p>为什么不复用 {@code PERSISTENT}：MTR 里 {@code PERSISTENT=none} 用
-     * {@code psd_top_*_base} 模型（y 0~16，完整一整块）；{@code PERSISTENT!=none} 用
-     * {@code psd_top_*_persistent_base}（y 8.5~16，<strong>只有上半截</strong>）。
-     * 也就是说 persistent 同时承担「模型」和「内容」两个职责，一旦用它切内容，
-     * 牌子就会变成半截。因此这里新增独立 {@code STYLE} 属性只负责内容，
-     * 让 {@code PERSISTENT} 永远保持 {@code none}，模型永远完整。</p>
-     */
-    public static final EnumProperty<Style> STYLE = EnumProperty.create("style", Style.class);
-
-    /** 吊板内容类型。 */
-    public enum Style implements StringRepresentable {
-        /** 方向牌（按 ARROW_DIRECTION 画左/右/双/无箭头）。 */
-        DIRECTION("direction"),
-        /** 站名牌（样式2）。 */
-        STATION_NAME("station_name"),
-        /** 线路图。 */
-        ROUTE("route");
-
-        private final String name;
-
-        Style(String name) {
-            this.name = name;
-        }
-
-        @Override
-        public String getSerializedName() {
-            return name;
-        }
-    }
-
-    @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(STYLE);
-        super.createBlockStateDefinition(builder);
-    }
-
     /** 与 TJM 一致：吊板不单独出物品，借用玻璃的物品图标。 */
     @Override
     public Item asItem() {
@@ -92,103 +47,52 @@ public class BlockPSDTopBeijing extends BlockPSDTop
     }
 
     /**
-     * 右键交互。两条轨道<strong>互不干扰</strong>，且 <strong>{@code PERSISTENT} 永远保持
-     * {@code none}</strong>，保证吊板模型始终是完整一整块（不是半截）。
+     * 右键交互，<strong>逐行对照 TJM 的 {@code BlockPSDTopTianjin.use}</strong>（去掉扳手，因为本模组吊板不提供扳手功能）：
      *
-     * <p><strong>刷子</strong>：五档循环（方向牌四档箭头 + 样式2 站名牌）：</p>
-     * <ol>
-     *   <li>方向牌 · 无箭头（ARROW_DIRECTION=0，<strong>默认</strong>）</li>
-     *   <li>方向牌 · 左箭头（=1）</li>
-     *   <li>方向牌 · 右箭头（=2）</li>
-     *   <li>方向牌 · 双箭头（=3）</li>
-     *   <li>样式2 站名牌（STYLE=STATION_NAME）</li>
-     *   <li>再按回到第 1 档</li>
-     * </ol>
+     * <ul>
+     *   <li><strong>刷子</strong>：只循环箭头方向 {@code ARROW_DIRECTION}（0 无 → 1 左 → 2 右 → 3 双 → 0），
+     *       并 propagate 到左右各 1 格。与 TJM 一致。</li>
+     *   <li><strong>剪刀</strong>：切换 {@code PERSISTENT}——即「完整薄片（none）↔ 突出挂牌（arrow / route / blank）」。
+     *       切上去时按下方方块决定内容：门→ARROW（方向牌）、玻璃→ROUTE（线路图）、玻璃端→BLANK（样式2 站名牌）。
+     *       这也是 TJM 里「样式2」的来源。</li>
+     * </ul>
      *
-     * <p>内容走独立的 {@link #STYLE} 属性、{@code PERSISTENT} 恒为 {@code none}，
-     * 所以第 5 档的站名牌同样是<strong>完整一整块</strong>，不会被截成半截。</p>
-     *
-     * <p><strong>剪刀</strong>：循环内容类型（改 {@link #STYLE}）：
-     * 方向牌 → 站名牌(样式2) → 线路图 → 方向牌。</p>
-     *
-     * <p>MTR 的 {@code ARROW_DIRECTION} 是 0..3 的整型，渲染器按位解析：
-     * {@code bit0=1} 画左箭头、{@code bit1=1} 画右箭头，故 0=无、1=左、2=右、3=双。</p>
-     *
-     * <p>实现注意：走 MTR 的 {@link IBlock#checkHoldingItem}，它用 {@code player.isHolding} 判定
-     * （主手副手都算），并且只在服务端执行逻辑、统一返回 SUCCESS，避免手写
-     * {@code world.isClientSide} 分支在潜行时出现客户端认定已完成、不发包的丢同步问题。</p>
+     * <p>注意：{@code PERSISTENT != none} 时模型是 {@code psd_top_*_persistent_base}（只有上半截），
+     * 这是 MTR/TJM 的原始设计，不是缺陷。</p>
      */
     @Override
     public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        // 只接管「刷子 / 剪刀」两种物品，其余物品交回 MTR 父类原生处理，避免误吞其他交互。
-        if (!player.isHolding(Items.BRUSH.get()) && !player.isHolding(net.minecraft.world.item.Items.SHEARS)) {
-            return super.use(state, world, pos, player, hand, hit);
-        }
         return IBlock.checkHoldingItem(world, player, item -> {
-            // 刷子与剪刀使用<strong>完全相同</strong>的五档循环：
-            // 方向牌·无箭头(0，默认) -> 左(1) -> 右(2) -> 双(3) -> 样式2 站名牌 -> 回到第1档
-            // 内容走独立的 STYLE 属性、PERSISTENT 恒为 none，站名牌也是完整一整块。
-            final Style currentStyle = IBlock.getStatePropertySafe(state, STYLE);
-            final int arrow = IBlock.getStatePropertySafe(state, ARROW_DIRECTION);
-            final BlockState next;
-            if (currentStyle != Style.DIRECTION) {
-                // 非方向牌（站名牌 / 线路图）→ 回到第 1 档：方向牌 + 无箭头
-                next = withPersistentNone(state).setValue(STYLE, Style.DIRECTION).setValue(ARROW_DIRECTION, 0);
-            } else if (arrow == 0) {
-                next = state.setValue(ARROW_DIRECTION, 1);
-            } else if (arrow == 1) {
-                next = state.setValue(ARROW_DIRECTION, 2);
-            } else if (arrow == 2) {
-                next = state.setValue(ARROW_DIRECTION, 3);
+            if (item == Items.BRUSH.get()) {
+                // TJM：刷子只循环箭头，并同步左右各 1 格
+                world.setBlockAndUpdate(pos, state.cycle(ARROW_DIRECTION));
+                propagate(world, pos, IBlock.getStatePropertySafe(state, FACING).getClockWise(), ARROW_DIRECTION, 1);
+                propagate(world, pos, IBlock.getStatePropertySafe(state, FACING).getCounterClockWise(), ARROW_DIRECTION, 1);
             } else {
-                // 双箭头之后 → 样式2 站名牌（完整模型，不再是半截）
-                next = state.setValue(STYLE, Style.STATION_NAME);
+                // TJM：剪刀（及默认分支）在「完整薄片 none」与「突出挂牌」之间切换
+                final boolean shouldBePersistent = IBlock.getStatePropertySafe(state, PERSISTENT) == EnumPersistent.NONE;
+                setState(world, pos, shouldBePersistent);
+                propagate(world, pos, IBlock.getStatePropertySafe(state, FACING).getClockWise(), offsetPos -> setState(world, offsetPos, shouldBePersistent), 1);
+                propagate(world, pos, IBlock.getStatePropertySafe(state, FACING).getCounterClockWise(), offsetPos -> setState(world, offsetPos, shouldBePersistent), 1);
             }
-            setGroupState(world, pos, withPersistentNone(next), state);
         }, null, Items.BRUSH.get(), net.minecraft.world.item.Items.SHEARS);
     }
 
-    /** 强制把 PERSISTENT 归为 none：persistent 非 none 会换成「只有上半截」的模型。 */
-    private static BlockState withPersistentNone(BlockState state) {
-        return IBlock.getStatePropertySafe(state, PERSISTENT) == EnumPersistent.NONE
-                ? state
-                : state.setValue(PERSISTENT, EnumPersistent.NONE);
-    }
-
     /**
-     * 把目标状态（{@link #STYLE} 与 {@link #ARROW_DIRECTION}）同步到左右连续的整组吊板，
-     * 保证整幅牌子内容一致、不会被切成「半个」。
-     *
-     * <p>只搬运 STYLE、ARROW_DIRECTION 与 PERSISTENT(=none)，
-     * facing / side / air_left / air_right 仍保留各块自身的值（它们由下方门决定，不能统一覆盖）。</p>
+     * 照抄 TJM：按下方方块把 PERSISTENT 设为 none 或对应的挂牌类型。
+     * 门 → ARROW（方向牌）；玻璃 → ROUTE（线路图）；玻璃端 → BLANK（样式2 站名牌）。
      */
-    private void setGroupState(Level world, BlockPos pos, BlockState target, BlockState state) {
-        applyGroupState(world, pos, target);
-        final Direction facing = IBlock.getStatePropertySafe(state, FACING);
-        for (Direction direction : new Direction[]{facing.getClockWise(), facing.getCounterClockWise()}) {
-            for (int i = 1; i <= MAX_GROUP_SIZE; i++) {
-                final BlockPos offsetPos = pos.relative(direction, i);
-                if (world.getBlockState(offsetPos).getBlock() instanceof BlockPSDTopBeijing) {
-                    applyGroupState(world, offsetPos, target);
-                } else {
-                    break;
-                }
+    protected void setState(Level world, BlockPos pos, boolean shouldBePersistent) {
+        final Block blockBelow = world.getBlockState(pos.below()).getBlock();
+        if (blockBelow instanceof BlockFlagPSDBeijing) {
+            if (shouldBePersistent) {
+                final EnumPersistent target = blockBelow instanceof BlockPSDAPGDoorBase
+                        ? EnumPersistent.ARROW
+                        : blockBelow instanceof BlockPSDGlassEndBeijing ? EnumPersistent.BLANK : EnumPersistent.ROUTE;
+                world.setBlockAndUpdate(pos, world.getBlockState(pos).setValue(PERSISTENT, target));
+            } else {
+                world.setBlockAndUpdate(pos, world.getBlockState(pos).setValue(PERSISTENT, EnumPersistent.NONE));
             }
-        }
-    }
-
-    private static void applyGroupState(Level world, BlockPos pos, BlockState target) {
-        final BlockState state = world.getBlockState(pos);
-        if (!(state.getBlock() instanceof BlockPSDTopBeijing)) {
-            return;
-        }
-        // 同步 STYLE、ARROW_DIRECTION，并把 PERSISTENT 归回 none（保证模型完整）。
-        final BlockState updated = state
-                .setValue(STYLE, IBlock.getStatePropertySafe(target, STYLE))
-                .setValue(ARROW_DIRECTION, IBlock.getStatePropertySafe(target, ARROW_DIRECTION))
-                .setValue(PERSISTENT, EnumPersistent.NONE);
-        if (updated != state) {
-            world.setBlockAndUpdate(pos, updated);
         }
     }
 

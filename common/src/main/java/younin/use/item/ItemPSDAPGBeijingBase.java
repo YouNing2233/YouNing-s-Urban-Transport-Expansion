@@ -65,9 +65,26 @@ public class ItemPSDAPGBeijingBase extends Item implements IBlock
                 world.setBlockAndUpdate(newPos.above(y), state);
             }
 
-            // 照抄 TJM：门 / 玻璃 / 玻璃端之上自动铺一格吊板（不是独立物品）
+            // 照抄 TJM：门 / 玻璃 / 玻璃端之上自动铺一格吊板（不是独立物品）。
+            // 8 号线门铺专用站名牌吊板（固定样式2、刷子无效）；其余仍铺普通北京吊板。
             final BlockPos topPos = newPos.above(2);
-            world.setBlockAndUpdate(topPos, younin.use.block.BlockPSDTopBeijing.getActualState(world, topPos));
+            final BlockState topState = younin.use.block.BlockPSDTopBeijing.getActualState(world, topPos);
+            if (block instanceof younin.use.block.BlockPSDDoorBeijing8) {
+                // 换用专用吊板，并把内容固定为样式2（站名牌）
+                BlockState special = younin.use.UseItems.PSD_TOP_STATION_NAME_BEIJING_8.get().defaultBlockState()
+                        .setValue(mtr.block.BlockPSDTop.PERSISTENT, mtr.block.BlockPSDTop.EnumPersistent.BLANK);
+                special = special.setValue(mtr.block.BlockPSDTop.FACING,
+                        mtr.block.IBlock.getStatePropertySafe(topState, mtr.block.BlockPSDTop.FACING));
+                special = special.setValue(mtr.block.BlockPSDTop.SIDE_EXTENDED,
+                        mtr.block.IBlock.getStatePropertySafe(topState, mtr.block.BlockPSDTop.SIDE_EXTENDED));
+                special = special.setValue(mtr.block.BlockPSDTop.AIR_LEFT,
+                        mtr.block.IBlock.getStatePropertySafe(topState, mtr.block.BlockPSDTop.AIR_LEFT));
+                special = special.setValue(mtr.block.BlockPSDTop.AIR_RIGHT,
+                        mtr.block.IBlock.getStatePropertySafe(topState, mtr.block.BlockPSDTop.AIR_RIGHT));
+                world.setBlockAndUpdate(topPos, special);
+            } else {
+                world.setBlockAndUpdate(topPos, topState);
+            }
         }
 
         context.getItemInHand().shrink(1);
