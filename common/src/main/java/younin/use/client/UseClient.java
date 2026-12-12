@@ -36,10 +36,11 @@ public final class UseClient {
         RenderTypeRegistry.register(RenderType.cutout(),
                 UseItems.PSD_GLASS_BEIJING.get(), UseItems.PSD_GLASS_END_BEIJING.get());
         // 吊板：MTR 原生写的是 mtr:block/psd_top_* 模型，需要 cutout；
-        // 方块实体与渲染器都复用 MTR 的 PSD_TOP 实现
+        // 方块实体与渲染器都复用 MTR 的 PSD_TOP 实现。
+        // RenderPSDTop 的构造器收 BlockEntityRenderDispatcher，而 Architectury 传的是 Context，故用 lambda 适配。
         RenderTypeRegistry.register(RenderType.cutout(), UseItems.PSD_TOP_BEIJING.get());
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.PSD_TOP_BEIJING.get(),
-                mtr.render.RenderPSDTop::new);
+                context -> new mtr.render.RenderPSDTop(context.getBlockEntityRenderDispatcher()));
         // ── 三扇宽屏蔽门 / 三格吊板（暂停注册）───────────────────
         // BlockEntityRendererRegistry.register(UseBlockEntityTypes.PSD_DOOR_WIDE.get(), RenderWidePsdDoor::new);
         // BlockEntityRendererRegistry.register(UseBlockEntityTypes.APG_DOOR_WIDE.get(), RenderWideApgDoor::new);
