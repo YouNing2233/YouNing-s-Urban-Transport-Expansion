@@ -261,7 +261,7 @@ public final class BjPlateTextures {
                             : (currentIndex >= 0 && i < currentIndex ? PASSED_COLOR : INK_COLOR);
                     // 站名可用高度：锚点以上到画布顶之间。
                     // 45° 旋转后包围盒高约 (宽+高)*0.707，所以宽高都要限制，超出时文字生成器会自动缩小，避免顶部被裁
-                    final float anchorY = centerY - height * 0.150F;
+                    final float anchorY = centerY - height * 0.170F;
                     final int maxNameWidth = Math.max(40, Math.round(anchorY * 1.05F));
                     final int maxNameHeight = Math.max(18, Math.round(anchorY * 0.62F));
                     final PlateText.Text text = PlateText.create(getStationName(pid), maxNameWidth, maxNameHeight, nameFontCjk, nameFont, 0, IGui.HorizontalAlignment.LEFT);
