@@ -37,5 +37,8 @@
   "gui.use.save": "保存",
   "gui.use.pick_bg_color": "自定义背景色…",
   "gui.use.pick_text_color": "自定义文字色…",
-  "gui.use.color_picker": "选择颜色"
+  "gui.use.color_picker": "选择颜色",
+  "block.use.psd_door_beijing": "高站台门（北京）",
+  "block.use.psd_glass_beijing": "高站台门玻璃（北京）",
+  "block.use.psd_glass_end_beijing": "高站台门玻璃端（北京）"
 }

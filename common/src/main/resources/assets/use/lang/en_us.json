@@ -37,5 +37,8 @@
   "gui.use.save": "Save",
   "gui.use.pick_bg_color": "Custom Background…",
   "gui.use.pick_text_color": "Custom Text Color…",
-  "gui.use.color_picker": "Color Picker"
+  "gui.use.color_picker": "Color Picker",
+  "block.use.psd_door_beijing": "PSD Door (Beijing)",
+  "block.use.psd_glass_beijing": "PSD Glass (Beijing)",
+  "block.use.psd_glass_end_beijing": "PSD Glass End (Beijing)"
 }
