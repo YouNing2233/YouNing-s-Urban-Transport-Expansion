@@ -56,11 +56,11 @@ public class BlockPSDTopBeijing extends BlockPSDTop
      * ({@code psd_top_*_edge}) 换成「突出小块」({@code psd_top_*_persistent_edge}，即上半部分版本)，
      * 看起来就像牌子被切掉一半——所以刷子必须只碰 {@code ARROW_DIRECTION}：</p>
      * <ol>
-     *   <li>左箭头（ARROW_DIRECTION=1，默认）</li>
+     *   <li>无箭头（ARROW_DIRECTION=0，<strong>默认</strong>）</li>
+     *   <li>左箭头（ARROW_DIRECTION=1）</li>
      *   <li>右箭头（ARROW_DIRECTION=2）</li>
      *   <li>双箭头（ARROW_DIRECTION=3）</li>
-     *   <li>无箭头（ARROW_DIRECTION=0）</li>
-     *   <li>再按回到左箭头</li>
+     *   <li>再按回到无箭头</li>
      * </ol>
      *
      * <p><strong>剪刀</strong>：负责内容类型四态循环 NONE → ARROW(方向牌) → ROUTE(线路图) → BLANK(站名牌)。</p>
@@ -82,12 +82,13 @@ public class BlockPSDTopBeijing extends BlockPSDTop
             final EnumPersistent currentPersistent = IBlock.getStatePropertySafe(state, PERSISTENT);
             if (item == Items.BRUSH.get()) {
                 // 刷子：只循环箭头，绝不改 PERSISTENT（否则模型会换成「上半部分」版本）
+                // 循环顺序：无(0) -> 左(1) -> 右(2) -> 双(3) -> 无(0)，默认无箭头
                 final int arrow = IBlock.getStatePropertySafe(state, ARROW_DIRECTION);
                 final int nextArrow = switch (arrow) {
+                    case 0 -> 1;
                     case 1 -> 2;
                     case 2 -> 3;
-                    case 3 -> 0;
-                    default -> 1;   // 0(无箭头) 或异常值 → 回到左箭头
+                    default -> 0;   // 3(双箭头) 或异常值 → 回到无箭头
                 };
                 // 若当前不是方向牌（被剪刀切成了线路图/站名牌），刷子先把它拉回方向牌，
                 // 但只拉 back 到 ARROW/NONE 这两种「薄片模型」状态，避开 BLANK/ROUTE 的模型差异。
@@ -210,10 +211,7 @@ public class BlockPSDTopBeijing extends BlockPSDTop
         BlockState neighborState = (fresh ? UseItems.PSD_TOP_BEIJING.get().defaultBlockState() : oldState)
                 .setValue(AIR_LEFT, airLeft)
                 .setValue(AIR_RIGHT, airRight);
-        if (fresh) {
-            // MTR 的 ARROW_DIRECTION 默认 0 表示两侧都没有箭头，方向牌会空掉；放到 1 让默认画出左箭头
-            neighborState = neighborState.setValue(ARROW_DIRECTION, 1);
-        }
+        // ARROW_DIRECTION 保持 MTR 原生默认值 0 = 无箭头，由刷子循环「无→左→右→双→无」切换。
         if (facing != null) {
             neighborState = neighborState.setValue(FACING, facing);
         }
