@@ -94,14 +94,18 @@ public class BlockPSDTopBeijing extends BlockPSDTop
      * 右键交互。两条轨道<strong>互不干扰</strong>，且 <strong>{@code PERSISTENT} 永远保持
      * {@code none}</strong>，保证吊板模型始终是完整一整块（不是半截）。
      *
-     * <p><strong>刷子</strong>：只循环箭头方向（改 {@code ARROW_DIRECTION}）：</p>
+     * <p><strong>刷子</strong>：五档循环（方向牌四档箭头 + 样式2 站名牌）：</p>
      * <ol>
-     *   <li>无箭头（=0，<strong>默认</strong>）</li>
-     *   <li>左箭头（=1）</li>
-     *   <li>右箭头（=2）</li>
-     *   <li>双箭头（=3）</li>
-     *   <li>再按回到无箭头</li>
+     *   <li>方向牌 · 无箭头（ARROW_DIRECTION=0，<strong>默认</strong>）</li>
+     *   <li>方向牌 · 左箭头（=1）</li>
+     *   <li>方向牌 · 右箭头（=2）</li>
+     *   <li>方向牌 · 双箭头（=3）</li>
+     *   <li>样式2 站名牌（STYLE=STATION_NAME）</li>
+     *   <li>再按回到第 1 档</li>
      * </ol>
+     *
+     * <p>内容走独立的 {@link #STYLE} 属性、{@code PERSISTENT} 恒为 {@code none}，
+     * 所以第 5 档的站名牌同样是<strong>完整一整块</strong>，不会被截成半截。</p>
      *
      * <p><strong>剪刀</strong>：循环内容类型（改 {@link #STYLE}）：
      * 方向牌 → 站名牌(样式2) → 线路图 → 方向牌。</p>
@@ -121,15 +125,26 @@ public class BlockPSDTopBeijing extends BlockPSDTop
         }
         return IBlock.checkHoldingItem(world, player, item -> {
             if (item == Items.BRUSH.get()) {
-                // 刷子：只循环箭头：无(0) -> 左(1) -> 右(2) -> 双(3) -> 无(0)
+                // 刷子：五档循环
+                // 方向牌·无箭头(0) -> 方向牌·左(1) -> 方向牌·右(2) -> 方向牌·双(3) -> 样式2 站名牌 -> 回到第1档
+                // 因为内容走独立的 STYLE 属性、PERSISTENT 恒为 none，所以第5档的站名牌也是完整一整块。
+                final Style currentStyle = IBlock.getStatePropertySafe(state, STYLE);
                 final int arrow = IBlock.getStatePropertySafe(state, ARROW_DIRECTION);
-                final int nextArrow = switch (arrow) {
-                    case 0 -> 1;
-                    case 1 -> 2;
-                    case 2 -> 3;
-                    default -> 0;
-                };
-                setGroupState(world, pos, withPersistentNone(state).setValue(ARROW_DIRECTION, nextArrow), state);
+                final BlockState next;
+                if (currentStyle != Style.DIRECTION) {
+                    // 非方向牌（站名牌 / 线路图）→ 回到第 1 档：方向牌 + 无箭头
+                    next = withPersistentNone(state).setValue(STYLE, Style.DIRECTION).setValue(ARROW_DIRECTION, 0);
+                } else if (arrow == 0) {
+                    next = state.setValue(ARROW_DIRECTION, 1);
+                } else if (arrow == 1) {
+                    next = state.setValue(ARROW_DIRECTION, 2);
+                } else if (arrow == 2) {
+                    next = state.setValue(ARROW_DIRECTION, 3);
+                } else {
+                    // 双箭头之后 → 样式2 站名牌（完整模型，不再是半截）
+                    next = state.setValue(STYLE, Style.STATION_NAME);
+                }
+                setGroupState(world, pos, withPersistentNone(next), state);
             } else {
                 // 剪刀：循环内容类型 方向牌 -> 站名牌 -> 线路图 -> 方向牌
                 final Style current = IBlock.getStatePropertySafe(state, STYLE);
