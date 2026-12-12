@@ -62,7 +62,9 @@ public class RenderStationNameProjectorBj<T extends BlockEntityMapper> extends B
             storedMatrixTransformations.transform(matricesNew);
             // 用 ARGB_BLACK 作为顶点色：MTR 会把贴图 RGB 与该颜色相乘，
             // 这样即使白字贴图在天空光下也不会被染成浅蓝，强制输出纯黑。
-            IDrawing.drawTexture(matricesNew, vertexConsumer, -5F, -0.5F, 10, 1, 0, 0, 1, 1, facing, ARGB_BLACK, MAX_LIGHT_GLOWING);
+            // 贴图内字高占比由 1/4 提到 1/2，这里把绘制矩形等比减半（10x1 -> 5x0.5），
+            // 视觉大小保持不变，但同样的字拿到了双倍源像素，放大后更清晰。
+            IDrawing.drawTexture(matricesNew, vertexConsumer, -2.5F, -0.25F, 5, 0.5F, 0, 0, 1, 1, facing, ARGB_BLACK, MAX_LIGHT_GLOWING);
             matricesNew.popPose();
         });
     }

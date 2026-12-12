@@ -38,8 +38,9 @@ public final class BjProjectorPainter {
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
             final Font font = baseFont();
-            // 字号按 TJM 投影仪比例：字高约占贴图高度 1/4，默认不再撑满整块。
-            final int fontSize = HEIGHT / 4;
+            // 字高占贴图 1/2（原 1/4）：渲染几何等比缩小一半后视觉尺寸不变，
+            // 但文字源像素翻倍，放大投影时明显更清晰、马赛克更轻。
+            final int fontSize = HEIGHT / 2;
             final Font sized = font.deriveFont(Font.PLAIN, (float) fontSize);
             g.setFont(sized);
             g.setColor(new java.awt.Color(0x000000));

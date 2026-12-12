@@ -33,13 +33,13 @@ import java.util.List;
 import static net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
 
 /**
- * 站名投影仪（北京）：贴墙薄片，刷子右键切换缩放（1-7），纯黑文字取自 MTR 站点数据。
+ * 站名投影仪（北京）：贴墙薄片，刷子右键切换缩放（1-5），纯黑文字取自 MTR 站点数据。
  *
  * <p>从 TJM 的 BlockStationNameProjector 移植，去掉自定义颜色 / GUI / 扳手依赖，
  * 颜色固定纯黑；保留 SCALE 刷子切换。</p>
  */
 public class BlockStationNameProjectorBj extends HorizontalDirectionalBlock implements EntityBlock {
-    public static final IntegerProperty SCALE = IntegerProperty.create("scale", 1, 7);
+    public static final IntegerProperty SCALE = IntegerProperty.create("scale", 1, 5);
 
     public BlockStationNameProjectorBj() {
         super(Properties.of().strength(2).lightLevel(state -> 15).noOcclusion().noCollission());
