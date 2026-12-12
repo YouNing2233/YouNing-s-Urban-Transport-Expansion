@@ -41,7 +41,7 @@ public final class BjPlateTextures {
     private static final int CURRENT_COLOR = 0xFFE60012;
     private static final int PASSED_DOT_COLOR = 0xFF6E6E6E;
 
-    private static final float BAR_RATIO = 0.060F;
+    private static final float BAR_RATIO = 0.100F;
     private static final long TTL_MILLIS = 60_000L;
 
     private static final ResourceLocation ARROW_LEFT = new ResourceLocation(Use.MOD_ID, "textures/block/arrow_left.png");

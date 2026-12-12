@@ -41,7 +41,7 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
 
     private static final float Z = (2F - SMALL_OFFSET_16) / 16F;
     private static final float TOP_PADDING = 7.5F / 16F;
-    private static final float BOTTOM_PADDING = 1.5F / 16F;
+    private static final float BOTTOM_PADDING = 0F;
     private static final float SIDE_PADDING = 0.125F / 16F;
 
     private static final float END_FRONT_OFFSET = 1 / (Mth.SQRT_OF_TWO * 16);
