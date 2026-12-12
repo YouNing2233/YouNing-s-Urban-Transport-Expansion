@@ -188,7 +188,7 @@ public final class BjPlateTextures {
         if (route == null || blocks < 1) {
             return null;
         }
-        return get("bj_route_" + platformId + "_" + blocks, () -> {
+        return get("bj_route_" + platformId + "_" + blocks + "_" + routeFingerprint(route), () -> {
             final int height = PLATE_HEIGHT;
             final int width = PX_PER_BLOCK * blocks;
             final int barHeight = Math.round(height * BAR_RATIO);
@@ -205,8 +205,8 @@ public final class BjPlateTextures {
             final float x1 = width * 0.965F;
             final float centerY = contentHeight * 0.53F;
             final float step = count > 1 ? (x1 - x0) / (count - 1) : 0;
-            final float railHeight = height * 0.040F;
-            final float dotSize = height * 0.055F;
+            final float railHeight = height * 0.052F;
+            final float dotSize = height * 0.070F;
             final float iconSize = height * 0.156F;
             final int nameFontCjk = Math.round(height * 0.088F);
             final int nameFont = Math.round(height * 0.060F);
@@ -232,6 +232,11 @@ public final class BjPlateTextures {
                 final List<LineInfo> transfers = getTransferLines(pid);
                 final boolean isTransfer = transfers.size() >= 2;
 
+                // 先画指针（在图标下方），再画图标盖上去，保证换乘标永远在最上层
+                if (isTransfer) {
+                    drawPointer(image, x, centerY, transfers, height, dotSize);
+                }
+
                 if (isTransfer) {
                     try {
                         PlateText.blit(image, TRANSFER_ICON, Math.round(x - iconSize / 2), Math.round(centerY - iconSize / 2), Math.round(iconSize), Math.round(iconSize));
@@ -252,11 +257,8 @@ public final class BjPlateTextures {
                     final int color = i == currentIndex ? CURRENT_COLOR
                             : (currentIndex >= 0 && i < currentIndex ? PASSED_COLOR : INK_COLOR);
                     final PlateText.Text text = PlateText.create(getStationName(pid), width, height, nameFontCjk, nameFont, 0, IGui.HorizontalAlignment.LEFT);
-                    PlateText.drawStringRotated(image, text, x, centerY - height * 0.120F, 45, color);
-                }
-
-                if (isTransfer) {
-                    drawPointer(image, x, centerY, transfers, height, dotSize);
+                    // 站名起点向站点左上方偏移，避免 45° 斜排压住轨道线和右侧出界
+                    PlateText.drawStringRotated(image, text, x - height * 0.018F, centerY - height * 0.135F, 45, color);
                 }
             }
 
@@ -297,17 +299,68 @@ public final class BjPlateTextures {
             final PlateText.Text number = PlateText.create(lines.get(i).number(), Math.round(unit), Math.round(pointerHeight), numberFont * 3 / 2, numberFont, 0, IGui.HorizontalAlignment.CENTER);
             PlateText.drawString(image, number, Math.round(segmentLeft + unit / 2), Math.round(top + pointerHeight * 0.12F), IGui.HorizontalAlignment.CENTER, IGui.VerticalAlignment.TOP, 0, ARGB_WHITE, false);
         }
+
+        // 指针下方两行文字：换乘 X/Y 号线 + Transfer to Line X/Y
+        final StringBuilder cjk = new StringBuilder();
+        final StringBuilder latin = new StringBuilder();
+        for (int i = 0; i < count; i++) {
+            if (i > 0) {
+                cjk.append('/');
+                latin.append('/');
+            }
+            cjk.append(lines.get(i).number());
+            latin.append(lines.get(i).number());
+        }
+        final int labelFont = Math.round(height * 0.034F);
+        final int labelFontEn = Math.round(height * 0.026F);
+        final float labelTop = tipBottom + height * 0.008F;
+
+        final PlateText.Text labelCn = PlateText.create("换乘 " + cjk + " 号线", (int) (totalWidth * 4.5F), Math.round(height * 0.06F), labelFont, labelFont * 3 / 4, 0, IGui.HorizontalAlignment.CENTER);
+        PlateText.drawString(image, labelCn, Math.round(centerX), Math.round(labelTop), IGui.HorizontalAlignment.CENTER, IGui.VerticalAlignment.TOP, 0, INK_COLOR, false);
+
+        final PlateText.Text labelEn = PlateText.create("Transfer to Line " + latin, (int) (totalWidth * 4.5F), Math.round(height * 0.05F), labelFontEn * 3 / 2, labelFontEn, 0, IGui.HorizontalAlignment.CENTER);
+        PlateText.drawString(image, labelEn, Math.round(centerX), Math.round(labelTop + labelFont + height * 0.008F), IGui.HorizontalAlignment.CENTER, IGui.VerticalAlignment.TOP, 0, INK_COLOR, false);
     }
 
     // ── 数据读取（全部走 MTR API）──────────────────────────────
 
+    /**
+     * 线路数据指纹：站数 + 每站站名。线路被增删站或改站名后指纹变化，
+     * 缓存 key 随之变化，贴图会自动重建，不需要等 60 秒过期。
+     */
+    private static String routeFingerprint(Route route) {
+        int hash = route.platformIds.size() * 31 + (route.name == null ? 0 : route.name.hashCode());
+        for (int i = 0; i < route.platformIds.size(); i++) {
+            final Station station = ClientData.DATA_CACHE.platformIdToStation.get(route.platformIds.get(i).platformId);
+            hash = hash * 31 + (station == null || station.name == null ? 0 : station.name.hashCode());
+        }
+        return route.id + "_" + Integer.toHexString(hash);
+    }
+
+    /**
+     * 选线路：照抄 TJM {@code getRouteStream} 的规则——排除隐藏线路，按线路色排序，
+     * 优先选「当前站不是该线终点」的线路，避免一站台多线路时取到错误的那条。
+     */
     private static Route findRoute(long platformId) {
+        final List<Route> candidates = new ArrayList<>();
+        final List<Route> terminating = new ArrayList<>();
         for (Route route : ClientData.ROUTES) {
-            if (route.containsPlatformId(platformId)) {
-                return route;
+            if (!route.containsPlatformId(platformId) || route.isHidden) {
+                continue;
+            }
+            final int index = route.getPlatformIdIndex(platformId);
+            if (index >= 0 && index < route.platformIds.size() - 1) {
+                candidates.add(route);
+            } else {
+                terminating.add(route);
             }
         }
-        return null;
+        final List<Route> pool = candidates.isEmpty() ? terminating : candidates;
+        if (pool.isEmpty()) {
+            return null;
+        }
+        pool.sort((a, b) -> a.color == b.color ? a.compareTo(b) : a.color - b.color);
+        return pool.get(0);
     }
 
     private static String getStationName(long platformId) {
