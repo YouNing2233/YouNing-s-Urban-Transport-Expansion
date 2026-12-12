@@ -12,7 +12,7 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.world.entity.Entity;
 
 /**
- * APG door bottom model for Beijing variant.
+ * APG door bottom model for Tianjin variant.
  * Re-created from MTR 3.5.9 RenderPSDAPGDoor.ModelAPGDoorBottom since it is private.
  */
 public class ModelAPGDoorBottom extends EntityModel<Entity> {
