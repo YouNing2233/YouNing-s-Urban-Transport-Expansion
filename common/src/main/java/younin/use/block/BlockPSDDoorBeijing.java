@@ -11,10 +11,6 @@ import younin.use.block.flag.BlockFlagPSDBeijing;
 
 public class BlockPSDDoorBeijing extends BlockPSDAPGDoorBase implements BlockFlagPSDBeijing
 {
-    public BlockPSDDoorBeijing(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
-        super(properties);
-    }
-
     @Override
     public Item asItem() {
         return UseItems.PSD_DOOR_BEIJING_ITEM.get();

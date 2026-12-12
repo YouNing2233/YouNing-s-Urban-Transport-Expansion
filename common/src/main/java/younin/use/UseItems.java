@@ -119,11 +119,11 @@ public final class UseItems {
     }
 
     public static final RegistrySupplier<Block> PSD_DOOR_BEIJING = BLOCKS.register("psd_door_beijing",
-            () -> new younin.use.block.BlockPSDDoorBeijing(BlockBehaviour.Properties.of().strength(2F).sound(SoundType.METAL).noOcclusion()));
+            () -> new younin.use.block.BlockPSDDoorBeijing());
     public static final RegistrySupplier<Block> PSD_GLASS_BEIJING = BLOCKS.register("psd_glass_beijing",
-            () -> new younin.use.block.BlockPSDGlassBeijing(BlockBehaviour.Properties.of().strength(2F).sound(SoundType.GLASS).noOcclusion()));
+            () -> new younin.use.block.BlockPSDGlassBeijing());
     public static final RegistrySupplier<Block> PSD_GLASS_END_BEIJING = BLOCKS.register("psd_glass_end_beijing",
-            () -> new younin.use.block.BlockPSDGlassEndBeijing(BlockBehaviour.Properties.of().strength(2F).sound(SoundType.GLASS).noOcclusion()));
+            () -> new younin.use.block.BlockPSDGlassEndBeijing());
     public static final RegistrySupplier<Item> PSD_DOOR_BEIJING_ITEM = ITEMS.register("psd_door_beijing",
             () -> new younin.use.item.ItemPSDAPGBeijingBase(PSD_DOOR_BEIJING.get()));
     public static final RegistrySupplier<Item> PSD_GLASS_BEIJING_ITEM = ITEMS.register("psd_glass_beijing",
