@@ -101,8 +101,13 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
         final int color = getShadingColor(facing, ARGB_WHITE);
         final PlateType type = getPlateType(world, pos, state);
 
-        if (type != PlateType.NONE && IBlock.getStatePropertySafe(state, SIDE_EXTENDED) != IBlock.EnumSide.SINGLE) {
-            final float width = totalBlocks - SIDE_PADDING * 2;
+        // 方向牌 / 站名牌固定跨 2 块（一扇门就是 2 格）；线路图按整组块数
+        final int textureBlocks = type == PlateType.ROUTE ? totalBlocks : 2;
+
+        if (type != PlateType.NONE
+                && leftBlocks < textureBlocks
+                && IBlock.getStatePropertySafe(state, SIDE_EXTENDED) != IBlock.EnumSide.SINGLE) {
+            final float width = textureBlocks - SIDE_PADDING * 2;
             final float height = 1 - TOP_PADDING - BOTTOM_PADDING;
             final int arrowDirection = IBlock.getStatePropertySafe(state, BlockPSDTop.ARROW_DIRECTION);
 
@@ -114,8 +119,8 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
             };
 
             if (texture != null) {
-                final float u0 = leftBlocks / (float) totalBlocks;
-                final float u1 = (leftBlocks + 1F) / totalBlocks;
+                final float u0 = leftBlocks / (float) textureBlocks;
+                final float u1 = (leftBlocks + 1F) / textureBlocks;
                 RenderTrains.scheduleRender(texture, false, RenderTrains.QueuedRenderLayer.EXTERIOR, (matricesNew, vertexConsumer) -> {
                     storedMatrixTransformations.transform(matricesNew);
                     IDrawing.drawTexture(matricesNew, vertexConsumer,

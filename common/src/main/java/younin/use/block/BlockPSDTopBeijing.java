@@ -1,6 +1,7 @@
 package younin.use.block;
 
 import mtr.Items;
+import mtr.block.BlockPSDAPGBase;
 import mtr.block.BlockPSDAPGGlassEndBase;
 import mtr.block.BlockPSDTop;
 import mtr.block.IBlock;
@@ -13,6 +14,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import younin.use.UseItems;
@@ -29,8 +31,8 @@ import static net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
  * 而是在放置门 / 玻璃 / 玻璃端时由 {@code ItemPSDAPGBeijingBase} 自动放到第 3 格。
  * 方块状态与 blockstate 全部沿用 MTR 原生 {@link BlockPSDTop}，不新增属性。</p>
  *
- * <p>内容切换：<strong>刷子</strong>在「样式1 方向牌（{@code ARROW}）」与
- * 「样式2 站名牌（{@code BLANK}）」之间切换；玻璃上方默认显示线路图（{@code ROUTE}）。</p>
+ * <p>内容切换：<strong>剪刀</strong>循环 NONE → ARROW(样式1方向牌) → ROUTE(线路图) → BLANK(样式2站名牌)；
+ * <strong>刷子</strong>保留 MTR 原生行为（切换箭头左右）。门上方默认方向牌，玻璃上方默认线路图。</p>
  */
 public class BlockPSDTopBeijing extends BlockPSDTop
 {
@@ -40,17 +42,50 @@ public class BlockPSDTopBeijing extends BlockPSDTop
         return UseItems.PSD_GLASS_BEIJING_ITEM.get();
     }
 
+    /**
+     * 内容切换用<strong>剪刀</strong>：NONE → ARROW(样式1方向牌) → ROUTE(线路图) → BLANK(样式2站名牌) → NONE。
+     *
+     * <p>刷子保持 MTR 原生行为（切换箭头左右），不再被样式切换占用。
+     * 切换会沿吊板墙 propagate 到整组，保证相邻吊板内容一致、能连成一整幅。</p>
+     */
     @Override
     public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.getItemInHand(hand).getItem() == Items.BRUSH.get()) {
+        if (player.getItemInHand(hand).getItem() == net.minecraft.world.item.Items.SHEARS) {
             if (!world.isClientSide) {
                 final EnumPersistent current = IBlock.getStatePropertySafe(state, PERSISTENT);
-                final EnumPersistent next = current == EnumPersistent.BLANK ? EnumPersistent.ARROW : EnumPersistent.BLANK;
-                world.setBlockAndUpdate(pos, state.setValue(PERSISTENT, next));
+                final EnumPersistent next = switch (current) {
+                    case NONE -> EnumPersistent.ARROW;
+                    case ARROW -> EnumPersistent.ROUTE;
+                    case ROUTE -> EnumPersistent.BLANK;
+                    default -> EnumPersistent.NONE;
+                };
+                setPersistentGroup(world, pos, next, state);
             }
             return InteractionResult.SUCCESS;
         }
         return super.use(state, world, pos, player, hand, hit);
+    }
+
+    /** 把 persistent 同步到左右连续的整组吊板（照抄 MTR 的 propagate 用法）。 */
+    private void setPersistentGroup(Level world, BlockPos pos, EnumPersistent value, BlockState state) {
+        world.setBlockAndUpdate(pos, world.getBlockState(pos).setValue(PERSISTENT, value));
+        final Direction facing = IBlock.getStatePropertySafe(state, FACING);
+        propagate(world, pos, facing.getClockWise(), offsetPos -> world.setBlockAndUpdate(offsetPos, world.getBlockState(offsetPos).setValue(PERSISTENT, value)), 1);
+        propagate(world, pos, facing.getCounterClockWise(), offsetPos -> world.setBlockAndUpdate(offsetPos, world.getBlockState(offsetPos).setValue(PERSISTENT, value)), 1);
+    }
+
+    /**
+     * 必须覆盖：父类 {@code BlockPSDTop.updateShape} 里调的是 {@code BlockPSDTop.getActualState}（静态绑定），
+     * 那只认 MTR 自己的门/玻璃类，不认 USE 的方块，导致玻璃被刷子连接后吊板的 side 不会跟着更新。
+     */
+    @Override
+    public BlockState updateShape(BlockState state, Direction direction, BlockState newState, LevelAccessor world, BlockPos pos, BlockPos posFrom) {
+        if (direction == Direction.DOWN
+                && IBlock.getStatePropertySafe(state, PERSISTENT) == EnumPersistent.NONE
+                && !(newState.getBlock() instanceof BlockPSDAPGBase)) {
+            return Blocks.AIR.defaultBlockState();
+        }
+        return getActualState(world, pos);
     }
 
     @Override

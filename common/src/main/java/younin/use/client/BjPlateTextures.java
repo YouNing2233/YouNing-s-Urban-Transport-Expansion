@@ -364,7 +364,8 @@ public final class BjPlateTextures {
                 continue;
             }
             final String name = route.name == null ? "" : route.name;
-            final String number = extractNumber(name);
+            // route.name 可能是 "11号线|Line 11" 这样的双语串，先取中文段再提数字，否则会得到 1111
+            final String number = extractNumber(firstPart(name));
             boolean duplicate = false;
             for (LineInfo existing : result) {
                 if (existing.number().equals(number) && existing.color() == (ARGB_BLACK | route.color)) {
