@@ -118,12 +118,25 @@ public final class UseItems {
     private UseItems() {
     }
 
+    public static final RegistrySupplier<Block> PSD_DOOR_BEIJING = BLOCKS.register("psd_door_beijing",
+            () -> new younin.use.block.BlockPSDDoorBeijing(BlockBehaviour.Properties.of().strength(2F).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> PSD_GLASS_BEIJING = BLOCKS.register("psd_glass_beijing",
+            () -> new younin.use.block.BlockPSDGlassBeijing(BlockBehaviour.Properties.of().strength(2F).sound(SoundType.GLASS).noOcclusion()));
+    public static final RegistrySupplier<Block> PSD_GLASS_END_BEIJING = BLOCKS.register("psd_glass_end_beijing",
+            () -> new younin.use.block.BlockPSDGlassEndBeijing(BlockBehaviour.Properties.of().strength(2F).sound(SoundType.GLASS).noOcclusion()));
+    public static final RegistrySupplier<Item> PSD_DOOR_BEIJING_ITEM = ITEMS.register("psd_door_beijing",
+            () -> new younin.use.item.ItemPSDAPGBeijingBase(PSD_DOOR_BEIJING.get()));
+    public static final RegistrySupplier<Item> PSD_GLASS_BEIJING_ITEM = ITEMS.register("psd_glass_beijing",
+            () -> new younin.use.item.ItemPSDAPGBeijingBase(PSD_GLASS_BEIJING.get()));
+    public static final RegistrySupplier<Item> PSD_GLASS_END_BEIJING_ITEM = ITEMS.register("psd_glass_end_beijing",
+            () -> new younin.use.item.ItemPSDAPGBeijingBase(PSD_GLASS_END_BEIJING.get()));
+
     public static void register() {
         BLOCKS.register();
         ITEMS.register();
         TABS.register();
         UseBlockEntityTypes.register();
-        CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), LOGO_BJ_FLAT_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get(), STATION_NAME_ENTRANCE_BJ_ITEM.get(), STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM.get(), PIDS_BJ_POLE_ITEM.get());
+        CreativeTabRegistry.append(BEIJING_TAB, PSD_DOOR_BEIJING_ITEM.get(), PSD_GLASS_BEIJING_ITEM.get(), PSD_GLASS_END_BEIJING_ITEM.get(), LOGO_ITEM.get(), LOGO_BJ_FLAT_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get(), STATION_NAME_ENTRANCE_BJ_ITEM.get(), STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM.get(), PIDS_BJ_POLE_ITEM.get());
 
         // CreativeTabRegistry.append(BEIJING_TAB, PSD_DOOR_WIDE_ITEM.get(), APG_DOOR_WIDE_ITEM.get());
     }

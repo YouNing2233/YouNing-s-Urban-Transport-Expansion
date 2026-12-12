@@ -15,6 +15,12 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
  * 恢复时把下面被注释的字段与 {@code UseItems}、{@code UseClient} 里对应行一起放开即可）。</p>
  */
 public final class UseBlockEntityTypes {
+    public static final RegistrySupplier<BlockEntityType<younin.use.block.BlockPSDDoorBeijing.TileEntityPSDDoorBeijing>> PSD_DOOR_BEIJING =
+            BLOCK_ENTITY_TYPES.register("psd_door_beijing", () -> BlockEntityType.Builder
+                    .of(younin.use.block.BlockPSDDoorBeijing.TileEntityPSDDoorBeijing::new, younin.use.UseItems.PSD_DOOR_BEIJING.get())
+                    .build(null));
+
+
 
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
             DeferredRegister.create(Use.MOD_ID, Registries.BLOCK_ENTITY_TYPE);
