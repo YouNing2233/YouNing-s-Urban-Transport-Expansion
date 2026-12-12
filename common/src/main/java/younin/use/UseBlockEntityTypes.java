@@ -25,6 +25,11 @@ public final class UseBlockEntityTypes {
                     .of(younin.use.block.BlockPSDDoorBeijing.TileEntityPSDDoorBeijing::new, younin.use.UseItems.PSD_DOOR_BEIJING.get())
                     .build(null));
 
+    public static final RegistrySupplier<BlockEntityType<younin.use.block.BlockPSDTopBeijing.TileEntityPSDTopBeijing>> PSD_TOP_BEIJING =
+            BLOCK_ENTITY_TYPES.register("psd_top_beijing", () -> BlockEntityType.Builder
+                    .of(younin.use.block.BlockPSDTopBeijing.TileEntityPSDTopBeijing::new, younin.use.UseItems.PSD_TOP_BEIJING.get())
+                    .build(null));
+
 
     // ── 三扇宽屏蔽门 / 三格吊板（暂停注册）───────────────────
     // public static final RegistrySupplier<BlockEntityType<BlockPSDDoorWide.TileEntityPSDDoorWide>> PSD_DOOR_WIDE =

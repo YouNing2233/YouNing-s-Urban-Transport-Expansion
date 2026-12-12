@@ -40,5 +40,6 @@
   "gui.use.color_picker": "Color Picker",
   "block.use.psd_door_beijing": "PSD Door (Beijing)",
   "block.use.psd_glass_beijing": "PSD Glass (Beijing)",
-  "block.use.psd_glass_end_beijing": "PSD Glass End (Beijing)"
+  "block.use.psd_glass_end_beijing": "PSD Glass End (Beijing)",
+  "block.use.psd_top_beijing": "PSD Sign Panel (Beijing)"
 }
