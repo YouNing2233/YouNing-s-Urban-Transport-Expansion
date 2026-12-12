@@ -60,6 +60,12 @@ public class BlockPSDTopStationNameBeijing8 extends BlockPSDTopBeijing
     @Override
     public BlockState updateShape(BlockState state, net.minecraft.core.Direction direction, BlockState newState,
                                   net.minecraft.world.level.LevelAccessor world, BlockPos pos, BlockPos posFrom) {
+        // 与普通吊板一致：整格（PERSISTENT=none）失去下方支撑就消失；半格挂牌独立悬挂、保留
+        if (direction == net.minecraft.core.Direction.DOWN
+                && IBlock.getStatePropertySafe(state, PERSISTENT) == EnumPersistent.NONE
+                && !(newState.getBlock() instanceof mtr.block.BlockPSDAPGBase)) {
+            return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        }
         // 以普通北京吊板算出 facing / side / air，再套回本方块，保持自身类型
         final BlockState generic = getActualState(world, pos);
         BlockState updated = state

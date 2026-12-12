@@ -133,12 +133,18 @@ public class BlockPSDTopBeijing extends BlockPSDTop
      * 必须覆盖：父类 {@code BlockPSDTop.updateShape} 里调的是 {@code BlockPSDTop.getActualState}（静态绑定），
      * 那只认 MTR 自己的门/玻璃类，不认 USE 的方块，导致玻璃被刷子连接后吊板的 side 不会跟着更新。
      *
-     * <p><strong>不再把吊板变空气</strong>：原来 {@code PERSISTENT=none} 且下方不是 PSD 时返回
-     * {@code Blocks.AIR}，会让拆掉玻璃后吊板连同内容一起消失。现在改为保留吊板——牌面内容由
-     * {@code PERSISTENT} 记住（剪刀剪过就是挂牌类型），拆掉下方方块后依然显示原来的内容。</p>
+     * <p><strong>完整吊板（{@code PERSISTENT=none}）依赖下方方块支撑</strong>：下方被拆掉后就该跟着消失，
+     * 否则会凭空悬着一块没有内容的空板。<strong>半格挂牌（{@code PERSISTENT != none}）是独立悬挂的</strong>，
+     * 下方拆掉也保留，并继续显示原来的方向牌 / 线路图 / 站名牌内容。</p>
      */
     @Override
     public BlockState updateShape(BlockState state, Direction direction, BlockState newState, LevelAccessor world, BlockPos pos, BlockPos posFrom) {
+        if (direction == Direction.DOWN
+                && IBlock.getStatePropertySafe(state, PERSISTENT) == EnumPersistent.NONE
+                && !(newState.getBlock() instanceof BlockPSDAPGBase)) {
+            // 完整吊板失去支撑 → 消失
+            return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        }
         return getActualState(world, pos);
     }
 
