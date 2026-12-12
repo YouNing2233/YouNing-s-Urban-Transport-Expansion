@@ -41,7 +41,7 @@ public final class BjPlateTextures {
     private static final int CURRENT_COLOR = 0xFFE60012;
     private static final int PASSED_DOT_COLOR = 0xFF6E6E6E;
 
-    private static final float BAR_RATIO = 0.045F;
+    private static final float BAR_RATIO = 0.060F;
     private static final long TTL_MILLIS = 60_000L;
 
     private static final ResourceLocation ARROW_LEFT = new ResourceLocation(Use.MOD_ID, "textures/block/arrow_left.png");
@@ -227,8 +227,6 @@ public final class BjPlateTextures {
             // 站名按可用间距自动隔站标注
             final float nameSpan = nameFontCjk * 5.5F;
             final int skip = Math.max(1, (int) Math.ceil(nameSpan * 0.85F / Math.max(1F, step)));
-            final String currentNumber = toLineNumber(route.name);
-
             for (int i = 0; i < count; i++) {
                 final long pid = route.platformIds.get(i).platformId;
                 // flip 时站点反序排列（终点在左），站名仍保持 45° 向左上，等价于整幅线路图水平镜像
@@ -237,12 +235,9 @@ public final class BjPlateTextures {
                 final List<LineInfo> otherLines = getOtherLines(pid, route);
                 final boolean isTransfer = !otherLines.isEmpty();
 
-                // 先画指针（在图标下方），再画图标盖上去，保证换乘标永远在最上层
+                // 指针只画其他线路，不含本线：当前是 11 号线时显示"换乘 1 号线"，不再显示"11/1"
                 if (isTransfer) {
-                    final List<LineInfo> pointerLines = new ArrayList<>();
-                    pointerLines.add(new LineInfo(currentNumber, ARGB_BLACK | route.color));
-                    pointerLines.addAll(otherLines);
-                    drawPointer(image, x, centerY, pointerLines, height, dotSize);
+                    drawPointer(image, x, centerY, otherLines, height, dotSize);
                 }
 
                 if (isTransfer) {
