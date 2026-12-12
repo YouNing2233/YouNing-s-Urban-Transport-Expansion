@@ -31,9 +31,11 @@ import static net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
  * 而是在放置门 / 玻璃 / 玻璃端时由 {@code ItemPSDAPGBeijingBase} 自动放到第 3 格。
  * 方块状态与 blockstate 全部沿用 MTR 原生 {@link BlockPSDTop}，不新增属性。</p>
  *
- * <p>内容切换：<strong>潜行 + 刷子</strong>在样式1(方向牌 ARROW) ↔ 样式2(站名牌 BLANK)之间一次到位互切；
- * <strong>剪刀</strong>四态循环 NONE → ARROW → ROUTE(线路图) → BLANK → NONE（保留线路图选项）；
- * <strong>普通刷子</strong>保留 MTR 原生行为（切换箭头左右）。门上方默认方向牌，玻璃上方默认线路图。</p>
+ * <p>内容切换：<strong>刷子直接右键</strong>在样式1(方向牌 ARROW) ↔ 样式2(站名牌 BLANK)之间一次到位互切；
+ * <strong>剪刀</strong>四态循环 NONE → ARROW → ROUTE(线路图) → BLANK → NONE（保留线路图选项）。</p>
+ *
+ * <p>注：曾用「潜行 + 刷子」作为切换入口，实测潜行时交互被抑制、刷子右键无响应，
+ * 因此改为刷子直接右键即切换；刷子在本模组吊板上不再保留 MTR 原生切箭头行为。</p>
  */
 public class BlockPSDTopBeijing extends BlockPSDTop
 {
@@ -49,40 +51,41 @@ public class BlockPSDTopBeijing extends BlockPSDTop
     /**
      * 内容切换：
      * <ul>
-     *   <li><strong>潜行 + 刷子</strong>：样式1(方向牌 ARROW) ↔ 样式2(站名牌 BLANK) 一次到位互切。
-     *       这是用户约定的「样式1/2 用刷子切换」，必须一击切换，不能走四态循环（否则默认 NONE 按一次到 ARROW 仍是方向牌，看似切不动）。</li>
+     *   <li><strong>刷子右键</strong>：样式1(方向牌 ARROW) ↔ 样式2(站名牌 BLANK) 一次到位互切。
+     *       这是用户约定的「样式1/2 用刷子切换」，必须一击切换，不能走四态循环
+     *       （否则默认 NONE 按一次到 ARROW 仍是方向牌，看似切不动）。</li>
      *   <li><strong>剪刀</strong>：四态循环 NONE → ARROW → ROUTE(线路图) → BLANK → NONE，保留线路图选项。</li>
-     *   <li><strong>普通刷子</strong>：MTR 原生行为（切换箭头左右）。</li>
      * </ul>
      * 切换会沿吊板墙同步到整组，保证相邻吊板内容一致、能连成一整幅。
+     *
+     * <p>实现注意：走 MTR 的 {@link IBlock#checkHoldingItem}，它用 {@code player.isHolding} 判定
+     * （主手副手都算），并且只在服务端执行逻辑、统一返回 SUCCESS，避免手写
+     * {@code world.isClientSide} 分支在潜行时出现客户端认定已完成、不发包的丢同步问题。</p>
      */
     @Override
     public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        final Item held = player.getItemInHand(hand).getItem();
-        final boolean isShears = held == net.minecraft.world.item.Items.SHEARS;
-        final boolean isSneakBrush = held == Items.BRUSH.get() && player.isShiftKeyDown();
-        if (isShears || isSneakBrush) {
-            if (!world.isClientSide) {
-                final EnumPersistent current = IBlock.getStatePropertySafe(state, PERSISTENT);
-                final EnumPersistent next;
-                if (isSneakBrush) {
-                    // 样式1(方向牌 ARROW) ↔ 样式2(站名牌 BLANK) 一次到位互切。
-                    // NONE / ROUTE 视为「当前不是站名牌」，一律先切到样式2；再按一次回样式1。
-                    next = (current == EnumPersistent.BLANK) ? EnumPersistent.ARROW : EnumPersistent.BLANK;
-                } else {
-                    // 剪刀：四态循环，保留线路图
-                    next = switch (current) {
-                        case NONE -> EnumPersistent.ARROW;
-                        case ARROW -> EnumPersistent.ROUTE;
-                        case ROUTE -> EnumPersistent.BLANK;
-                        default -> EnumPersistent.NONE;
-                    };
-                }
-                setPersistentGroup(world, pos, next, state);
-            }
-            return InteractionResult.SUCCESS;
+        // 只接管「刷子 / 剪刀」两种物品，其余物品交回 MTR 父类原生处理，避免误吞其他交互。
+        if (!player.isHolding(Items.BRUSH.get()) && !player.isHolding(net.minecraft.world.item.Items.SHEARS)) {
+            return super.use(state, world, pos, player, hand, hit);
         }
-        return super.use(state, world, pos, player, hand, hit);
+        return IBlock.checkHoldingItem(world, player, item -> {
+            final EnumPersistent current = IBlock.getStatePropertySafe(state, PERSISTENT);
+            final EnumPersistent next;
+            if (item == Items.BRUSH.get()) {
+                // 刷子：样式1(方向牌 ARROW) ↔ 样式2(站名牌 BLANK) 一次到位互切。
+                // NONE / ROUTE 视为「当前不是站名牌」，一律先切到样式2；再按一次回样式1。
+                next = (current == EnumPersistent.BLANK) ? EnumPersistent.ARROW : EnumPersistent.BLANK;
+            } else {
+                // 剪刀：四态循环，保留线路图
+                next = switch (current) {
+                    case NONE -> EnumPersistent.ARROW;
+                    case ARROW -> EnumPersistent.ROUTE;
+                    case ROUTE -> EnumPersistent.BLANK;
+                    default -> EnumPersistent.NONE;
+                };
+            }
+            setPersistentGroup(world, pos, next, state);
+        }, null, Items.BRUSH.get(), net.minecraft.world.item.Items.SHEARS);
     }
 
     /** 把 persistent 同步到左右连续的整组吊板，保证整幅牌子内容一致、不会被切成「半个」。 */
