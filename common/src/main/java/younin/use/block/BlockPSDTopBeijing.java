@@ -10,6 +10,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import younin.use.UseItems;
+import younin.use.block.flag.BlockFlagPSDBeijing;
 
 import static mtr.block.IBlock.SIDE;
 import static mtr.block.IBlock.SIDE_EXTENDED;
