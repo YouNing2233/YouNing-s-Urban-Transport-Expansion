@@ -31,11 +31,15 @@ import static net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
  * 而是在放置门 / 玻璃 / 玻璃端时由 {@code ItemPSDAPGBeijingBase} 自动放到第 3 格。
  * 方块状态与 blockstate 全部沿用 MTR 原生 {@link BlockPSDTop}，不新增属性。</p>
  *
- * <p>内容切换：<strong>剪刀</strong>循环 NONE → ARROW(样式1方向牌) → ROUTE(线路图) → BLANK(样式2站名牌)；
- * <strong>刷子</strong>保留 MTR 原生行为（切换箭头左右）。门上方默认方向牌，玻璃上方默认线路图。</p>
+ * <p>内容切换：<strong>潜行 + 刷子</strong>在样式1(方向牌 ARROW) ↔ 样式2(站名牌 BLANK)之间一次到位互切；
+ * <strong>剪刀</strong>四态循环 NONE → ARROW → ROUTE(线路图) → BLANK → NONE（保留线路图选项）；
+ * <strong>普通刷子</strong>保留 MTR 原生行为（切换箭头左右）。门上方默认方向牌，玻璃上方默认线路图。</p>
  */
 public class BlockPSDTopBeijing extends BlockPSDTop
 {
+    /** 整组吊板最大连续块数（防止异常存档导致无限循环）。 */
+    private static final int MAX_GROUP_SIZE = 8;
+
     /** 与 TJM 一致：吊板不单独出物品，借用玻璃的物品图标。 */
     @Override
     public Item asItem() {
@@ -43,26 +47,37 @@ public class BlockPSDTopBeijing extends BlockPSDTop
     }
 
     /**
-     * 内容切换用<strong>剪刀</strong>：NONE → ARROW(样式1方向牌) → ROUTE(线路图) → BLANK(样式2站名牌) → NONE。
-     *
-     * <p>刷子保持 MTR 原生行为（切换箭头左右），不再被样式切换占用。
-     * 切换会沿吊板墙 propagate 到整组，保证相邻吊板内容一致、能连成一整幅。</p>
+     * 内容切换：
+     * <ul>
+     *   <li><strong>潜行 + 刷子</strong>：样式1(方向牌 ARROW) ↔ 样式2(站名牌 BLANK) 一次到位互切。
+     *       这是用户约定的「样式1/2 用刷子切换」，必须一击切换，不能走四态循环（否则默认 NONE 按一次到 ARROW 仍是方向牌，看似切不动）。</li>
+     *   <li><strong>剪刀</strong>：四态循环 NONE → ARROW → ROUTE(线路图) → BLANK → NONE，保留线路图选项。</li>
+     *   <li><strong>普通刷子</strong>：MTR 原生行为（切换箭头左右）。</li>
+     * </ul>
+     * 切换会沿吊板墙同步到整组，保证相邻吊板内容一致、能连成一整幅。
      */
     @Override
     public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         final Item held = player.getItemInHand(hand).getItem();
-        // 剪刀，或潜行 + 刷子 → 切换样式；普通刷子保持 MTR 原生（切箭头左右）
-        final boolean switchStyle = held == net.minecraft.world.item.Items.SHEARS
-                || (held == Items.BRUSH.get() && player.isShiftKeyDown());
-        if (switchStyle) {
+        final boolean isShears = held == net.minecraft.world.item.Items.SHEARS;
+        final boolean isSneakBrush = held == Items.BRUSH.get() && player.isShiftKeyDown();
+        if (isShears || isSneakBrush) {
             if (!world.isClientSide) {
                 final EnumPersistent current = IBlock.getStatePropertySafe(state, PERSISTENT);
-                final EnumPersistent next = switch (current) {
-                    case NONE -> EnumPersistent.ARROW;
-                    case ARROW -> EnumPersistent.ROUTE;
-                    case ROUTE -> EnumPersistent.BLANK;
-                    default -> EnumPersistent.NONE;
-                };
+                final EnumPersistent next;
+                if (isSneakBrush) {
+                    // 样式1(方向牌 ARROW) ↔ 样式2(站名牌 BLANK) 一次到位互切。
+                    // NONE / ROUTE 视为「当前不是站名牌」，一律先切到样式2；再按一次回样式1。
+                    next = (current == EnumPersistent.BLANK) ? EnumPersistent.ARROW : EnumPersistent.BLANK;
+                } else {
+                    // 剪刀：四态循环，保留线路图
+                    next = switch (current) {
+                        case NONE -> EnumPersistent.ARROW;
+                        case ARROW -> EnumPersistent.ROUTE;
+                        case ROUTE -> EnumPersistent.BLANK;
+                        default -> EnumPersistent.NONE;
+                    };
+                }
                 setPersistentGroup(world, pos, next, state);
             }
             return InteractionResult.SUCCESS;
@@ -70,12 +85,27 @@ public class BlockPSDTopBeijing extends BlockPSDTop
         return super.use(state, world, pos, player, hand, hit);
     }
 
-    /** 把 persistent 同步到左右连续的整组吊板（照抄 MTR 的 propagate 用法）。 */
+    /** 把 persistent 同步到左右连续的整组吊板，保证整幅牌子内容一致、不会被切成「半个」。 */
     private void setPersistentGroup(Level world, BlockPos pos, EnumPersistent value, BlockState state) {
-        world.setBlockAndUpdate(pos, world.getBlockState(pos).setValue(PERSISTENT, value));
+        applyPersistent(world, pos, value);
         final Direction facing = IBlock.getStatePropertySafe(state, FACING);
-        propagate(world, pos, facing.getClockWise(), offsetPos -> world.setBlockAndUpdate(offsetPos, world.getBlockState(offsetPos).setValue(PERSISTENT, value)), 1);
-        propagate(world, pos, facing.getCounterClockWise(), offsetPos -> world.setBlockAndUpdate(offsetPos, world.getBlockState(offsetPos).setValue(PERSISTENT, value)), 1);
+        for (Direction direction : new Direction[]{facing.getClockWise(), facing.getCounterClockWise()}) {
+            for (int i = 1; i <= MAX_GROUP_SIZE; i++) {
+                final BlockPos offsetPos = pos.relative(direction, i);
+                if (world.getBlockState(offsetPos).getBlock() instanceof BlockPSDTopBeijing) {
+                    applyPersistent(world, offsetPos, value);
+                } else {
+                    break;
+                }
+            }
+        }
+    }
+
+    private static void applyPersistent(Level world, BlockPos pos, EnumPersistent value) {
+        final BlockState state = world.getBlockState(pos);
+        if (state.getBlock() instanceof BlockPSDTopBeijing && IBlock.getStatePropertySafe(state, PERSISTENT) != value) {
+            world.setBlockAndUpdate(pos, state.setValue(PERSISTENT, value));
+        }
     }
 
     /**
