@@ -49,14 +49,21 @@ public class BlockPSDTopBeijing extends BlockPSDTop
     }
 
     /**
-     * 内容切换：
-     * <ul>
-     *   <li><strong>刷子右键</strong>：样式1(方向牌 ARROW) ↔ 样式2(站名牌 BLANK) 一次到位互切。
-     *       这是用户约定的「样式1/2 用刷子切换」，必须一击切换，不能走四态循环
-     *       （否则默认 NONE 按一次到 ARROW 仍是方向牌，看似切不动）。</li>
-     *   <li><strong>剪刀</strong>：四态循环 NONE → ARROW → ROUTE(线路图) → BLANK → NONE，保留线路图选项。</li>
-     * </ul>
-     * 切换会沿吊板墙同步到整组，保证相邻吊板内容一致、能连成一整幅。
+     * 内容切换（全部由<strong>刷子</strong>右键驱动，沿吊板墙同步到整组）：
+     * <ol>
+     *   <li>样式1 方向牌 + 左箭头（ARROW_DIRECTION=1，默认）</li>
+     *   <li>样式1 方向牌 + 右箭头（ARROW_DIRECTION=2）</li>
+     *   <li>样式1 方向牌 + 双箭头（ARROW_DIRECTION=3）</li>
+     *   <li>样式1 方向牌 + 无箭头（ARROW_DIRECTION=0）</li>
+     *   <li>样式2 站名牌（PERSISTENT=BLANK）</li>
+     * </ol>
+     * 再按一次回到第 1 档。
+     *
+     * <p>MTR 的 {@code ARROW_DIRECTION} 是 0..3 的整型，渲染器按位解析：
+     * {@code bit0=1} 画左箭头、{@code bit1=1} 画右箭头，故 0=无、1=左、2=右、3=双。</p>
+     *
+     * <p><strong>剪刀</strong>保留四态循环 NONE → ARROW → ROUTE(线路图) → BLANK → NONE，
+     * 用于切换出线路图（刷子循环里不含 ROUTE）。</p>
      *
      * <p>实现注意：走 MTR 的 {@link IBlock#checkHoldingItem}，它用 {@code player.isHolding} 判定
      * （主手副手都算），并且只在服务端执行逻辑、统一返回 SUCCESS，避免手写
@@ -69,34 +76,53 @@ public class BlockPSDTopBeijing extends BlockPSDTop
             return super.use(state, world, pos, player, hand, hit);
         }
         return IBlock.checkHoldingItem(world, player, item -> {
-            final EnumPersistent current = IBlock.getStatePropertySafe(state, PERSISTENT);
-            final EnumPersistent next;
+            final EnumPersistent currentPersistent = IBlock.getStatePropertySafe(state, PERSISTENT);
             if (item == Items.BRUSH.get()) {
-                // 刷子：样式1(方向牌 ARROW) ↔ 样式2(站名牌 BLANK) 一次到位互切。
-                // NONE / ROUTE 视为「当前不是站名牌」，一律先切到样式2；再按一次回样式1。
-                next = (current == EnumPersistent.BLANK) ? EnumPersistent.ARROW : EnumPersistent.BLANK;
+                // 刷子：左箭头 -> 右箭头 -> 双箭头 -> 无箭头 -> 站名牌 -> 左箭头
+                final int arrow = IBlock.getStatePropertySafe(state, ARROW_DIRECTION);
+                final BlockState next;
+                if (currentPersistent != EnumPersistent.NONE && currentPersistent != EnumPersistent.ARROW) {
+                    // 非方向牌状态（站名牌 / 线路图）→ 回到第 1 档：方向牌 + 左箭头
+                    next = state.setValue(PERSISTENT, EnumPersistent.ARROW).setValue(ARROW_DIRECTION, 1);
+                } else if (arrow == 1) {
+                    next = state.setValue(PERSISTENT, EnumPersistent.ARROW).setValue(ARROW_DIRECTION, 2);
+                } else if (arrow == 2) {
+                    next = state.setValue(PERSISTENT, EnumPersistent.ARROW).setValue(ARROW_DIRECTION, 3);
+                } else if (arrow == 3) {
+                    next = state.setValue(PERSISTENT, EnumPersistent.ARROW).setValue(ARROW_DIRECTION, 0);
+                } else {
+                    // arrow == 0（无箭头）→ 样式2 站名牌
+                    next = state.setValue(PERSISTENT, EnumPersistent.BLANK);
+                }
+                setGroupState(world, pos, next, state);
             } else {
                 // 剪刀：四态循环，保留线路图
-                next = switch (current) {
+                final EnumPersistent next = switch (currentPersistent) {
                     case NONE -> EnumPersistent.ARROW;
                     case ARROW -> EnumPersistent.ROUTE;
                     case ROUTE -> EnumPersistent.BLANK;
                     default -> EnumPersistent.NONE;
                 };
+                setGroupState(world, pos, state.setValue(PERSISTENT, next), state);
             }
-            setPersistentGroup(world, pos, next, state);
         }, null, Items.BRUSH.get(), net.minecraft.world.item.Items.SHEARS);
     }
 
-    /** 把 persistent 同步到左右连续的整组吊板，保证整幅牌子内容一致、不会被切成「半个」。 */
-    private void setPersistentGroup(Level world, BlockPos pos, EnumPersistent value, BlockState state) {
-        applyPersistent(world, pos, value);
+    /**
+     * 把目标状态（persistent 与 arrow_direction）同步到左右连续的整组吊板，
+     * 保证整幅牌子内容一致、不会被切成「半个」。
+     *
+     * <p>只搬运 {@link #PERSISTENT} 与 {@link #ARROW_DIRECTION} 两个属性，
+     * facing / side / air_left / air_right 仍保留各块自身的值（它们由下方门决定，不能统一覆盖）。</p>
+     */
+    private void setGroupState(Level world, BlockPos pos, BlockState target, BlockState state) {
+        applyGroupState(world, pos, target);
         final Direction facing = IBlock.getStatePropertySafe(state, FACING);
         for (Direction direction : new Direction[]{facing.getClockWise(), facing.getCounterClockWise()}) {
             for (int i = 1; i <= MAX_GROUP_SIZE; i++) {
                 final BlockPos offsetPos = pos.relative(direction, i);
                 if (world.getBlockState(offsetPos).getBlock() instanceof BlockPSDTopBeijing) {
-                    applyPersistent(world, offsetPos, value);
+                    applyGroupState(world, offsetPos, target);
                 } else {
                     break;
                 }
@@ -104,10 +130,16 @@ public class BlockPSDTopBeijing extends BlockPSDTop
         }
     }
 
-    private static void applyPersistent(Level world, BlockPos pos, EnumPersistent value) {
+    private static void applyGroupState(Level world, BlockPos pos, BlockState target) {
         final BlockState state = world.getBlockState(pos);
-        if (state.getBlock() instanceof BlockPSDTopBeijing && IBlock.getStatePropertySafe(state, PERSISTENT) != value) {
-            world.setBlockAndUpdate(pos, state.setValue(PERSISTENT, value));
+        if (!(state.getBlock() instanceof BlockPSDTopBeijing)) {
+            return;
+        }
+        final BlockState updated = state
+                .setValue(PERSISTENT, IBlock.getStatePropertySafe(target, PERSISTENT))
+                .setValue(ARROW_DIRECTION, IBlock.getStatePropertySafe(target, ARROW_DIRECTION));
+        if (updated != state) {
+            world.setBlockAndUpdate(pos, updated);
         }
     }
 
