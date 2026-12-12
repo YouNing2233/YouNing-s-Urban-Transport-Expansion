@@ -25,7 +25,8 @@ public final class BjProjectorTextures {
         }
         final NativeImage nativeImage = BjProjectorPainter.toNative(BjProjectorPainter.paint(stationName));
         final DynamicTexture texture = new DynamicTexture(nativeImage);
-        texture.setFilter(false, false);
+        // 开启线性过滤，放大投影时不再出现块状马赛克（投影是放大显示，用不到 mipmap）
+        texture.setFilter(true, false);
         final ResourceLocation id = new ResourceLocation(Use.MOD_ID, "dynamic/projector_" + (counter++));
         Minecraft.getInstance().getTextureManager().register(id, texture);
         CACHE.put(stationName, id);

@@ -18,8 +18,8 @@ import java.io.InputStream;
  */
 public final class BjProjectorPainter {
 
-    /** 贴图高度（像素）：投影仪贴图宽高比固定 10:1。 */
-    public static final int HEIGHT = 96;
+    /** 贴图高度（像素）：投影仪贴图宽高比固定 10:1。提高到 256 以避免放大后糊成马赛克。 */
+    public static final int HEIGHT = 256;
     public static final int ASPECT = 10;
 
     private static Font baseFont;
@@ -38,8 +38,8 @@ public final class BjProjectorPainter {
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
             final Font font = baseFont();
-            // 字号按 TJM 投影仪比例：字高约占贴图高度 1/3（TJM 为 1/4），不再撑满整块。
-            final int fontSize = HEIGHT / 3;
+            // 字号按 TJM 投影仪比例：字高约占贴图高度 1/4，默认不再撑满整块。
+            final int fontSize = HEIGHT / 4;
             final Font sized = font.deriveFont(Font.PLAIN, (float) fontSize);
             g.setFont(sized);
             g.setColor(new java.awt.Color(0x000000));

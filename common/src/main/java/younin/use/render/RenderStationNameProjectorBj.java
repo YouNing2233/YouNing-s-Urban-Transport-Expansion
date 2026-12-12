@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import younin.use.block.BlockStationNameProjectorBj;
 import younin.use.client.BjProjectorTextures;
 
+import static mtr.data.IGui.ARGB_BLACK;
 import static mtr.data.IGui.MAX_LIGHT_GLOWING;
 
 /**
@@ -59,8 +60,9 @@ public class RenderStationNameProjectorBj<T extends BlockEntityMapper> extends B
         final String name = stationName(station);
         RenderTrains.scheduleRender(BjProjectorTextures.of(name), false, RenderTrains.QueuedRenderLayer.EXTERIOR, (matricesNew, vertexConsumer) -> {
             storedMatrixTransformations.transform(matricesNew);
-            // 贴图已是黑字透明底，color 传 -1 不染色（保留黑字）
-            IDrawing.drawTexture(matricesNew, vertexConsumer, -5F, -0.5F, 10, 1, 0, 0, 1, 1, facing, -1, MAX_LIGHT_GLOWING);
+            // 用 ARGB_BLACK 作为顶点色：MTR 会把贴图 RGB 与该颜色相乘，
+            // 这样即使白字贴图在天空光下也不会被染成浅蓝，强制输出纯黑。
+            IDrawing.drawTexture(matricesNew, vertexConsumer, -5F, -0.5F, 10, 1, 0, 0, 1, 1, facing, ARGB_BLACK, MAX_LIGHT_GLOWING);
             matricesNew.popPose();
         });
     }
