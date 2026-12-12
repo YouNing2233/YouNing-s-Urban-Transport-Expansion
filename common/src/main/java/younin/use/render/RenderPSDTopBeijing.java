@@ -178,7 +178,7 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
         final BlockState below = world.getBlockState(pos.below());
         final Block block = below.getBlock();
         if (block instanceof BlockPSDAPGDoorBase) {
-            return IBlock.getStatePropertySafe(below, SIDE);
+            return IBlock.getStatePropertySafe(below, IBlock.SIDE);
         }
         if (block instanceof BlockPSDAPGBase) {
             return IBlock.getStatePropertySafe(below, SIDE_EXTENDED);
