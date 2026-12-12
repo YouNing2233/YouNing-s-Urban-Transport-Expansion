@@ -1,0 +1,260 @@
+package younin.use.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import mtr.block.BlockPSDAPGDoorBase;
+import mtr.block.BlockPSDAPGGlassEndBase;
+import mtr.block.BlockPSDTop;
+import mtr.block.IBlock;
+import mtr.client.ClientData;
+import mtr.client.IDrawing;
+import mtr.data.IGui;
+import mtr.mappings.BlockEntityRendererMapper;
+import mtr.mappings.UtilitiesClient;
+import mtr.render.RenderTrains;
+import mtr.render.StoredMatrixTransformations;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import younin.use.block.BlockPSDTopBeijing;
+import younin.use.client.BjPlateTextures;
+import younin.use.client.PlateTextures;
+
+import static mtr.block.IBlock.SIDE_EXTENDED;
+import static mtr.render.RenderRouteBase.getShadingColor;
+import static net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
+
+/**
+ * 北京款吊板渲染器。
+ *
+ * <p>端片几何、UV 切分、色带位置逐行照抄 TJM 的 {@code RenderPSDTopTianjin}。</p>
+ *
+ * <p>但 MTR 3.6.x 的 {@code RenderRouteBase.render()} 是 {@code final}，无法像 TJM 那样继承后覆盖，
+ * 因此改挂 {@link BlockEntityRendererMapper}，在 {@link #render} 内部复刻同样的流程。</p>
+ */
+public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBeijing.TileEntityPSDTopBeijing> implements IGui {
+
+    private static final float Z = (2F - SMALL_OFFSET_16) / 16F;
+    private static final float TOP_PADDING = 7.5F / 16F;
+    private static final float BOTTOM_PADDING = 1.5F / 16F;
+    private static final float SIDE_PADDING = 0.125F / 16F;
+    private static final float COLOR_STRIP_START = 14.5F / 16F;
+    private static final float COLOR_STRIP_END = 15F / 16F;
+
+    private static final float END_FRONT_OFFSET = 1 / (Mth.SQRT_OF_TWO * 16);
+    private static final float BOTTOM_DIAGONAL_OFFSET = ((float) Math.sqrt(3) - 1) / 32;
+    private static final float ROOT_TWO_SCALED = Mth.SQRT_OF_TWO / 16;
+    private static final float BOTTOM_END_DIAGONAL_OFFSET = END_FRONT_OFFSET - BOTTOM_DIAGONAL_OFFSET / Mth.SQRT_OF_TWO;
+
+    private static final int MAX_GROUP_SIZE = 24;
+    private static final ResourceLocation END_CAP_TEXTURE = new ResourceLocation("mtr", "textures/block/psd_top.png");
+
+    public RenderPSDTopBeijing(BlockEntityRendererProvider.Context context) {
+        super(context.getBlockEntityRenderDispatcher());
+    }
+
+    @Override
+    public void render(BlockPSDTopBeijing.TileEntityPSDTopBeijing entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
+        final Level world = entity.getLevel();
+        if (world == null) {
+            return;
+        }
+
+        final BlockPos pos = entity.getBlockPos();
+        final BlockState state = world.getBlockState(pos);
+        if (!(state.getBlock() instanceof BlockPSDTopBeijing)) {
+            return;
+        }
+        final Direction facing = IBlock.getStatePropertySafe(state, FACING);
+
+        final StoredMatrixTransformations storedMatrixTransformations = new StoredMatrixTransformations();
+        storedMatrixTransformations.add(matricesNew -> {
+            matricesNew.translate(0.5 + pos.getX(), pos.getY(), 0.5 + pos.getZ());
+            UtilitiesClient.rotateYDegrees(matricesNew, -facing.toYRot());
+        });
+
+        renderEndCaps(storedMatrixTransformations.copy(), state, facing, light);
+
+        if (RenderTrains.shouldNotRender(pos, RenderTrains.maxTrainRenderDistance, null)) {
+            return;
+        }
+
+        final long platformId = entity.getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE);
+        if (platformId == 0) {
+            return;
+        }
+
+        storedMatrixTransformations.add(matricesNew -> {
+            matricesNew.translate(0, 1, 0);
+            UtilitiesClient.rotateZDegrees(matricesNew, 180);
+            matricesNew.translate(-0.5, -getAdditionalOffset(state), Z);
+        });
+
+        final int leftBlocks = getTextureNumber(world, pos, facing, true);
+        final int rightBlocks = getTextureNumber(world, pos, facing, false);
+        final int totalBlocks = leftBlocks + rightBlocks + 1;
+        final int color = getShadingColor(facing, ARGB_WHITE);
+        final PlateType type = getPlateType(world, pos, state);
+
+        if (type != PlateType.NONE && IBlock.getStatePropertySafe(state, SIDE_EXTENDED) != IBlock.EnumSide.SINGLE) {
+            final float width = totalBlocks - SIDE_PADDING * 2;
+            final float height = 1 - TOP_PADDING - BOTTOM_PADDING;
+            final int arrowDirection = IBlock.getStatePropertySafe(state, BlockPSDTop.ARROW_DIRECTION);
+
+            final ResourceLocation texture = switch (type) {
+                case DIRECTION -> BjPlateTextures.directionArrow(platformId, (arrowDirection & 0b01) > 0, (arrowDirection & 0b10) > 0, width / height);
+                case STATION_NAME -> BjPlateTextures.stationNamePlate(platformId, width / height);
+                case ROUTE -> BjPlateTextures.routeMap(platformId, totalBlocks);
+                default -> null;
+            };
+
+            if (texture != null) {
+                final float u0 = leftBlocks / (float) totalBlocks;
+                final float u1 = (leftBlocks + 1F) / totalBlocks;
+                RenderTrains.scheduleRender(texture, false, RenderTrains.QueuedRenderLayer.EXTERIOR, (matricesNew, vertexConsumer) -> {
+                    storedMatrixTransformations.transform(matricesNew);
+                    IDrawing.drawTexture(matricesNew, vertexConsumer,
+                            leftBlocks == 0 ? SIDE_PADDING : 0, TOP_PADDING, 0,
+                            1 - (rightBlocks == 0 ? SIDE_PADDING : 0), 1 - BOTTOM_PADDING, 0,
+                            u0, 0, u1, 1,
+                            facing.getOpposite(), color, light);
+                    matricesNew.popPose();
+                });
+            }
+        }
+
+        renderColorStrip(storedMatrixTransformations, platformId, state, facing.getOpposite(), color, light);
+    }
+
+    /** 内容类型：方向牌 / 站名牌 / 线路图 / 无。 */
+    private enum PlateType {
+        DIRECTION, STATION_NAME, ROUTE, NONE
+    }
+
+    /**
+     * 与 MTR 一致的判定：默认按下方是门还是玻璃决定；玩家用剪子切 persistent 后以其为准。
+     * 刷子在 {@code BlockPSDTopBeijing.use} 里负责在「方向牌 ↔ 站名牌」之间切换。
+     */
+    private static PlateType getPlateType(Level world, BlockPos pos, BlockState state) {
+        final BlockPSDTop.EnumPersistent persistent = IBlock.getStatePropertySafe(state, BlockPSDTop.PERSISTENT);
+        if (persistent == BlockPSDTop.EnumPersistent.NONE) {
+            final Block blockBelow = world.getBlockState(pos.below()).getBlock();
+            if (blockBelow instanceof BlockPSDAPGDoorBase) {
+                return PlateType.DIRECTION;
+            } else if (blockBelow instanceof BlockPSDAPGGlassEndBase) {
+                return PlateType.NONE;
+            } else {
+                return PlateType.ROUTE;
+            }
+        }
+        return switch (persistent) {
+            case ARROW -> PlateType.DIRECTION;
+            case ROUTE -> PlateType.ROUTE;
+            case BLANK -> PlateType.STATION_NAME;
+            default -> PlateType.NONE;
+        };
+    }
+
+    /** 照抄 RenderRouteBase：沿门墙数连续的同类吊板数量（含被 side 标记截断的情况）。 */
+    private static int getTextureNumber(Level world, BlockPos pos, Direction facing, boolean searchLeft) {
+        int number = 0;
+        final Block thisBlock = world.getBlockState(pos).getBlock();
+
+        while (true) {
+            final BlockState state = world.getBlockState(pos.relative(searchLeft ? facing.getCounterClockWise() : facing.getClockWise(), number));
+
+            if (state.getBlock() == thisBlock) {
+                final boolean isLeft = IBlock.getStatePropertySafe(state, SIDE_EXTENDED) == IBlock.EnumSide.LEFT;
+                final boolean isRight = IBlock.getStatePropertySafe(state, SIDE_EXTENDED) == IBlock.EnumSide.RIGHT;
+
+                if (number == 0 || (searchLeft ? !isRight : !isLeft)) {
+                    number++;
+                    if (searchLeft ? isLeft : isRight) {
+                        break;
+                    }
+                } else {
+                    break;
+                }
+            } else {
+                break;
+            }
+
+            if (number > MAX_GROUP_SIZE) {
+                break;
+            }
+        }
+
+        return number - 1;
+    }
+
+    private static float getAdditionalOffset(BlockState state) {
+        return IBlock.getStatePropertySafe(state, BlockPSDTop.PERSISTENT) == BlockPSDTop.EnumPersistent.NONE ? 0 : BlockPSDTop.PERSISTENT_OFFSET_SMALL;
+    }
+
+    // ── 端片（照抄 TJM renderAdditionalUnmodified）────────────────
+
+    private void renderEndCaps(StoredMatrixTransformations storedMatrixTransformations, BlockState state, Direction facing, int light) {
+        final boolean airLeft = IBlock.getStatePropertySafe(state, BlockPSDTop.AIR_LEFT);
+        final boolean airRight = IBlock.getStatePropertySafe(state, BlockPSDTop.AIR_RIGHT);
+        final boolean persistent = IBlock.getStatePropertySafe(state, BlockPSDTop.PERSISTENT) != BlockPSDTop.EnumPersistent.NONE;
+        if (!airLeft && !airRight || persistent) {
+            return;
+        }
+
+        RenderTrains.scheduleRender(END_CAP_TEXTURE, false, RenderTrains.QueuedRenderLayer.EXTERIOR, (matricesNew, vertexConsumer) -> {
+            storedMatrixTransformations.transform(matricesNew);
+            if (airLeft) {
+                IDrawing.drawTexture(matricesNew, vertexConsumer, -0.125F, 0, 0.5F, 0.5F, 0, -0.125F, 0.5F, 1, -0.125F, -0.125F, 1, 0.5F, 0, 0, 1, 1, facing, -1, light);
+                IDrawing.drawTexture(matricesNew, vertexConsumer, 0.5F - END_FRONT_OFFSET, 0.0625F, -0.5F - END_FRONT_OFFSET, -0.25F - END_FRONT_OFFSET, 0.0625F, 0.25F - END_FRONT_OFFSET, -0.25F - END_FRONT_OFFSET, 1, 0.25F - END_FRONT_OFFSET, 0.5F - END_FRONT_OFFSET, 1, -0.5F - END_FRONT_OFFSET, 0, 0, 1, 0.9375F, facing.getOpposite(), -1, light);
+                IDrawing.drawTexture(matricesNew, vertexConsumer, 0.5F - BOTTOM_END_DIAGONAL_OFFSET, BOTTOM_DIAGONAL_OFFSET, -0.5F - BOTTOM_END_DIAGONAL_OFFSET, -0.25F - BOTTOM_END_DIAGONAL_OFFSET, BOTTOM_DIAGONAL_OFFSET, 0.25F - BOTTOM_END_DIAGONAL_OFFSET, -0.25F - END_FRONT_OFFSET, 0.0625F, 0.25F - END_FRONT_OFFSET, 0.5F - END_FRONT_OFFSET, 0.0625F, -0.5F - END_FRONT_OFFSET, 0, 0.9375F, 1, 0.96875F, facing.getOpposite(), -1, light);
+                IDrawing.drawTexture(matricesNew, vertexConsumer, 0.5F, 0, -0.5F, -0.25F, 0, 0.25F, -0.25F - BOTTOM_END_DIAGONAL_OFFSET, BOTTOM_DIAGONAL_OFFSET, 0.25F - BOTTOM_END_DIAGONAL_OFFSET, 0.5F - BOTTOM_END_DIAGONAL_OFFSET, BOTTOM_DIAGONAL_OFFSET, -0.5F - BOTTOM_END_DIAGONAL_OFFSET, 0, 0.96875F, 1, 1, facing.getOpposite(), -1, light);
+                IDrawing.drawTexture(matricesNew, vertexConsumer, 0.5F, SMALL_OFFSET, -0.125F, -0.125F, SMALL_OFFSET, 0.5F, -0.125F, SMALL_OFFSET, 0.125F, 0.5F, SMALL_OFFSET, -0.5F, 0.125F, 0.125F, 0.1875F, 0.1875F, facing, -1, light);
+                IDrawing.drawTexture(matricesNew, vertexConsumer, 0.5F, 1 - SMALL_OFFSET, -0.5F, -0.125F, 1 - SMALL_OFFSET, 0.125F, -0.125F, 1 - SMALL_OFFSET, 0.5F, 0.5F, 1 - SMALL_OFFSET, -0.125F, 0.125F, 0.125F, 0.1875F, 0.1875F, Direction.UP, -1, light);
+                IDrawing.drawTexture(matricesNew, vertexConsumer, 0.5F - END_FRONT_OFFSET, 1 - SMALL_OFFSET, -0.5F - END_FRONT_OFFSET, -0.125F - ROOT_TWO_SCALED, 1 - SMALL_OFFSET, 0.125F, -0.125F, 1 - SMALL_OFFSET, 0.125F, 0.5F, 1 - SMALL_OFFSET, -0.5F, 0.125F, 0.125F, 0.1875F, 0.1875F, Direction.UP, -1, light);
+                IDrawing.drawTexture(matricesNew, vertexConsumer, 0.5F, 0.0625F, -0.5F, 0.5F - END_FRONT_OFFSET, 0.0625F, -0.5F - END_FRONT_OFFSET, 0.5F - END_FRONT_OFFSET, 1, -0.5F - END_FRONT_OFFSET, 0.5F, 1, -0.5F, 0.9375F, 0, 1, 0.9375F, facing, -1, light);
+                IDrawing.drawTexture(matricesNew, vertexConsumer, 0.5F, 0, -0.5F, 0.5F - BOTTOM_END_DIAGONAL_OFFSET, BOTTOM_DIAGONAL_OFFSET, -0.5F - BOTTOM_END_DIAGONAL_OFFSET, 0.5F - END_FRONT_OFFSET, 0.0625F, -0.5F - END_FRONT_OFFSET, 0.5F, 0.0625F, -0.5F, 0.9375F, 0.9375F, 1, 1, facing, -1, light);
+            }
+            if (airRight) {
+                IDrawing.drawTexture(matricesNew, vertexConsumer, -0.5F, 0, -0.125F, 0.125F, 0, 0.5F, 0.125F, 1, 0.5F, -0.5F, 1, -0.125F, 0, 0, 1, 1, facing, -1, light);
+                IDrawing.drawTexture(matricesNew, vertexConsumer, 0.25F + END_FRONT_OFFSET, 0.0625F, 0.25F - END_FRONT_OFFSET, -0.5F + END_FRONT_OFFSET, 0.0625F, -0.5F - END_FRONT_OFFSET, -0.5F + END_FRONT_OFFSET, 1, -0.5F - END_FRONT_OFFSET, 0.25F + END_FRONT_OFFSET, 1, 0.25F - END_FRONT_OFFSET, 0, 0, 1, 0.9375F, facing.getOpposite(), -1, light);
+                IDrawing.drawTexture(matricesNew, vertexConsumer, 0.25F + BOTTOM_END_DIAGONAL_OFFSET, BOTTOM_DIAGONAL_OFFSET, 0.25F - BOTTOM_END_DIAGONAL_OFFSET, -0.5F + BOTTOM_END_DIAGONAL_OFFSET, BOTTOM_DIAGONAL_OFFSET, -0.5F - BOTTOM_END_DIAGONAL_OFFSET, -0.5F + END_FRONT_OFFSET, 0.0625F, -0.5F - END_FRONT_OFFSET, 0.25F + END_FRONT_OFFSET, 0.0625F, 0.25F - END_FRONT_OFFSET, 0, 0.9375F, 1, 0.96875F, facing.getOpposite(), -1, light);
+                IDrawing.drawTexture(matricesNew, vertexConsumer, 0.25F, 0, 0.25F, -0.5F, 0, -0.5F, -0.5F + BOTTOM_END_DIAGONAL_OFFSET, BOTTOM_DIAGONAL_OFFSET, -0.5F - BOTTOM_END_DIAGONAL_OFFSET, 0.25F + BOTTOM_END_DIAGONAL_OFFSET, BOTTOM_DIAGONAL_OFFSET, 0.25F - BOTTOM_END_DIAGONAL_OFFSET, 0, 0.96875F, 1, 1, facing.getOpposite(), -1, light);
+                IDrawing.drawTexture(matricesNew, vertexConsumer, 0.125F, SMALL_OFFSET, 0.5F, -0.5F, SMALL_OFFSET, -0.125F, -0.5F, SMALL_OFFSET, -0.5F, 0.125F, SMALL_OFFSET, 0.125F, 0.125F, 0.125F, 0.1875F, 0.1875F, facing, -1, light);
+                IDrawing.drawTexture(matricesNew, vertexConsumer, 0.125F, 1 - SMALL_OFFSET, 0.125F, -0.5F, 1 - SMALL_OFFSET, -0.5F, -0.5F, 1 - SMALL_OFFSET, -0.125F, 0.125F, 1 - SMALL_OFFSET, 0.5F, 0.125F, 0.125F, 0.1875F, 0.1875F, Direction.UP, -1, light);
+                IDrawing.drawTexture(matricesNew, vertexConsumer, 0.125F + ROOT_TWO_SCALED, 1 - SMALL_OFFSET, 0.125F, -0.5F + END_FRONT_OFFSET, 1 - SMALL_OFFSET, -0.5F - END_FRONT_OFFSET, -0.5F, 1 - SMALL_OFFSET, -0.5F, 0.125F, 1 - SMALL_OFFSET, 0.125F, 0.125F, 0.125F, 0.1875F, 0.1875F, Direction.UP, -1, light);
+                IDrawing.drawTexture(matricesNew, vertexConsumer, -0.5F + END_FRONT_OFFSET, 0.0625F, -0.5F - END_FRONT_OFFSET, -0.5F, 0.0625F, -0.5F, -0.5F, 1, -0.5F, -0.5F + END_FRONT_OFFSET, 1, -0.5F - END_FRONT_OFFSET, 0, 0, 0.0625F, 0.9375F, facing, -1, light);
+                IDrawing.drawTexture(matricesNew, vertexConsumer, -0.5F + BOTTOM_END_DIAGONAL_OFFSET, BOTTOM_DIAGONAL_OFFSET, -0.5F - BOTTOM_END_DIAGONAL_OFFSET, -0.5F, 0, -0.5F, -0.5F, 0.0625F, -0.5F, -0.5F + END_FRONT_OFFSET, 0.0625F, -0.5F - END_FRONT_OFFSET, 0, 0.9375F, 0.0625F, 1, facing, -1, light);
+            }
+            matricesNew.popPose();
+        });
+    }
+
+    /** 底部色带（照抄 TJM renderAdditional）。 */
+    private void renderColorStrip(StoredMatrixTransformations storedMatrixTransformations, long platformId, BlockState state, Direction facing, int color, int light) {
+        final boolean isNotPersistent = IBlock.getStatePropertySafe(state, BlockPSDTop.PERSISTENT) == BlockPSDTop.EnumPersistent.NONE;
+        final boolean airLeft = isNotPersistent && IBlock.getStatePropertySafe(state, BlockPSDTop.AIR_LEFT);
+        final boolean airRight = isNotPersistent && IBlock.getStatePropertySafe(state, BlockPSDTop.AIR_RIGHT);
+
+        final ResourceLocation strip = PlateTextures.colorStrip(platformId);
+        if (strip == null) {
+            return;
+        }
+
+        RenderTrains.scheduleRender(strip, false, RenderTrains.QueuedRenderLayer.EXTERIOR, (matricesNew, vertexConsumer) -> {
+            storedMatrixTransformations.transform(matricesNew);
+            IDrawing.drawTexture(matricesNew, vertexConsumer, airLeft ? 0.625F : 0, COLOR_STRIP_START, 0, airRight ? 0.375F : 1, COLOR_STRIP_END, 0, facing, color, light);
+            if (airLeft) {
+                IDrawing.drawTexture(matricesNew, vertexConsumer, END_FRONT_OFFSET, COLOR_STRIP_START, -0.625F - END_FRONT_OFFSET, 0.75F + END_FRONT_OFFSET, COLOR_STRIP_END, 0.125F - END_FRONT_OFFSET, facing, -1, light);
+            }
+            if (airRight) {
+                IDrawing.drawTexture(matricesNew, vertexConsumer, 0.25F - END_FRONT_OFFSET, COLOR_STRIP_START, 0.125F - END_FRONT_OFFSET, 1 - END_FRONT_OFFSET, COLOR_STRIP_END, -0.625F - END_FRONT_OFFSET, facing, -1, light);
+            }
+            matricesNew.popPose();
+        });
+    }
+}

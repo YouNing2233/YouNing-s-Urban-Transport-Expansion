@@ -126,8 +126,28 @@ public final class PlateText implements IGui {
         }
     }
 
-    public static void blendPixel(NativeImage nativeImage, int x, int y, int color) {
-        if (isInside(nativeImage, x, y)) {
+    /**
+     * 把一张<strong>彩色</strong>贴图按目标尺寸缩放后原样画上去（保留 RGB，不染色）。
+     * 换乘图标是多色的，不能用 {@link #drawResource}（那个会整体染色）。
+     */
+    public static void blit(NativeImage nativeImage, ResourceLocation resource, int x, int y, int width, int height) throws IOException {
+        final NativeImage source = NativeImage.read(NativeImage.Format.RGBA, Utilities.getInputStream(Minecraft.getInstance().getResourceManager().getResource(resource)));
+        final int resourceWidth = source.getWidth();
+        final int resourceHeight = source.getHeight();
+
+        for (int drawX = 0; drawX < width; drawX++) {
+            for (int drawY = 0; drawY < height; drawY++) {
+                final int sourceX = Mth.clamp((int) ((float) drawX / width * resourceWidth), 0, resourceWidth - 1);
+                final int sourceY = Mth.clamp((int) ((float) drawY / height * resourceHeight), 0, resourceHeight - 1);
+                final int pixel = source.getPixelRGBA(sourceX, sourceY);
+                if (((pixel >> 24) & 0xFF) > 0) {
+                    blendPixel(nativeImage, x + drawX, y + drawY, invertColor(pixel));
+                }
+            }
+        }
+    }
+
+    public static void blendPixel(NativeImage nativeImage, int x, int y, int color) {        if (isInside(nativeImage, x, y)) {
             final float percent = (float) ((color >> 24) & 0xFF) / 0xFF;
             if (percent > 0) {
                 final int existingPixel = nativeImage.getPixelRGBA(x, y);
@@ -167,6 +187,130 @@ public final class PlateText implements IGui {
 
     public static void fill(NativeImage nativeImage, int color) {
         nativeImage.fillRect(0, 0, nativeImage.getWidth(), nativeImage.getHeight(), invertColor(color));
+    }
+
+    /** 填充矩形（含左上，不含右下边界）。 */
+    public static void fillRect(NativeImage nativeImage, int x, int y, int width, int height, int color) {
+        for (int drawX = x; drawX < x + width; drawX++) {
+            for (int drawY = y; drawY < y + height; drawY++) {
+                drawPixelSafe(nativeImage, drawX, drawY, color);
+            }
+        }
+    }
+
+    /** 实心圆（站点圆点）。 */
+    public static void fillCircle(NativeImage nativeImage, float centerX, float centerY, float radius, int color) {
+        final int x0 = (int) Math.floor(centerX - radius);
+        final int x1 = (int) Math.ceil(centerX + radius);
+        final int y0 = (int) Math.floor(centerY - radius);
+        final int y1 = (int) Math.ceil(centerY + radius);
+        for (int drawX = x0; drawX <= x1; drawX++) {
+            for (int drawY = y0; drawY <= y1; drawY++) {
+                final float dx = drawX + 0.5F - centerX;
+                final float dy = drawY + 0.5F - centerY;
+                if (dx * dx + dy * dy <= radius * radius) {
+                    drawPixelSafe(nativeImage, drawX, drawY, color);
+                }
+            }
+        }
+    }
+
+    /** 有宽度的线段（线路图的轨道线）。 */
+    public static void drawLine(NativeImage nativeImage, float x1, float y1, float x2, float y2, float thickness, int color) {
+        final float half = thickness / 2;
+        final int minX = (int) Math.floor(Math.min(x1, x2) - half);
+        final int maxX = (int) Math.ceil(Math.max(x1, x2) + half);
+        final int minY = (int) Math.floor(Math.min(y1, y2) - half);
+        final int maxY = (int) Math.ceil(Math.max(y1, y2) + half);
+        final float vx = x2 - x1;
+        final float vy = y2 - y1;
+        final float lengthSquared = vx * vx + vy * vy;
+
+        for (int drawX = minX; drawX <= maxX; drawX++) {
+            for (int drawY = minY; drawY <= maxY; drawY++) {
+                final float px = drawX + 0.5F;
+                final float py = drawY + 0.5F;
+                float t = lengthSquared <= 0 ? 0 : ((px - x1) * vx + (py - y1) * vy) / lengthSquared;
+                t = Mth.clamp(t, 0, 1);
+                final float dx = px - (x1 + vx * t);
+                final float dy = py - (y1 + vy * t);
+                if (dx * dx + dy * dy <= half * half) {
+                    drawPixelSafe(nativeImage, drawX, drawY, color);
+                }
+            }
+        }
+    }
+
+    /** 实心多边形（换乘指针的收尖形状）。 */
+    public static void fillPolygon(NativeImage nativeImage, float[] xs, float[] ys, int color) {
+        if (xs.length < 3 || xs.length != ys.length) {
+            return;
+        }
+        float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+        for (float y : ys) {
+            minY = Math.min(minY, y);
+            maxY = Math.max(maxY, y);
+        }
+        for (int drawY = (int) Math.floor(minY); drawY <= (int) Math.ceil(maxY); drawY++) {
+            final float scanY = drawY + 0.5F;
+            float rowMin = Float.MAX_VALUE, rowMax = -Float.MAX_VALUE;
+            for (int i = 0; i < xs.length; i++) {
+                final int j = (i + 1) % xs.length;
+                final float y1 = ys[i], y2 = ys[j];
+                if ((scanY >= y1 && scanY < y2) || (scanY >= y2 && scanY < y1)) {
+                    final float t = (scanY - y1) / (y2 - y1);
+                    final float x = xs[i] + t * (xs[j] - xs[i]);
+                    rowMin = Math.min(rowMin, x);
+                    rowMax = Math.max(rowMax, x);
+                }
+            }
+            if (rowMin <= rowMax) {
+                for (int drawX = (int) Math.floor(rowMin); drawX <= (int) Math.ceil(rowMax); drawX++) {
+                    drawPixelSafe(nativeImage, drawX, drawY, color);
+                }
+            }
+        }
+    }
+
+    /**
+     * 以文字块<strong>左下角</strong>为锚点，把它绕锚点逆时针旋转任意角度画上去。
+     *
+     * <p>等价于 CSS {@code transform: rotate(-45deg); transform-origin: left bottom}：
+     * 锚点定在站点正上方，文字沿 45° 向右上延伸，与设计稿的站名排法一致。
+     * 用反向映射逐像素采样，避免正向绘制产生空洞。</p>
+     *
+     * @param anchorX 锚点 X（文字左下角）
+     * @param anchorY 锚点 Y（文字左下角）
+     * @param angleDegrees 逆时针角度，线路图用 45
+     */
+    public static void drawStringRotated(NativeImage nativeImage, Text text, float anchorX, float anchorY, float angleDegrees, int textColor) {
+        if (text == null || text.isEmpty()) {
+            return;
+        }
+
+        final double radians = Math.toRadians(angleDegrees);
+        final double cos = Math.cos(radians);
+        final double sin = Math.sin(radians);
+        final int textWidth = text.renderWidth();
+        final int textHeight = text.height();
+        final int reach = (int) Math.ceil(Math.sqrt((double) textWidth * textWidth + (double) textHeight * textHeight)) + 2;
+
+        for (int offsetY = -reach; offsetY <= reach; offsetY++) {
+            for (int offsetX = -reach; offsetX <= reach; offsetX++) {
+                // 文字方向 (cos, -sin)，竖直方向 (sin, cos)
+                final double sourceX = offsetX * cos - offsetY * sin;
+                final double sourceY = offsetX * sin + offsetY * cos;
+                final int pixelX = (int) Math.floor(sourceX);
+                final int pixelY = (int) Math.floor(sourceY);
+                if (pixelX < 0 || pixelY < 0 || pixelX >= textWidth || pixelY >= textHeight) {
+                    continue;
+                }
+                final int alpha = text.pixels()[pixelY * textWidth + pixelX] & 0xFF;
+                if (alpha > 0) {
+                    blendPixel(nativeImage, Math.round(anchorX + offsetX), Math.round(anchorY + offsetY), (alpha << 24) + (textColor & RGB_WHITE));
+                }
+            }
+        }
     }
 
     private static boolean isInside(NativeImage nativeImage, int x, int y) {

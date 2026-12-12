@@ -1,0 +1,460 @@
+package younin.use.client;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import mtr.client.ClientData;
+import mtr.data.IGui;
+import mtr.data.Route;
+import mtr.data.Station;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.ResourceLocation;
+import younin.use.Use;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static mtr.data.IGui.ARGB_BLACK;
+import static mtr.data.IGui.ARGB_WHITE;
+
+/**
+ * 北京款门顶灯箱 / 玻璃线路图的动态贴图。
+ *
+ * <p>比例取自设计稿 {@code DOOR/门顶灯箱_预览.html}：面板高 227.5px（= 7/16 格 × 520），
+ * 底部色带 11.3%；样式1 箭头 31.3%、文字 23.7%/10%；样式2 线号 17.8%/7.5%、站名 28.2%/12.2%；
+ * 线路图线宽 4%、站名 45° 6.2%/4.4%、圆点 5.5%、换乘图标 15.6%、指针高 20%。</p>
+ *
+ * <p>站名、线路名、线路色、终点站全部通过 MTR 的 {@link ClientData} 读取，不写死任何数据。</p>
+ */
+public final class BjPlateTextures {
+
+    /** 贴图像素高度，对应设计稿 227.5px。 */
+    public static final int PLATE_HEIGHT = 228;
+    /** 每格对应的像素宽度（PX_PER_BLOCK）。 */
+    public static final int PX_PER_BLOCK = 520;
+
+    private static final int BAR_COLOR = 0xFFB4642D;
+    private static final int INK_COLOR = 0xFF141414;
+    private static final int PASSED_COLOR = 0xFFA8A8A8;
+    private static final int CURRENT_COLOR = 0xFFE60012;
+    private static final int PASSED_DOT_COLOR = 0xFF6E6E6E;
+
+    private static final float BAR_RATIO = 0.113F;
+    private static final long TTL_MILLIS = 60_000L;
+
+    private static final ResourceLocation ARROW_LEFT = new ResourceLocation(Use.MOD_ID, "textures/block/arrow_left.png");
+    private static final ResourceLocation ARROW_RIGHT = new ResourceLocation(Use.MOD_ID, "textures/block/arrow_right.png");
+    private static final ResourceLocation TRANSFER_ICON = new ResourceLocation(Use.MOD_ID, "textures/block/transfer.png");
+    private static final float ARROW_ASPECT = 104F / 79F;
+
+    private static final Map<String, Entry> CACHE = new HashMap<>();
+
+    private BjPlateTextures() {
+    }
+
+    private record Entry(ResourceLocation resourceLocation, long timestamp) {
+    }
+
+    private record LineInfo(String number, int color) {
+    }
+
+    // ── 样式1 · 方向牌 ─────────────────────────────────────────
+
+    public static ResourceLocation directionArrow(long platformId, boolean hasLeft, boolean hasRight, float aspectRatio) {
+        if (platformId == 0 || aspectRatio <= 0) {
+            return null;
+        }
+        return get("bj_arrow_" + platformId + "_" + hasLeft + "_" + hasRight + "_" + aspectRatio, () -> {
+            final int height = PLATE_HEIGHT;
+            final int width = Math.max(1, Math.round(height * aspectRatio));
+            final int barHeight = Math.round(height * BAR_RATIO);
+            final int contentHeight = height - barHeight;
+
+            final NativeImage image = createBoard(width, height, barHeight);
+
+            final String destinationCn = getDestinationCn(platformId);
+            final String destinationEn = getDestinationEn(platformId);
+            final int arrowHeight = Math.round(height * 0.313F);
+            final int arrowWidth = Math.round(arrowHeight * ARROW_ASPECT);
+            final int titleFontCjk = Math.round(height * 0.237F);
+            final int titleFont = Math.round(height * 0.178F);
+            final int englishFont = Math.round(height * 0.10F);
+            final int gap = Math.round(height * 0.30F);
+
+            final String titleText = destinationCn.isEmpty() ? "终点站" : "开往 " + destinationCn;
+            final PlateText.Text title = PlateText.create(titleText, width, contentHeight, titleFontCjk, titleFont, 0, IGui.HorizontalAlignment.LEFT);
+            final PlateText.Text english = destinationEn.isEmpty() ? PlateText.EMPTY
+                    : PlateText.create(destinationEn, width, (int) (contentHeight * 0.32F), englishFont * 3 / 2, englishFont, 0, IGui.HorizontalAlignment.LEFT);
+
+            final int textBlockWidth = Math.max(title.renderWidth(), english.renderWidth());
+            final boolean arrowOnLeft = hasLeft || !hasRight;
+            final int arrowBlockWidth = (hasLeft || hasRight) ? arrowWidth + gap : 0;
+            final int totalWidth = arrowBlockWidth + textBlockWidth;
+            final int startX = Math.max(0, (width - totalWidth) / 2);
+
+            final int lineGap = Math.round(height * 0.03F);
+            final int textBlockHeight = title.height() + (english.isEmpty() ? 0 : lineGap + english.height());
+            final int titleTop = Math.max(0, (contentHeight - textBlockHeight) / 2);
+            final int textX = arrowOnLeft ? startX + arrowBlockWidth : startX;
+
+            if (hasLeft) {
+                blitArrow(image, startX, (contentHeight - arrowHeight) / 2, arrowWidth, arrowHeight, false);
+            }
+            if (hasRight) {
+                blitArrow(image, startX + totalWidth - arrowWidth, (contentHeight - arrowHeight) / 2, arrowWidth, arrowHeight, true);
+            }
+
+            PlateText.drawString(image, title, textX, titleTop, IGui.HorizontalAlignment.LEFT, IGui.VerticalAlignment.TOP, 0, INK_COLOR, false);
+            if (!english.isEmpty()) {
+                PlateText.drawString(image, english, textX, titleTop + title.height() + lineGap, IGui.HorizontalAlignment.LEFT, IGui.VerticalAlignment.TOP, 0, INK_COLOR, false);
+            }
+            return image;
+        });
+    }
+
+    // ── 样式2 · 站名牌 ─────────────────────────────────────────
+
+    public static ResourceLocation stationNamePlate(long platformId, float aspectRatio) {
+        if (platformId == 0 || aspectRatio <= 0) {
+            return null;
+        }
+        return get("bj_station_" + platformId + "_" + aspectRatio, () -> {
+            final int height = PLATE_HEIGHT;
+            final int width = Math.max(1, Math.round(height * aspectRatio));
+            final int barHeight = Math.round(height * BAR_RATIO);
+            final int contentHeight = height - barHeight;
+
+            final NativeImage image = createBoard(width, height, barHeight);
+
+            final String stationCn = getStationNameCn(platformId);
+            final String stationEn = getStationNameEn(platformId);
+            final LineInfo mainLine = getMainLine(platformId);
+            final String lineName = mainLine == null ? "" : mainLine.number;
+            final String lineNameEn = lineName.isEmpty() ? "" : "Line " + lineName;
+            final int lineColor = mainLine == null ? BAR_COLOR : mainLine.color;
+
+            final int badgeFontCjk = Math.round(height * 0.178F);
+            final int badgeFont = Math.round(height * 0.128F);
+            final int badgeEnglishFont = Math.round(height * 0.075F);
+            final int nameFontCjk = Math.round(height * 0.282F);
+            final int nameFont = Math.round(height * 0.226F);
+            final int nameEnglishFont = Math.round(height * 0.122F);
+            final int gap = Math.round(height * 0.40F);
+
+            final PlateText.Text badge = PlateText.create(lineName, width, contentHeight, badgeFontCjk, badgeFont, 0, IGui.HorizontalAlignment.CENTER);
+            final PlateText.Text badgeEn = PlateText.create(lineNameEn, width, contentHeight, badgeEnglishFont * 3 / 2, badgeEnglishFont, 0, IGui.HorizontalAlignment.CENTER);
+            final PlateText.Text nameCn = PlateText.create(stationCn, width, contentHeight, nameFontCjk, nameFont, 0, IGui.HorizontalAlignment.CENTER);
+            final PlateText.Text nameEn = PlateText.create(stationEn, width, (int) (contentHeight * 0.4F), nameEnglishFont * 3 / 2, nameEnglishFont, 0, IGui.HorizontalAlignment.CENTER);
+
+            final int badgeWidth = Math.max(badge.renderWidth(), badgeEn.renderWidth());
+            final int nameWidth = Math.max(nameCn.renderWidth(), nameEn.renderWidth());
+            final int totalWidth = badgeWidth * 2 + nameWidth + gap * 2;
+            final int startX = Math.max(0, (width - totalWidth) / 2);
+
+            final int badgeGap = Math.round(height * 0.02F);
+            final int badgeBlockHeight = badge.height() + badgeGap + badgeEn.height();
+            final int badgeTop = Math.max(0, (contentHeight - badgeBlockHeight) / 2);
+
+            final int nameGap = Math.round(height * 0.025F);
+            final int nameBlockHeight = nameCn.height() + nameGap + nameEn.height();
+            final int nameTop = Math.max(0, (contentHeight - nameBlockHeight) / 2);
+
+            final int leftBadgeX = startX;
+            PlateText.drawString(image, badge, leftBadgeX, badgeTop, IGui.HorizontalAlignment.LEFT, IGui.VerticalAlignment.TOP, 0, lineColor, false);
+            PlateText.drawString(image, badgeEn, leftBadgeX, badgeTop + badge.height() + badgeGap, IGui.HorizontalAlignment.LEFT, IGui.VerticalAlignment.TOP, 0, lineColor, false);
+
+            final int nameX = startX + badgeWidth + gap;
+            PlateText.drawString(image, nameCn, nameX, nameTop, IGui.HorizontalAlignment.LEFT, IGui.VerticalAlignment.TOP, 0, INK_COLOR, false);
+            PlateText.drawString(image, nameEn, nameX, nameTop + nameCn.height() + nameGap, IGui.HorizontalAlignment.LEFT, IGui.VerticalAlignment.TOP, 0, INK_COLOR, false);
+
+            final int rightBadgeX = nameX + nameWidth + gap;
+            PlateText.drawString(image, badge, rightBadgeX, badgeTop, IGui.HorizontalAlignment.LEFT, IGui.VerticalAlignment.TOP, 0, lineColor, false);
+            PlateText.drawString(image, badgeEn, rightBadgeX, badgeTop + badge.height() + badgeGap, IGui.HorizontalAlignment.LEFT, IGui.VerticalAlignment.TOP, 0, lineColor, false);
+
+            return image;
+        });
+    }
+
+    // ── 线路图 ─────────────────────────────────────────────────
+
+    /**
+     * 线路图：横跨 {@code blocks} 块吊板的一整幅图，渲染器按块切 UV。
+     */
+    public static ResourceLocation routeMap(long platformId, int blocks) {
+        final Route route = findRoute(platformId);
+        if (route == null || blocks < 1) {
+            return null;
+        }
+        return get("bj_route_" + platformId + "_" + blocks, () -> {
+            final int height = PLATE_HEIGHT;
+            final int width = PX_PER_BLOCK * blocks;
+            final int barHeight = Math.round(height * BAR_RATIO);
+            final int contentHeight = height - barHeight;
+
+            final NativeImage image = createBoard(width, height, barHeight);
+
+            final int count = route.platformIds.size();
+            if (count <= 0) {
+                return image;
+            }
+
+            final float x0 = width * 0.035F;
+            final float x1 = width * 0.965F;
+            final float centerY = contentHeight / 2F;
+            final float step = count > 1 ? (x1 - x0) / (count - 1) : 0;
+            final float railHeight = height * 0.040F;
+            final float dotSize = height * 0.055F;
+            final float iconSize = height * 0.156F;
+            final int nameFontCjk = Math.round(height * 0.062F);
+            final int nameFont = Math.round(height * 0.044F);
+
+            // 轨道线
+            PlateText.drawLine(image, x0, centerY, x1, centerY, railHeight, BAR_COLOR);
+
+            int currentIndex = -1;
+            for (int i = 0; i < count; i++) {
+                if (route.platformIds.get(i).platformId == platformId) {
+                    currentIndex = i;
+                    break;
+                }
+            }
+
+            // 站名按可用间距自动隔站标注
+            final float nameSpan = nameFontCjk * 5.5F;
+            final int skip = Math.max(1, (int) Math.ceil(nameSpan * 0.85F / Math.max(1F, step)));
+
+            for (int i = 0; i < count; i++) {
+                final long pid = route.platformIds.get(i).platformId;
+                final float x = x0 + step * i;
+                final List<LineInfo> transfers = getTransferLines(pid);
+                final boolean isTransfer = transfers.size() >= 2;
+
+                if (isTransfer) {
+                    try {
+                        PlateText.blit(image, TRANSFER_ICON, Math.round(x - iconSize / 2), Math.round(centerY - iconSize / 2), Math.round(iconSize), Math.round(iconSize));
+                    } catch (Exception e) {
+                        Use.LOGGER.warn("Unable to draw the transfer icon", e);
+                    }
+                } else if (i == currentIndex) {
+                    PlateText.fillCircle(image, x, centerY, dotSize * 0.62F, CURRENT_COLOR);
+                    PlateText.fillCircle(image, x, centerY, dotSize * 0.62F - Math.max(2, height * 0.013F), ARGB_WHITE);
+                } else if (currentIndex >= 0 && i < currentIndex) {
+                    PlateText.fillCircle(image, x, centerY, dotSize / 2, PASSED_DOT_COLOR);
+                } else {
+                    PlateText.fillCircle(image, x, centerY, dotSize / 2, INK_COLOR);
+                    PlateText.fillCircle(image, x, centerY, dotSize / 2 - Math.max(1, height * 0.011F), ARGB_WHITE);
+                }
+
+                if (i % skip == 0 || isTransfer || i == currentIndex) {
+                    final int color = i == currentIndex ? CURRENT_COLOR
+                            : (currentIndex >= 0 && i < currentIndex ? PASSED_COLOR : INK_COLOR);
+                    final PlateText.Text text = PlateText.create(getStationName(pid), width, height, nameFontCjk, nameFont, 0, IGui.HorizontalAlignment.LEFT);
+                    PlateText.drawStringRotated(image, text, x, centerY - height * 0.066F, 45, color);
+                }
+
+                if (isTransfer) {
+                    drawPointer(image, x, centerY, transfers, height, dotSize);
+                }
+            }
+
+            return image;
+        });
+    }
+
+    /** 换乘指针：多块并排组成一个整体收尖的指针，单条更宽。 */
+    private static void drawPointer(NativeImage image, float centerX, float centerY, List<LineInfo> lines, int height, float dotSize) {
+        final int count = lines.size();
+        final float unit = count == 1 ? height * 0.072F : height * 0.056F;
+        final float totalWidth = unit * count;
+        final float left = centerX - totalWidth / 2F;
+        final float top = centerY + dotSize * 0.55F + height * 0.020F;
+        final float pointerHeight = height * 0.200F;
+        final float tipStart = 0.82F;
+        final float baseBottom = top + pointerHeight * tipStart;
+        final float tipBottom = top + pointerHeight;
+
+        for (int i = 0; i < count; i++) {
+            final float segmentLeft = left + i * unit;
+            final int color = lines.get(i).color();
+
+            // 矩形主体
+            PlateText.fillRect(image, Math.round(segmentLeft), Math.round(top), Math.round(unit), Math.max(1, Math.round(baseBottom - top)), color);
+
+            // 收尖部分：按列计算该列的底边，延续本段颜色
+            for (int px = (int) Math.floor(segmentLeft); px < (int) Math.ceil(segmentLeft + unit); px++) {
+                final float relative = (px + 0.5F - left) / totalWidth;
+                final float columnBottom = baseBottom + (1F - Math.abs(relative - 0.5F) * 2F) * (tipBottom - baseBottom);
+                for (int py = (int) Math.floor(baseBottom); py < (int) Math.ceil(columnBottom); py++) {
+                    PlateText.drawPixelSafe(image, px, py, color);
+                }
+            }
+
+            // 白字线号
+            final int numberFont = Math.round(height * 0.040F);
+            final PlateText.Text number = PlateText.create(lines.get(i).number(), Math.round(unit), Math.round(pointerHeight), numberFont * 3 / 2, numberFont, 0, IGui.HorizontalAlignment.CENTER);
+            PlateText.drawString(image, number, Math.round(segmentLeft + unit / 2), Math.round(top + pointerHeight * 0.12F), IGui.HorizontalAlignment.CENTER, IGui.VerticalAlignment.TOP, 0, ARGB_WHITE, false);
+        }
+    }
+
+    // ── 数据读取（全部走 MTR API）──────────────────────────────
+
+    private static Route findRoute(long platformId) {
+        for (Route route : ClientData.ROUTES) {
+            if (route.containsPlatformId(platformId)) {
+                return route;
+            }
+        }
+        return null;
+    }
+
+    private static String getStationName(long platformId) {
+        final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
+        return station == null || station.name == null ? "" : station.name;
+    }
+
+    private static String getStationNameCn(long platformId) {
+        return firstPart(getStationName(platformId));
+    }
+
+    private static String getStationNameEn(long platformId) {
+        return secondPart(getStationName(platformId));
+    }
+
+    private static String getDestination(long platformId) {
+        for (Route route : ClientData.ROUTES) {
+            if (!route.containsPlatformId(platformId)) {
+                continue;
+            }
+            final int index = route.getPlatformIdIndex(platformId);
+            if (index < 0) {
+                continue;
+            }
+            String destination = route.getDestination(index);
+            if (destination == null || destination.isEmpty()) {
+                final Station terminus = ClientData.DATA_CACHE.platformIdToStation.get(route.platformIds.get(route.platformIds.size() - 1).platformId);
+                destination = terminus == null ? "" : terminus.name;
+            }
+            if (destination != null && !destination.isEmpty()) {
+                return destination;
+            }
+        }
+        return "";
+    }
+
+    private static String getDestinationCn(long platformId) {
+        return firstPart(getDestination(platformId));
+    }
+
+    private static String getDestinationEn(long platformId) {
+        final String english = secondPart(getDestination(platformId));
+        return english.isEmpty() ? "" : "To " + english;
+    }
+
+    private static LineInfo getMainLine(long platformId) {
+        final List<LineInfo> lines = getTransferLines(platformId);
+        return lines.isEmpty() ? null : lines.get(0);
+    }
+
+    /** 经过该站台的所有线路（含本线，按线名去重）。 */
+    private static List<LineInfo> getTransferLines(long platformId) {
+        final List<LineInfo> result = new ArrayList<>();
+        for (Route route : ClientData.ROUTES) {
+            if (!route.containsPlatformId(platformId)) {
+                continue;
+            }
+            final String name = route.name == null ? "" : route.name;
+            final String number = extractNumber(name);
+            boolean duplicate = false;
+            for (LineInfo existing : result) {
+                if (existing.number().equals(number) && existing.color() == (ARGB_BLACK | route.color)) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (!duplicate) {
+                result.add(new LineInfo(number.isEmpty() ? name : number, ARGB_BLACK | route.color));
+            }
+        }
+        return result;
+    }
+
+    private static String extractNumber(String name) {
+        final StringBuilder digits = new StringBuilder();
+        for (int i = 0; i < name.length(); i++) {
+            final char c = name.charAt(i);
+            if (c >= '0' && c <= '9') {
+                digits.append(c);
+            }
+        }
+        return digits.toString();
+    }
+
+    private static String firstPart(String text) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
+        final int index = text.indexOf('|');
+        return index < 0 ? text : text.substring(0, index);
+    }
+
+    private static String secondPart(String text) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
+        final int index = text.indexOf('|');
+        return index < 0 || index + 1 >= text.length() ? "" : text.substring(index + 1);
+    }
+
+    // ── 绘制辅助与缓存 ─────────────────────────────────────────
+
+    private static NativeImage createBoard(int width, int height, int barHeight) {
+        final NativeImage image = new NativeImage(NativeImage.Format.RGBA, width, height, false);
+        PlateText.fill(image, ARGB_WHITE);
+        PlateText.fillRect(image, 0, height - barHeight, width, barHeight, BAR_COLOR);
+        return image;
+    }
+
+    private static void blitArrow(NativeImage image, int x, int y, int width, int height, boolean right) {
+        try {
+            PlateText.blit(image, right ? ARROW_RIGHT : ARROW_LEFT, x, y, width, height);
+        } catch (Exception e) {
+            Use.LOGGER.warn("Unable to draw the Beijing plate arrow", e);
+        }
+    }
+
+    private static ResourceLocation get(String key, java.util.function.Supplier<NativeImage> supplier) {
+        final long now = System.currentTimeMillis();
+        final Entry cached = CACHE.get(key);
+        if (cached != null && now - cached.timestamp() < TTL_MILLIS) {
+            return cached.resourceLocation();
+        }
+
+        final NativeImage image;
+        try {
+            image = supplier.get();
+        } catch (Exception e) {
+            Use.LOGGER.warn("Unable to generate the Beijing plate texture {}", key, e);
+            return null;
+        }
+
+        if (image == null) {
+            return null;
+        }
+
+        final ResourceLocation resourceLocation = new ResourceLocation(Use.MOD_ID, "dynamic/bj_plate_" + Integer.toHexString(key.hashCode()));
+        final DynamicTexture texture = new DynamicTexture(image);
+        texture.setFilter(false, false);
+        Minecraft.getInstance().getTextureManager().register(resourceLocation, texture);
+        CACHE.put(key, new Entry(resourceLocation, now));
+        return resourceLocation;
+    }
+
+    /** 清空缓存（资源重载时调用）。 */
+    public static void clear() {
+        for (Entry entry : CACHE.values()) {
+            Minecraft.getInstance().getTextureManager().release(entry.resourceLocation());
+        }
+        CACHE.clear();
+    }
+}
