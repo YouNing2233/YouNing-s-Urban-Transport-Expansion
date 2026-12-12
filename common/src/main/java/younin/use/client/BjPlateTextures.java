@@ -208,8 +208,8 @@ public final class BjPlateTextures {
             final float railHeight = height * 0.052F;
             final float dotSize = height * 0.070F;
             final float iconSize = height * 0.156F;
-            final int nameFontCjk = Math.round(height * 0.105F);
-            final int nameFont = Math.round(height * 0.066F);
+            final int nameFontCjk = Math.round(height * 0.150F);
+            final int nameFont = Math.round(height * 0.090F);
 
             // 轨道线
             PlateText.drawLine(image, x0, centerY, x1, centerY, railHeight, ARGB_BLACK | route.color);
