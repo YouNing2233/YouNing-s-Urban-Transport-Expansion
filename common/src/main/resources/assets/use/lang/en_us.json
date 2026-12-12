@@ -41,5 +41,9 @@
   "block.use.psd_door_beijing": "PSD Door (Beijing)",
   "block.use.psd_glass_beijing": "PSD Glass (Beijing)",
   "block.use.psd_glass_end_beijing": "PSD Glass End (Beijing)",
-  "block.use.psd_top_beijing": "PSD Sign Panel (Beijing)"
+  "block.use.psd_top_beijing": "PSD Sign Panel (Beijing)",
+  "item.use.psd_door_beijing": "PSD Door (Beijing)",
+  "item.use.psd_glass_beijing": "PSD Glass (Beijing)",
+  "item.use.psd_glass_end_beijing": "PSD Glass End (Beijing)",
+  "item.use.psd_top_beijing": "PSD Sign Panel (Beijing)"
 }

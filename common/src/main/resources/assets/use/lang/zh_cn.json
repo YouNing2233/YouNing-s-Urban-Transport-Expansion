@@ -41,5 +41,9 @@
   "block.use.psd_door_beijing": "高站台门（北京）",
   "block.use.psd_glass_beijing": "高站台门玻璃（北京）",
   "block.use.psd_glass_end_beijing": "高站台门玻璃端（北京）",
-  "block.use.psd_top_beijing": "屏蔽门吊板（北京）"
+  "block.use.psd_top_beijing": "屏蔽门吊板（北京）",
+  "item.use.psd_door_beijing": "高站台门（北京）",
+  "item.use.psd_glass_beijing": "高站台门玻璃（北京）",
+  "item.use.psd_glass_end_beijing": "高站台门玻璃端（北京）",
+  "item.use.psd_top_beijing": "屏蔽门吊板（北京）"
 }

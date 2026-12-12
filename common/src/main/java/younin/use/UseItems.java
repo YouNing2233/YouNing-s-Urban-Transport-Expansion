@@ -131,17 +131,17 @@ public final class UseItems {
     public static final RegistrySupplier<Item> PSD_GLASS_END_BEIJING_ITEM = ITEMS.register("psd_glass_end_beijing",
             () -> new younin.use.item.ItemPSDAPGBeijingBase(PSD_GLASS_END_BEIJING));
 
+    // 吊板不是独立物品：放置门/玻璃/玻璃端时由 ItemPSDAPGBeijingBase 自动放到第 3 格（照抄 TJM）。
+    // 方块仍需注册，因为自动放置时要用它的 defaultBlockState()。
     public static final RegistrySupplier<Block> PSD_TOP_BEIJING = BLOCKS.register("psd_top_beijing",
             () -> new younin.use.block.BlockPSDTopBeijing());
-    public static final RegistrySupplier<Item> PSD_TOP_BEIJING_ITEM = ITEMS.register("psd_top_beijing",
-            () -> new BlockItem(PSD_TOP_BEIJING.get(), new Item.Properties()));
 
     public static void register() {
         BLOCKS.register();
         ITEMS.register();
         TABS.register();
         UseBlockEntityTypes.register();
-        CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), LOGO_BJ_FLAT_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get(), STATION_NAME_ENTRANCE_BJ_ITEM.get(), STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM.get(), PIDS_BJ_POLE_ITEM.get(), PSD_DOOR_BEIJING_ITEM.get(), PSD_GLASS_BEIJING_ITEM.get(), PSD_GLASS_END_BEIJING_ITEM.get(), PSD_TOP_BEIJING_ITEM.get());
+        CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), LOGO_BJ_FLAT_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get(), STATION_NAME_ENTRANCE_BJ_ITEM.get(), STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM.get(), PIDS_BJ_POLE_ITEM.get(), PSD_DOOR_BEIJING_ITEM.get(), PSD_GLASS_BEIJING_ITEM.get(), PSD_GLASS_END_BEIJING_ITEM.get());
 
         // CreativeTabRegistry.append(BEIJING_TAB, PSD_DOOR_WIDE_ITEM.get(), APG_DOOR_WIDE_ITEM.get());
     }

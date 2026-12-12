@@ -26,12 +26,12 @@ public final class UseBlockEntityTypes {
                     .build(null));
 
     /**
-     * 北京吊板：复用 MTR 的 {@code BlockPSDTop.TileEntityPSDTop} 类与它的方块实体类型，
-     * 让 MTR 已有的 {@code RenderPSDTop} 直接接管渲染。
+     * 北京吊板：照抄 TJM，自定义 BE 继承 {@code BlockPSDTop.TileEntityRouteBase}，
+     * 绑定 USE 自己的 psd_top_beijing 方块（不能复用 MTR 的 type，否则 BE 会被判无效丢弃）。
      */
-    public static final RegistrySupplier<BlockEntityType<mtr.block.BlockPSDTop.TileEntityPSDTop>> PSD_TOP_BEIJING =
+    public static final RegistrySupplier<BlockEntityType<younin.use.block.BlockPSDTopBeijing.TileEntityPSDTopBeijing>> PSD_TOP_BEIJING =
             BLOCK_ENTITY_TYPES.register("psd_top_beijing", () -> BlockEntityType.Builder
-                    .of(mtr.block.BlockPSDTop.TileEntityPSDTop::new, younin.use.UseItems.PSD_TOP_BEIJING.get())
+                    .of(younin.use.block.BlockPSDTopBeijing.TileEntityPSDTopBeijing::new, younin.use.UseItems.PSD_TOP_BEIJING.get())
                     .build(null));
 
 

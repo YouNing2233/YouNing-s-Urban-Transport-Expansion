@@ -43,7 +43,7 @@ public class ItemPSDAPGBeijingBase extends Item implements IBlock
         final boolean isGlassEnd = block instanceof mtr.block.BlockPSDAPGGlassEndBase;
         final int horizontalBlocks = isDoor ? 2 : 1;
 
-        if (ItemPSDAPGBase.blocksNotReplaceable(context, horizontalBlocks, 2, block)) {
+        if (ItemPSDAPGBase.blocksNotReplaceable(context, horizontalBlocks, 3, block)) {
             return InteractionResult.FAIL;
         }
 
@@ -64,6 +64,10 @@ public class ItemPSDAPGBeijingBase extends Item implements IBlock
                 }
                 world.setBlockAndUpdate(newPos.above(y), state);
             }
+
+            // 照抄 TJM：门 / 玻璃 / 玻璃端之上自动铺一格吊板（不是独立物品）
+            final BlockPos topPos = newPos.above(2);
+            world.setBlockAndUpdate(topPos, younin.use.block.BlockPSDTopBeijing.getActualState(world, topPos));
         }
 
         context.getItemInHand().shrink(1);
