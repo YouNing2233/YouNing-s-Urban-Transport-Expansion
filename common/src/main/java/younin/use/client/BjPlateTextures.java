@@ -211,7 +211,7 @@ public final class BjPlateTextures {
             final float dotSize = height * 0.085F;
             final float iconSize = height * 0.156F;
             final int nameFontCjk = Math.round(height * 0.100F);
-            final int nameFont = Math.round(height * 0.062F);
+            final int nameFont = Math.round(height * 0.050F);
 
             // 轨道线
             PlateText.drawLine(image, x0, centerY, x1, centerY, railHeight, ARGB_BLACK | route.color);
@@ -266,7 +266,7 @@ public final class BjPlateTextures {
                             : (currentIndex >= 0 && i < currentIndex ? PASSED_COLOR : INK_COLOR);
                     // 不再按包围盒压缩字号（之前 6 字站名被压到 6.8%，看起来"字号始终不变"）；
                     // 宽度上限放到整幅宽、高度给足，让 15% 真正生效
-                    final float anchorY = centerY - height * 0.165F;
+                    final float anchorY = centerY - height * 0.185F;
                     final int maxNameWidth = width;
                     final int maxNameHeight = Math.max(24, Math.round(anchorY * 1.6F));
                     final PlateText.Text text = PlateText.createWithUseFont(getStationName(pid), maxNameWidth, maxNameHeight, nameFontCjk, nameFont, 0, IGui.HorizontalAlignment.LEFT);
@@ -310,7 +310,7 @@ public final class BjPlateTextures {
             // 白字线号
             final int numberFont = Math.round(height * 0.040F);
             final PlateText.Text number = PlateText.createWithUseFont(lines.get(i).number(), Math.round(unit), Math.round(pointerHeight), numberFont * 3 / 2, numberFont, 0, IGui.HorizontalAlignment.CENTER);
-            PlateText.drawString(image, number, Math.round(segmentLeft + unit / 2), Math.round(top + pointerHeight * 0.12F), IGui.HorizontalAlignment.CENTER, IGui.VerticalAlignment.TOP, 0, ARGB_WHITE, false);
+            PlateText.drawString(image, number, Math.round(segmentLeft + unit / 2), Math.round(top + pointerHeight * 0.35F), IGui.HorizontalAlignment.CENTER, IGui.VerticalAlignment.TOP, 0, ARGB_WHITE, false);
         }
 
         // 指针下方两行文字：换乘 X/Y 号线 + Transfer to Line X/Y
