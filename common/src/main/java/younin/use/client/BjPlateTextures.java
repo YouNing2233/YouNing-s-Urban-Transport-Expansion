@@ -205,7 +205,7 @@ public final class BjPlateTextures {
 
             final float x0 = width * 0.075F;
             final float x1 = width * 0.925F;
-            final float centerY = contentHeight * 0.63F;
+            final float centerY = contentHeight * 0.68F;
             final float step = count > 1 ? (x1 - x0) / (count - 1) : 0;
             final float railHeight = height * 0.058F;
             final float dotSize = height * 0.085F;
@@ -264,11 +264,11 @@ public final class BjPlateTextures {
                 if (i % skip == 0 || isTransfer || i == currentIndex) {
                     final int color = i == currentIndex ? CURRENT_COLOR
                             : (currentIndex >= 0 && i < currentIndex ? PASSED_COLOR : INK_COLOR);
-                    // 站名可用高度：锚点以上到画布顶之间。
-                    // 45° 旋转后包围盒高约 (宽+高)*0.707，所以宽高都要限制，超出时文字生成器会自动缩小，避免顶部被裁
-                    final float anchorY = centerY - height * 0.170F;
-                    final int maxNameWidth = Math.max(40, Math.round(anchorY * 1.05F));
-                    final int maxNameHeight = Math.max(18, Math.round(anchorY * 0.62F));
+                    // 不再按包围盒压缩字号（之前 6 字站名被压到 6.8%，看起来"字号始终不变"）；
+                    // 宽度上限放到整幅宽、高度给足，让 15% 真正生效
+                    final float anchorY = centerY - height * 0.165F;
+                    final int maxNameWidth = width;
+                    final int maxNameHeight = Math.max(24, Math.round(anchorY * 1.6F));
                     final PlateText.Text text = PlateText.createWithUseFont(getStationName(pid), maxNameWidth, maxNameHeight, nameFontCjk, nameFont, 0, IGui.HorizontalAlignment.LEFT);
                     // 起点再向站点左上方偏移，45° 斜排不压线、也不从右侧出界
                     PlateText.drawStringRotated(image, text, x - height * 0.030F, anchorY, 45, color);
@@ -285,7 +285,7 @@ public final class BjPlateTextures {
         final float unit = count == 1 ? height * 0.072F : height * 0.056F;
         final float totalWidth = unit * count;
         final float left = centerX - totalWidth / 2F;
-        final float top = centerY + dotSize * 0.55F + height * 0.020F;
+        final float top = centerY + dotSize * 0.28F;
         final float pointerHeight = height * 0.200F;
         final float tipStart = 0.82F;
         final float baseBottom = top + pointerHeight * tipStart;
