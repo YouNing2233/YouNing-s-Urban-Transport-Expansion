@@ -1,4 +1,4 @@
-﻿package younin.use;
+package younin.use;
 
 import dev.architectury.registry.CreativeTabRegistry;
 import dev.architectury.registry.registries.DeferredRegister;
