@@ -44,8 +44,12 @@ public final class PlateText implements IGui {
         if (!useFontTried) {
             useFontTried = true;
             try {
-                final var resource = Minecraft.getInstance().getResourceManager().getResource(new ResourceLocation(Use.MOD_ID, "font/dengxian.ttf"));
-                try (var stream = resource.open()) {
+                final var optional = Minecraft.getInstance().getResourceManager().getResource(new ResourceLocation(Use.MOD_ID, "font/dengxian.ttf"));
+                if (optional.isEmpty()) {
+                    Use.LOGGER.warn("USE font not found, falling back to MTR font");
+                    return USE_FONT;
+                }
+                try (var stream = optional.get().open()) {
                     USE_FONT = java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, stream);
                 }
             } catch (Exception e) {
