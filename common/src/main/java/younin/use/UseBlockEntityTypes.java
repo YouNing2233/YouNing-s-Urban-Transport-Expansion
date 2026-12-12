@@ -37,15 +37,10 @@ public final class UseBlockEntityTypes {
      */
     public static final RegistrySupplier<BlockEntityType<younin.use.block.BlockPSDTopBeijing.TileEntityPSDTopBeijing>> PSD_TOP_BEIJING =
             BLOCK_ENTITY_TYPES.register("psd_top_beijing", () -> BlockEntityType.Builder
-                    .of(younin.use.block.BlockPSDTopBeijing.TileEntityPSDTopBeijing::new, younin.use.UseItems.PSD_TOP_BEIJING.get())
+                    .of(younin.use.block.BlockPSDTopBeijing.TileEntityPSDTopBeijing::new,
+                            younin.use.UseItems.PSD_TOP_BEIJING.get(),
+                            younin.use.UseItems.PSD_TOP_STATION_NAME_BEIJING_8.get())
                     .build(null));
-
-    /** 高站台门（北京、8 号线）专用站名牌吊板的方块实体。 */
-    public static final RegistrySupplier<BlockEntityType<younin.use.block.BlockPSDTopStationNameBeijing8.TileEntityPSDTopStationNameBeijing8>> PSD_TOP_STATION_NAME_BEIJING_8 =
-            BLOCK_ENTITY_TYPES.register("psd_top_station_name_beijing_8", () -> BlockEntityType.Builder
-                    .of(younin.use.block.BlockPSDTopStationNameBeijing8.TileEntityPSDTopStationNameBeijing8::new, younin.use.UseItems.PSD_TOP_STATION_NAME_BEIJING_8.get())
-                    .build(null));
-
 
     // ── 三扇宽屏蔽门 / 三格吊板（暂停注册）───────────────────
     // public static final RegistrySupplier<BlockEntityType<BlockPSDDoorWide.TileEntityPSDDoorWide>> PSD_DOOR_WIDE =

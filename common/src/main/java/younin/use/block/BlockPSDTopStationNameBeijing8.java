@@ -74,17 +74,8 @@ public class BlockPSDTopStationNameBeijing8 extends BlockPSDTopBeijing
 
     @Override
     public mtr.mappings.BlockEntityMapper createBlockEntity(BlockPos pos, BlockState state) {
-        return new TileEntityPSDTopStationNameBeijing8(pos, state);
-    }
-
-    /**
-     * 必须继承 {@link BlockPSDTop.TileEntityRouteBase}（与北京吊板一致），
-     * 否则渲染器拿不到站点数据、画不出站名牌。
-     */
-    public static class TileEntityPSDTopStationNameBeijing8 extends BlockPSDTop.TileEntityRouteBase
-    {
-        public TileEntityPSDTopStationNameBeijing8(BlockPos pos, BlockState state) {
-            super(younin.use.UseBlockEntityTypes.PSD_TOP_STATION_NAME_BEIJING_8.get(), pos, state);
-        }
+        // 直接复用北京吊板的 BE 类型：渲染器 RenderPSDTopBeijing 固定绑定
+        // BlockPSDTopBeijing.TileEntityPSDTopBeijing，用同一个类型最省事、也不需要额外注册。
+        return new BlockPSDTopBeijing.TileEntityPSDTopBeijing(pos, state);
     }
 }
