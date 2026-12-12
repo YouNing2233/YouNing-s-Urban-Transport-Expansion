@@ -25,9 +25,13 @@ public final class UseBlockEntityTypes {
                     .of(younin.use.block.BlockPSDDoorBeijing.TileEntityPSDDoorBeijing::new, younin.use.UseItems.PSD_DOOR_BEIJING.get())
                     .build(null));
 
-    public static final RegistrySupplier<BlockEntityType<younin.use.block.BlockPSDTopBeijing.TileEntityPSDTopBeijing>> PSD_TOP_BEIJING =
+    /**
+     * 北京吊板：复用 MTR 的 {@code BlockPSDTop.TileEntityPSDTop} 类与它的方块实体类型，
+     * 让 MTR 已有的 {@code RenderPSDTop} 直接接管渲染。
+     */
+    public static final RegistrySupplier<BlockEntityType<mtr.block.BlockPSDTop.TileEntityPSDTop>> PSD_TOP_BEIJING =
             BLOCK_ENTITY_TYPES.register("psd_top_beijing", () -> BlockEntityType.Builder
-                    .of(younin.use.block.BlockPSDTopBeijing.TileEntityPSDTopBeijing::new, younin.use.UseItems.PSD_TOP_BEIJING.get())
+                    .of(mtr.block.BlockPSDTop.TileEntityPSDTop::new, younin.use.UseItems.PSD_TOP_BEIJING.get())
                     .build(null));
 
 
