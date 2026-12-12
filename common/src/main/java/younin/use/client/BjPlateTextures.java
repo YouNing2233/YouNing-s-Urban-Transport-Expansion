@@ -207,8 +207,8 @@ public final class BjPlateTextures {
             final float x1 = width * 0.925F;
             final float centerY = contentHeight * 0.63F;
             final float step = count > 1 ? (x1 - x0) / (count - 1) : 0;
-            final float railHeight = height * 0.052F;
-            final float dotSize = height * 0.070F;
+            final float railHeight = height * 0.058F;
+            final float dotSize = height * 0.085F;
             final float iconSize = height * 0.156F;
             final int nameFontCjk = Math.round(height * 0.150F);
             final int nameFont = Math.round(height * 0.090F);
