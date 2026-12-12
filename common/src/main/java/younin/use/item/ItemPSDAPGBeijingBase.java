@@ -1,46 +1,72 @@
 package younin.use.item;
 
+import dev.architectury.registry.registries.RegistrySupplier;
 import mtr.block.BlockPSDAPGDoorBase;
+import mtr.block.BlockPSDAPGGlassBase;
 import mtr.block.IBlock;
+import mtr.item.ItemPSDAPGBase;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
-/** 北京高站台门/玻璃/玻璃端的放置物品（门 2 格高，玻璃与端头各 1 格）。 */
-public class ItemPSDAPGBeijingBase extends BlockItem
+import static mtr.block.IBlock.HALF;
+import static mtr.block.IBlock.SIDE;
+import static mtr.block.IBlock.SIDE_EXTENDED;
+
+/**
+ * Places a 2-block-high PSD part (door / glass / glass end), following MTR's
+ * {@code ItemPSDAPGBase} and TJM's {@code ItemPSDAPGTianjinBase}.
+ */
+public class ItemPSDAPGBeijingBase extends Item implements IBlock
 {
-    public ItemPSDAPGBeijingBase(Block block) {
-        super(block, new net.minecraft.world.item.Item.Properties());
+    private final RegistrySupplier<Block> blockSupplier;
+
+    public ItemPSDAPGBeijingBase(RegistrySupplier<Block> blockSupplier) {
+        super(new Item.Properties());
+        this.blockSupplier = blockSupplier;
+    }
+
+    public Block getBlock() {
+        return blockSupplier.get();
     }
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        final Level world = context.getLevel();
-        final BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
-        if (!world.getBlockState(pos).canBeReplaced()) {
+        final Block block = getBlock();
+        final boolean isDoor = block instanceof BlockPSDAPGDoorBase;
+        final boolean isGlassEnd = block instanceof mtr.block.BlockPSDAPGGlassEndBase;
+        final int horizontalBlocks = isDoor ? 2 : 1;
+
+        if (ItemPSDAPGBase.blocksNotReplaceable(context, horizontalBlocks, 2, block)) {
             return InteractionResult.FAIL;
         }
-        final Direction facing = context.getHorizontalDirection().getOpposite();
-        final Block block = getBlock();
-        if (block instanceof BlockPSDAPGDoorBase) {
-            BlockState lower = block.defaultBlockState()
-                    .setValue(BlockPSDAPGDoorBase.FACING, facing)
-                    .setValue(BlockPSDAPGDoorBase.HALF, DoubleBlockHalf.LOWER)
-                    .setValue(BlockPSDAPGDoorBase.SIDE, BlockPSDAPGDoorBase.EnumSide.LEFT)
-                    .setValue(BlockPSDAPGDoorBase.END, false)
-                    .setValue(BlockPSDAPGDoorBase.UNLOCKED, false);
-            BlockState upper = lower.setValue(BlockPSDAPGDoorBase.HALF, DoubleBlockHalf.UPPER);
-            world.setBlockAndUpdate(pos, lower);
-            world.setBlockAndUpdate(pos.above(), upper);
-        } else {
-            world.setBlockAndUpdate(pos, block.defaultBlockState());
+
+        final Level world = context.getLevel();
+        final Direction playerFacing = context.getHorizontalDirection();
+        final BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
+
+        for (int x = 0; x < horizontalBlocks; x++) {
+            final BlockPos newPos = pos.relative(playerFacing.getClockWise(), x);
+            for (int y = 0; y < 2; y++) {
+                BlockState state = block.defaultBlockState()
+                        .setValue(mtr.block.BlockPSDAPGBase.FACING, playerFacing)
+                        .setValue(HALF, y == 1 ? DoubleBlockHalf.UPPER : DoubleBlockHalf.LOWER);
+                if (isDoor) {
+                    state = state.setValue(SIDE, x == 0 ? EnumSide.LEFT : EnumSide.RIGHT);
+                } else if (!isGlassEnd) {
+                    state = state.setValue(SIDE_EXTENDED, EnumSide.SINGLE);
+                }
+                world.setBlockAndUpdate(newPos.above(y), state);
+            }
         }
+
+        context.getItemInHand().shrink(1);
         return InteractionResult.SUCCESS;
     }
 }
