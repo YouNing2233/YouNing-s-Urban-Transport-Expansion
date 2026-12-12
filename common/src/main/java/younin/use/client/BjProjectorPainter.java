@@ -14,7 +14,7 @@ import java.io.InputStream;
  * 站名投影仪（北京）的文字贴图烘焙器：用钟齐志莽行书把中文站名写成黑字透明底。
  *
  * <p>文字颜色走 AWT 直接输出黑色（不靠渲染器染色），这样投影仪本体固定纯黑、
- * 不需要自定义颜色逻辑。字体来自模组资源 {@code font/ZhiMangXing-Regular.ttf}（SIL OFL 1.1）。</p>
+ * 不需要自定义颜色逻辑。字体来自模组资源 {@code font/zhimangxing.ttf}（SIL OFL 1.1）。</p>
  */
 public final class BjProjectorPainter {
 
@@ -38,7 +38,8 @@ public final class BjProjectorPainter {
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
             final Font font = baseFont();
-            final int fontSize = HEIGHT - 12;
+            // 字号按 TJM 投影仪比例：字高约占贴图高度 1/3（TJM 为 1/4），不再撑满整块。
+            final int fontSize = HEIGHT / 3;
             final Font sized = font.deriveFont(Font.PLAIN, (float) fontSize);
             g.setFont(sized);
             g.setColor(new java.awt.Color(0x000000));
@@ -69,7 +70,7 @@ public final class BjProjectorPainter {
         if (!fontTried) {
             fontTried = true;
             try (InputStream stream = Minecraft.getInstance().getResourceManager()
-                    .getResource(new ResourceLocation(Use.MOD_ID, "font/ZhiMangXing-Regular.ttf")).orElseThrow().open()) {
+                    .getResource(new ResourceLocation(Use.MOD_ID, "font/zhimangxing.ttf")).orElseThrow().open()) {
                 baseFont = Font.createFont(Font.TRUETYPE_FONT, stream);
             } catch (Exception e) {
                 Use.LOGGER.warn("Unable to load Zhi Mang Xing font, falling back to sans-serif", e);
