@@ -119,7 +119,8 @@ public final class BjPlateTextures {
         if (platformId == 0 || aspectRatio <= 0) {
             return null;
         }
-        return get("bj_station_" + platformId + "_" + aspectRatio, () -> {
+        // key 带 v2：文案改为「N号线」后需要让旧缓存失效（缓存不在重启时自动清空）
+        return get("bj_station_v2_" + platformId + "_" + aspectRatio, () -> {
             final int height = PLATE_HEIGHT;
             final int width = Math.max(1, Math.round(height * aspectRatio));
             final int contentHeight = height;
@@ -129,8 +130,10 @@ public final class BjPlateTextures {
             final String stationCn = getStationNameCn(platformId);
             final String stationEn = getStationNameEn(platformId);
             final LineInfo mainLine = getMainLine(platformId);
-            final String lineName = mainLine == null ? "" : mainLine.number;
-            final String lineNameEn = lineName.isEmpty() ? "" : "Line " + lineName;
+            final String lineNumber = mainLine == null ? "" : mainLine.number;
+            // 站名牌上的中文线路标识要带「号线」二字（如「11号线」），英文为「Line 11」
+            final String lineName = lineNumber.isEmpty() ? "" : lineNumber + "号线";
+            final String lineNameEn = lineNumber.isEmpty() ? "" : "Line " + lineNumber;
             final int lineColor = mainLine == null ? FALLBACK_BAR_COLOR : mainLine.color();
 
             final int badgeFontCjk = Math.round(height * 0.178F);

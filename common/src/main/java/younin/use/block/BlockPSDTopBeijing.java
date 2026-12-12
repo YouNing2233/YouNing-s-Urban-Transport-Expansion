@@ -141,8 +141,6 @@ public class BlockPSDTopBeijing extends BlockPSDTop
     public BlockState updateShape(BlockState state, Direction direction, BlockState newState, LevelAccessor world, BlockPos pos, BlockPos posFrom) {
         return getActualState(world, pos);
     }
-        return getActualState(world, pos);
-    }
 
     @Override
     public mtr.mappings.BlockEntityMapper createBlockEntity(BlockPos pos, BlockState state) {
