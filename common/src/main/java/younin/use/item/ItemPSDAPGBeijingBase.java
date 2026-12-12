@@ -70,9 +70,9 @@ public class ItemPSDAPGBeijingBase extends Item implements IBlock
             final BlockPos topPos = newPos.above(2);
             final BlockState topState = younin.use.block.BlockPSDTopBeijing.getActualState(world, topPos);
             if (block instanceof younin.use.block.BlockPSDDoorBeijing8) {
-                // 换用专用吊板，并把内容固定为样式2（站名牌）
+                // 换用专用吊板：PERSISTENT 保持 none（整格模型），内容由渲染器固定为样式2 站名牌
                 BlockState special = younin.use.UseItems.PSD_TOP_STATION_NAME_BEIJING_8.get().defaultBlockState()
-                        .setValue(mtr.block.BlockPSDTop.PERSISTENT, mtr.block.BlockPSDTop.EnumPersistent.BLANK);
+                        .setValue(mtr.block.BlockPSDTop.PERSISTENT, mtr.block.BlockPSDTop.EnumPersistent.NONE);
                 special = special.setValue(mtr.block.BlockPSDTop.FACING,
                         mtr.block.IBlock.getStatePropertySafe(topState, mtr.block.BlockPSDTop.FACING));
                 special = special.setValue(mtr.block.BlockPSDTop.SIDE_EXTENDED,

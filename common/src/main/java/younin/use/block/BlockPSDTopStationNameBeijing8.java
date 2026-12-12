@@ -18,11 +18,12 @@ import static net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
  *
  * <p>与 {@link BlockPSDTopBeijing} 的区别只在右键交互：</p>
  * <ul>
- *   <li><strong>刷子</strong>：完全无反应，不会切出其它样式（直接返回 {@code FAIL}，连父类都不走）。</li>
- *   <li><strong>剪刀</strong>：立即切换成样式2 站名牌（{@code PERSISTENT=BLANK}）；再剪一下回到默认的完整薄片。</li>
+ *   <li><strong>刷子</strong>：完全无反应，不会切出其它样式。</li>
+ *   <li><strong>剪刀</strong>：在<strong>整格</strong>（{@code PERSISTENT=none}，默认）与<strong>半格挂牌</strong>
+ *       （{@code PERSISTENT=BLANK}）之间互切。内容恒为样式2 站名牌，不随剪刀改变。</li>
  * </ul>
  *
- * <p>外观复用北京吊板的渲染器，所以牌面画法与样式2 完全一致。</p>
+ * <p>外观复用北京吊板的渲染器；渲染器识别本方块后固定画站名牌，{@code PERSISTENT} 只负责整格/半格。</p>
  */
 public class BlockPSDTopStationNameBeijing8 extends BlockPSDTopBeijing
 {
@@ -38,11 +39,11 @@ public class BlockPSDTopStationNameBeijing8 extends BlockPSDTopBeijing
         if (player.isHolding(mtr.Items.BRUSH.get())) {
             return InteractionResult.PASS;
         }
-        // 剪刀：只在「样式2 站名牌」与「默认完整薄片」之间互切
+        // 剪刀：在「整格（none）」与「半格挂牌（blank）」之间互切，内容始终是站名牌
         if (player.isHolding(net.minecraft.world.item.Items.SHEARS)) {
             return IBlock.checkHoldingItem(world, player, item -> {
                 final EnumPersistent current = IBlock.getStatePropertySafe(state, PERSISTENT);
-                final EnumPersistent next = current == EnumPersistent.BLANK ? EnumPersistent.NONE : EnumPersistent.BLANK;
+                final EnumPersistent next = current == EnumPersistent.NONE ? EnumPersistent.BLANK : EnumPersistent.NONE;
                 world.setBlockAndUpdate(pos, state.setValue(PERSISTENT, next));
             }, null, net.minecraft.world.item.Items.SHEARS);
         }

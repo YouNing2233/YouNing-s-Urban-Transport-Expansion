@@ -146,10 +146,18 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
     }
 
     /**
-     * 与 MTR / TJM 一致的判定：{@code PERSISTENT=none} 时按下方方块推断（门→方向牌、玻璃→线路图、玻璃端→不显示）；
-     * 其它值直接决定内容（ARROW→方向牌、ROUTE→线路图、BLANK→样式2 站名牌）。
+     * 内容类型判定：{@code PERSISTENT=none} 时按下方方块推断，其它值直接决定内容
+     * （ARROW→方向牌、ROUTE→线路图、BLANK→样式2 站名牌）。
+     *
+     * <p><strong>下方没有 PSD（门/玻璃/玻璃端）时一律返回 {@link PlateType#NONE}</strong>：
+     * 拆掉下方玻璃后如果继续按「线路图」去画，会因为拿不到 platformId 导致贴图为 null，
+     * 牌面就变成一片空白——这正是「拆玻璃后吊板变空白」的原因。返回 NONE 时只画底板与色带，不再尝试画内容。</p>
      */
     private static PlateType getPlateType(Level world, BlockPos pos, BlockState state) {
+        // 8 号线专用吊板：内容恒为样式2 站名牌，PERSISTENT 只负责外观（none=整格 / 其它=半格）
+        if (state.getBlock() instanceof younin.use.block.BlockPSDTopStationNameBeijing8) {
+            return PlateType.STATION_NAME;
+        }
         final BlockPSDTop.EnumPersistent persistent = IBlock.getStatePropertySafe(state, BlockPSDTop.PERSISTENT);
         if (persistent == BlockPSDTop.EnumPersistent.NONE) {
             final Block blockBelow = world.getBlockState(pos.below()).getBlock();
@@ -157,9 +165,16 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
                 return PlateType.DIRECTION;
             } else if (blockBelow instanceof BlockPSDAPGGlassEndBase) {
                 return PlateType.NONE;
-            } else {
+            } else if (blockBelow instanceof BlockPSDAPGBase) {
+                // 普通玻璃：显示线路图
                 return PlateType.ROUTE;
             }
+            // 下方已无 PSD（被拆除）：不再显示任何内容，避免空白
+            return PlateType.NONE;
+        }
+        // 挂牌状态（剪刀剪出来的突出款）：若下方 PSD 已被拆除，同样不再显示内容，避免空白
+        if (!(world.getBlockState(pos.below()).getBlock() instanceof BlockPSDAPGBase)) {
+            return PlateType.NONE;
         }
         return switch (persistent) {
             case ARROW -> PlateType.DIRECTION;
