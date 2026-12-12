@@ -201,15 +201,15 @@ public final class BjPlateTextures {
                 return image;
             }
 
-            final float x0 = width * 0.035F;
-            final float x1 = width * 0.965F;
+            final float x0 = width * 0.075F;
+            final float x1 = width * 0.925F;
             final float centerY = contentHeight * 0.53F;
             final float step = count > 1 ? (x1 - x0) / (count - 1) : 0;
             final float railHeight = height * 0.052F;
             final float dotSize = height * 0.070F;
             final float iconSize = height * 0.156F;
-            final int nameFontCjk = Math.round(height * 0.088F);
-            final int nameFont = Math.round(height * 0.060F);
+            final int nameFontCjk = Math.round(height * 0.105F);
+            final int nameFont = Math.round(height * 0.066F);
 
             // 轨道线
             PlateText.drawLine(image, x0, centerY, x1, centerY, railHeight, ARGB_BLACK | route.color);
@@ -256,9 +256,14 @@ public final class BjPlateTextures {
                 if (i % skip == 0 || isTransfer || i == currentIndex) {
                     final int color = i == currentIndex ? CURRENT_COLOR
                             : (currentIndex >= 0 && i < currentIndex ? PASSED_COLOR : INK_COLOR);
-                    final PlateText.Text text = PlateText.create(getStationName(pid), width, height, nameFontCjk, nameFont, 0, IGui.HorizontalAlignment.LEFT);
-                    // 站名起点向站点左上方偏移，避免 45° 斜排压住轨道线和右侧出界
-                    PlateText.drawStringRotated(image, text, x - height * 0.018F, centerY - height * 0.135F, 45, color);
+                    // 站名可用高度：锚点以上到画布顶之间。
+                    // 45° 旋转后包围盒高约 (宽+高)*0.707，所以宽高都要限制，超出时文字生成器会自动缩小，避免顶部被裁
+                    final float anchorY = centerY - height * 0.150F;
+                    final int maxNameWidth = Math.max(40, Math.round(anchorY * 0.90F));
+                    final int maxNameHeight = Math.max(18, Math.round(anchorY * 0.50F));
+                    final PlateText.Text text = PlateText.create(getStationName(pid), maxNameWidth, maxNameHeight, nameFontCjk, nameFont, 0, IGui.HorizontalAlignment.LEFT);
+                    // 起点再向站点左上方偏移，45° 斜排不压线、也不从右侧出界
+                    PlateText.drawStringRotated(image, text, x - height * 0.030F, anchorY, 45, color);
                 }
             }
 
@@ -419,8 +424,8 @@ public final class BjPlateTextures {
                 continue;
             }
             final String name = route.name == null ? "" : route.name;
-            // route.name 可能是 "11号线|Line 11" 这样的双语串，先取中文段再提数字，否则会得到 1111
-            final String number = extractNumber(firstPart(name));
+            // route.name 可能是 "11号线|Line 11" 这样的双语串；也可能是中文数字（"一号线"）
+            final String number = toLineNumber(name);
             boolean duplicate = false;
             for (LineInfo existing : result) {
                 if (existing.number().equals(number) && existing.color() == (ARGB_BLACK | route.color)) {
@@ -444,6 +449,48 @@ public final class BjPlateTextures {
             }
         }
         return digits.toString();
+    }
+
+    /** 线路号：优先取阿拉伯数字；纯中文数字（"一号线"）则转换，避免显示成 "一号线 号线"。 */
+    private static String toLineNumber(String name) {
+        final String cjk = firstPart(name);
+        final String digits = extractNumber(cjk);
+        if (!digits.isEmpty()) {
+            return digits;
+        }
+        return convertChineseNumber(cjk);
+    }
+
+    /** "一号线"→1、"十一号线"→11、"二十一号线"→21；解析失败时原样返回。 */
+    private static String convertChineseNumber(String text) {
+        final String table = "一二三四五六七八九";
+        final int hao = text.indexOf('号');
+        final String part = hao > 0 ? text.substring(0, hao) : text;
+        if (part.isEmpty()) {
+            return text;
+        }
+        final int ten = part.indexOf('十');
+        if (ten < 0) {
+            final int digit = table.indexOf(part.charAt(0));
+            return digit >= 0 ? String.valueOf(digit + 1) : text;
+        }
+        int value = 0;
+        if (ten > 0) {
+            final int digit = table.indexOf(part.charAt(0));
+            if (digit < 0) {
+                return text;
+            }
+            value += (digit + 1) * 10;
+        } else {
+            value += 10;
+        }
+        if (ten + 1 < part.length()) {
+            final int digit = table.indexOf(part.charAt(ten + 1));
+            if (digit >= 0) {
+                value += digit + 1;
+            }
+        }
+        return String.valueOf(value);
     }
 
     private static String firstPart(String text) {
