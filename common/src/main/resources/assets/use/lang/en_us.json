@@ -45,5 +45,7 @@
   "item.use.psd_door_beijing": "PSD Door (Beijing)",
   "item.use.psd_glass_beijing": "PSD Glass (Beijing)",
   "item.use.psd_glass_end_beijing": "PSD Glass End (Beijing)",
-  "item.use.psd_top_beijing": "PSD Sign Panel (Beijing)"
+  "item.use.psd_top_beijing": "PSD Sign Panel (Beijing)",
+  "block.use.station_name_projector_bj": "Station Name Projector (Beijing)",
+  "tooltip.use.station_name_projector_bj": "Small station name projector showing black Chinese station name; right-click with brush to change scale."
 }

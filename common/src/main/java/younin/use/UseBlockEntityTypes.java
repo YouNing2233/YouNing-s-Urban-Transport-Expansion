@@ -51,6 +51,11 @@ public final class UseBlockEntityTypes {
     //                 .of(BlockPSDTopWide.TileEntityPSDTopWide::new, UseItems.PSD_TOP_WIDE.get())
     //                 .build(null));
 
+    public static final RegistrySupplier<BlockEntityType<younin.use.block.BlockStationNameProjectorBj.Tile>> STATION_NAME_PROJECTOR_BJ =
+            BLOCK_ENTITY_TYPES.register("station_name_projector_bj", () -> BlockEntityType.Builder
+                    .of(younin.use.block.BlockStationNameProjectorBj.Tile::new, UseItems.STATION_NAME_PROJECTOR_BJ.get())
+                    .build(null));
+
     public static final RegistrySupplier<BlockEntityType<BlockPidsBj.TileEntityBlockPidsBj>> PIDS_BJ =
             BLOCK_ENTITY_TYPES.register("pids_bj", () -> BlockEntityType.Builder
                     .of(BlockPidsBj.TileEntityBlockPidsBj::new, UseItems.PIDS_BJ.get())

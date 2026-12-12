@@ -77,6 +77,12 @@ public final class UseItems {
     public static final RegistrySupplier<Item> STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM = ITEMS.register("station_name_entrance_bj_s1_pinyin",
             () -> new younin.use.item.ItemStationNameBj(STATION_NAME_ENTRANCE_BJ_S1_PINYIN.get(), new Item.Properties()));
 
+    public static final RegistrySupplier<Block> STATION_NAME_PROJECTOR_BJ = BLOCKS.register("station_name_projector_bj",
+            () -> new younin.use.block.BlockStationNameProjectorBj());
+
+    public static final RegistrySupplier<Item> STATION_NAME_PROJECTOR_BJ_ITEM = ITEMS.register("station_name_projector_bj",
+            () -> new BlockItem(STATION_NAME_PROJECTOR_BJ.get(), new Item.Properties()));
+
     public static final RegistrySupplier<Block> PIDS_BJ = BLOCKS.register("pids_bj",
             () -> new BlockPidsBj());
 
@@ -141,7 +147,7 @@ public final class UseItems {
         ITEMS.register();
         TABS.register();
         UseBlockEntityTypes.register();
-        CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), LOGO_BJ_FLAT_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get(), STATION_NAME_ENTRANCE_BJ_ITEM.get(), STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM.get(), PIDS_BJ_POLE_ITEM.get(), PSD_DOOR_BEIJING_ITEM.get(), PSD_GLASS_BEIJING_ITEM.get(), PSD_GLASS_END_BEIJING_ITEM.get());
+        CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), LOGO_BJ_FLAT_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get(), STATION_NAME_ENTRANCE_BJ_ITEM.get(), STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM.get(), STATION_NAME_PROJECTOR_BJ_ITEM.get(), PIDS_BJ_POLE_ITEM.get(), PSD_DOOR_BEIJING_ITEM.get(), PSD_GLASS_BEIJING_ITEM.get(), PSD_GLASS_END_BEIJING_ITEM.get());
 
         // CreativeTabRegistry.append(BEIJING_TAB, PSD_DOOR_WIDE_ITEM.get(), APG_DOOR_WIDE_ITEM.get());
     }

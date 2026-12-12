@@ -20,6 +20,8 @@ public final class UseClient {
     public static void register() {
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.STATION_NAME_BJ.get(),
                 younin.use.render.RenderStationNameBj::new);
+        BlockEntityRendererRegistry.register(UseBlockEntityTypes.STATION_NAME_PROJECTOR_BJ.get(),
+                younin.use.render.RenderStationNameProjectorBj::new);
 
         RenderTypeRegistry.register(RenderType.cutout(), UseItems.LOGO.get());
         // 贴片式北京地铁标志：透明底靠 cutout 生效

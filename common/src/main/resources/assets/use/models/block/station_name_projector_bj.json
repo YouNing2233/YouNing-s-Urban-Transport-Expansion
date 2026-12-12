@@ -1,0 +1,6 @@
+{
+  "parent": "block/air",
+  "textures": {
+    "particle": "use:item/station_name_projector_bj"
+  }
+}
