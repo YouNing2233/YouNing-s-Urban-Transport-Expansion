@@ -197,7 +197,21 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
      * 但下方方块被拆除后就没有 side 可读了，此时<strong>回退到吊板自身保存的 {@code SIDE_EXTENDED}</strong>，
      * 否则会返回 {@code SINGLE}，导致渲染被跳过、牌面内容整块消失。</p>
      */
+    /**
+     * 判断这块吊板在一组里的位置（左/中/右）。
+     *
+     * <p><strong>半格挂牌（{@code PERSISTENT != none}）是独立悬挂的</strong>，位置固定以吊板自身
+     * {@code SIDE_EXTENDED} 为准——否则下方换成另一扇门/玻璃时，读到的 side 会串组，
+     * 导致分组算错、牌面内容整块消失。</p>
+     *
+     * <p>完整吊板（{@code PERSISTENT = none}）优先读下方方块的实时 side
+     * （玻璃左右变化不一定触发吊板 updateShape，读下方更可靠）；下方被拆走时回退到自身值。</p>
+     */
     private static IBlock.EnumSide getEffectiveSide(Level world, BlockPos pos) {
+        final BlockState selfState = world.getBlockState(pos);
+        if (IBlock.getStatePropertySafe(selfState, BlockPSDTop.PERSISTENT) != BlockPSDTop.EnumPersistent.NONE) {
+            return IBlock.getStatePropertySafe(selfState, SIDE_EXTENDED);
+        }
         final BlockState below = world.getBlockState(pos.below());
         final Block block = below.getBlock();
         if (block instanceof BlockPSDAPGDoorBase) {
@@ -207,7 +221,7 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
             return IBlock.getStatePropertySafe(below, SIDE_EXTENDED);
         }
         // 下方已无 PSD（被拆除）：用吊板自身记录的位置，保证仍能正常绘制
-        return IBlock.getStatePropertySafe(world.getBlockState(pos), SIDE_EXTENDED);
+        return IBlock.getStatePropertySafe(selfState, SIDE_EXTENDED);
     }
 
     /** 沿门墙数连续的同类吊板数量；边界判断用下方方块的实时 side。 */
