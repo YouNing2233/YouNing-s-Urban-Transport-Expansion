@@ -126,12 +126,17 @@ public final class UseItems {
 
     public static final RegistrySupplier<Block> PSD_DOOR_BEIJING = BLOCKS.register("psd_door_beijing",
             () -> new younin.use.block.BlockPSDDoorBeijing());
+    /** 高站台门（北京、8 号线）：结构与 1 号线款一致，仅注册名/物品/物品栏图标不同。 */
+    public static final RegistrySupplier<Block> PSD_DOOR_BEIJING_8 = BLOCKS.register("psd_door_beijing_8",
+            () -> new younin.use.block.BlockPSDDoorBeijing8());
     public static final RegistrySupplier<Block> PSD_GLASS_BEIJING = BLOCKS.register("psd_glass_beijing",
             () -> new younin.use.block.BlockPSDGlassBeijing());
     public static final RegistrySupplier<Block> PSD_GLASS_END_BEIJING = BLOCKS.register("psd_glass_end_beijing",
             () -> new younin.use.block.BlockPSDGlassEndBeijing());
     public static final RegistrySupplier<Item> PSD_DOOR_BEIJING_ITEM = ITEMS.register("psd_door_beijing",
             () -> new younin.use.item.ItemPSDAPGBeijingBase(PSD_DOOR_BEIJING));
+    public static final RegistrySupplier<Item> PSD_DOOR_BEIJING_8_ITEM = ITEMS.register("psd_door_beijing_8",
+            () -> new younin.use.item.ItemPSDAPGBeijingBase(PSD_DOOR_BEIJING_8));
     public static final RegistrySupplier<Item> PSD_GLASS_BEIJING_ITEM = ITEMS.register("psd_glass_beijing",
             () -> new younin.use.item.ItemPSDAPGBeijingBase(PSD_GLASS_BEIJING));
     public static final RegistrySupplier<Item> PSD_GLASS_END_BEIJING_ITEM = ITEMS.register("psd_glass_end_beijing",
@@ -147,7 +152,7 @@ public final class UseItems {
         ITEMS.register();
         TABS.register();
         UseBlockEntityTypes.register();
-        CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), LOGO_BJ_FLAT_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get(), STATION_NAME_ENTRANCE_BJ_ITEM.get(), STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM.get(), STATION_NAME_PROJECTOR_BJ_ITEM.get(), PIDS_BJ_POLE_ITEM.get(), PSD_DOOR_BEIJING_ITEM.get(), PSD_GLASS_BEIJING_ITEM.get(), PSD_GLASS_END_BEIJING_ITEM.get());
+        CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), LOGO_BJ_FLAT_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get(), STATION_NAME_ENTRANCE_BJ_ITEM.get(), STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM.get(), STATION_NAME_PROJECTOR_BJ_ITEM.get(), PIDS_BJ_POLE_ITEM.get(), PSD_DOOR_BEIJING_ITEM.get(), PSD_DOOR_BEIJING_8_ITEM.get(), PSD_GLASS_BEIJING_ITEM.get(), PSD_GLASS_END_BEIJING_ITEM.get());
 
         // CreativeTabRegistry.append(BEIJING_TAB, PSD_DOOR_WIDE_ITEM.get(), APG_DOOR_WIDE_ITEM.get());
     }

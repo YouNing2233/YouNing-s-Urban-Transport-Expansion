@@ -34,6 +34,9 @@ public final class UseClient {
         // 门的 blockstate 是 air，完全靠渲染器绘制：缺寄存器就"有碰撞箱但看不见"
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.PSD_DOOR_BEIJING.get(),
                 younin.use.render.RenderBeijingPSDDoor::new);
+        // 高站台门（北京、8 号线）：与 1 号线款同渲染器，仅方块/物品不同
+        BlockEntityRendererRegistry.register(UseBlockEntityTypes.PSD_DOOR_BEIJING_8.get(),
+                younin.use.render.RenderBeijingPSDDoor::new);
         // 玻璃 / 玻璃端是普通模型方块，必须用 cutout，否则透明区域被画成白色
         RenderTypeRegistry.register(RenderType.cutout(),
                 UseItems.PSD_GLASS_BEIJING.get(), UseItems.PSD_GLASS_END_BEIJING.get());

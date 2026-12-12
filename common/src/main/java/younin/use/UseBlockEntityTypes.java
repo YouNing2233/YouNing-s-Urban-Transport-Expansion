@@ -25,6 +25,12 @@ public final class UseBlockEntityTypes {
                     .of(younin.use.block.BlockPSDDoorBeijing.TileEntityPSDDoorBeijing::new, younin.use.UseItems.PSD_DOOR_BEIJING.get())
                     .build(null));
 
+    /** 高站台门（北京、8 号线）的方块实体。 */
+    public static final RegistrySupplier<BlockEntityType<younin.use.block.BlockPSDDoorBeijing8.TileEntityPSDDoorBeijing8>> PSD_DOOR_BEIJING_8 =
+            BLOCK_ENTITY_TYPES.register("psd_door_beijing_8", () -> BlockEntityType.Builder
+                    .of(younin.use.block.BlockPSDDoorBeijing8.TileEntityPSDDoorBeijing8::new, younin.use.UseItems.PSD_DOOR_BEIJING_8.get())
+                    .build(null));
+
     /**
      * 北京吊板：照抄 TJM，自定义 BE 继承 {@code BlockPSDTop.TileEntityRouteBase}，
      * 绑定 USE 自己的 psd_top_beijing 方块（不能复用 MTR 的 type，否则 BE 会被判无效丢弃）。

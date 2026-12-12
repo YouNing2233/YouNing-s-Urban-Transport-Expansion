@@ -2,6 +2,7 @@ package younin.use.block;
 
 import mtr.Items;
 import mtr.block.BlockPSDAPGBase;
+import mtr.block.BlockPSDAPGDoorBase;
 import mtr.block.BlockPSDAPGGlassEndBase;
 import mtr.block.BlockPSDTop;
 import mtr.block.IBlock;
@@ -124,37 +125,26 @@ public class BlockPSDTopBeijing extends BlockPSDTop
             return super.use(state, world, pos, player, hand, hit);
         }
         return IBlock.checkHoldingItem(world, player, item -> {
-            if (item == Items.BRUSH.get()) {
-                // 刷子：五档循环
-                // 方向牌·无箭头(0) -> 方向牌·左(1) -> 方向牌·右(2) -> 方向牌·双(3) -> 样式2 站名牌 -> 回到第1档
-                // 因为内容走独立的 STYLE 属性、PERSISTENT 恒为 none，所以第5档的站名牌也是完整一整块。
-                final Style currentStyle = IBlock.getStatePropertySafe(state, STYLE);
-                final int arrow = IBlock.getStatePropertySafe(state, ARROW_DIRECTION);
-                final BlockState next;
-                if (currentStyle != Style.DIRECTION) {
-                    // 非方向牌（站名牌 / 线路图）→ 回到第 1 档：方向牌 + 无箭头
-                    next = withPersistentNone(state).setValue(STYLE, Style.DIRECTION).setValue(ARROW_DIRECTION, 0);
-                } else if (arrow == 0) {
-                    next = state.setValue(ARROW_DIRECTION, 1);
-                } else if (arrow == 1) {
-                    next = state.setValue(ARROW_DIRECTION, 2);
-                } else if (arrow == 2) {
-                    next = state.setValue(ARROW_DIRECTION, 3);
-                } else {
-                    // 双箭头之后 → 样式2 站名牌（完整模型，不再是半截）
-                    next = state.setValue(STYLE, Style.STATION_NAME);
-                }
-                setGroupState(world, pos, withPersistentNone(next), state);
+            // 刷子与剪刀使用<strong>完全相同</strong>的五档循环：
+            // 方向牌·无箭头(0，默认) -> 左(1) -> 右(2) -> 双(3) -> 样式2 站名牌 -> 回到第1档
+            // 内容走独立的 STYLE 属性、PERSISTENT 恒为 none，站名牌也是完整一整块。
+            final Style currentStyle = IBlock.getStatePropertySafe(state, STYLE);
+            final int arrow = IBlock.getStatePropertySafe(state, ARROW_DIRECTION);
+            final BlockState next;
+            if (currentStyle != Style.DIRECTION) {
+                // 非方向牌（站名牌 / 线路图）→ 回到第 1 档：方向牌 + 无箭头
+                next = withPersistentNone(state).setValue(STYLE, Style.DIRECTION).setValue(ARROW_DIRECTION, 0);
+            } else if (arrow == 0) {
+                next = state.setValue(ARROW_DIRECTION, 1);
+            } else if (arrow == 1) {
+                next = state.setValue(ARROW_DIRECTION, 2);
+            } else if (arrow == 2) {
+                next = state.setValue(ARROW_DIRECTION, 3);
             } else {
-                // 剪刀：循环内容类型 方向牌 -> 站名牌 -> 线路图 -> 方向牌
-                final Style current = IBlock.getStatePropertySafe(state, STYLE);
-                final Style next = switch (current) {
-                    case DIRECTION -> Style.STATION_NAME;
-                    case STATION_NAME -> Style.ROUTE;
-                    default -> Style.DIRECTION;
-                };
-                setGroupState(world, pos, withPersistentNone(state).setValue(STYLE, next), state);
+                // 双箭头之后 → 样式2 站名牌（完整模型，不再是半截）
+                next = state.setValue(STYLE, Style.STATION_NAME);
             }
+            setGroupState(world, pos, withPersistentNone(next), state);
         }, null, Items.BRUSH.get(), net.minecraft.world.item.Items.SHEARS);
     }
 
@@ -245,7 +235,8 @@ public class BlockPSDTopBeijing extends BlockPSDTop
         final BlockState stateBelow = world.getBlockState(pos.below());
         final Block blockBelow = stateBelow.getBlock();
         if (blockBelow instanceof BlockFlagPSDBeijing) {
-            if (blockBelow instanceof BlockPSDDoorBeijing) {
+            // 门（含 1 号线款 / 8 号线款）读 SIDE；玻璃 / 玻璃端读 SIDE_EXTENDED。
+            if (blockBelow instanceof BlockPSDAPGDoorBase) {
                 side = IBlock.getStatePropertySafe(stateBelow, SIDE);
             } else {
                 side = IBlock.getStatePropertySafe(stateBelow, SIDE_EXTENDED);
