@@ -182,13 +182,15 @@ public final class BjPlateTextures {
 
     /**
      * 线路图：横跨 {@code blocks} 块吊板的一整幅图，渲染器按块切 UV。
+     *
+     * @param flip 站点顺序左右翻转（刷子切换 arrow_direction 时生效）
      */
-    public static ResourceLocation routeMap(long platformId, int blocks) {
+    public static ResourceLocation routeMap(long platformId, int blocks, boolean flip) {
         final Route route = findRoute(platformId);
         if (route == null || blocks < 1) {
             return null;
         }
-        return get("bj_route_" + platformId + "_" + blocks + "_" + routeFingerprint(route), () -> {
+        return get("bj_route_" + platformId + "_" + blocks + "_" + flip + "_" + routeFingerprint(route), () -> {
             final int height = PLATE_HEIGHT;
             final int width = PX_PER_BLOCK * blocks;
             final int barHeight = Math.round(height * BAR_RATIO);
@@ -203,7 +205,7 @@ public final class BjPlateTextures {
 
             final float x0 = width * 0.075F;
             final float x1 = width * 0.925F;
-            final float centerY = contentHeight * 0.53F;
+            final float centerY = contentHeight * 0.63F;
             final float step = count > 1 ? (x1 - x0) / (count - 1) : 0;
             final float railHeight = height * 0.052F;
             final float dotSize = height * 0.070F;
@@ -228,7 +230,8 @@ public final class BjPlateTextures {
 
             for (int i = 0; i < count; i++) {
                 final long pid = route.platformIds.get(i).platformId;
-                final float x = x0 + step * i;
+                // flip 时站点反序排列（终点在左），站名仍保持 45° 向左上，等价于整幅线路图水平镜像
+                final float x = flip ? x1 - step * i : x0 + step * i;
                 final List<LineInfo> transfers = getTransferLines(pid);
                 final boolean isTransfer = transfers.size() >= 2;
 
@@ -259,8 +262,8 @@ public final class BjPlateTextures {
                     // 站名可用高度：锚点以上到画布顶之间。
                     // 45° 旋转后包围盒高约 (宽+高)*0.707，所以宽高都要限制，超出时文字生成器会自动缩小，避免顶部被裁
                     final float anchorY = centerY - height * 0.150F;
-                    final int maxNameWidth = Math.max(40, Math.round(anchorY * 0.90F));
-                    final int maxNameHeight = Math.max(18, Math.round(anchorY * 0.50F));
+                    final int maxNameWidth = Math.max(40, Math.round(anchorY * 1.05F));
+                    final int maxNameHeight = Math.max(18, Math.round(anchorY * 0.62F));
                     final PlateText.Text text = PlateText.create(getStationName(pid), maxNameWidth, maxNameHeight, nameFontCjk, nameFont, 0, IGui.HorizontalAlignment.LEFT);
                     // 起点再向站点左上方偏移，45° 斜排不压线、也不从右侧出界
                     PlateText.drawStringRotated(image, text, x - height * 0.030F, anchorY, 45, color);
