@@ -49,21 +49,24 @@ public class BlockPSDTopBeijing extends BlockPSDTop
     }
 
     /**
-     * 内容切换（全部由<strong>刷子</strong>右键驱动，沿吊板墙同步到整组）：
+     * 内容切换。两条轨道<strong>互不干扰</strong>：
+     *
+     * <p><strong>刷子</strong>：只循环箭头方向，<strong>绝不改动 {@code PERSISTENT}</strong>。
+     * PERSISTENT 一旦从 {@code NONE} 变成其他值，方块模型就会从「贴墙完整薄片」
+     * ({@code psd_top_*_edge}) 换成「突出小块」({@code psd_top_*_persistent_edge}，即上半部分版本)，
+     * 看起来就像牌子被切掉一半——所以刷子必须只碰 {@code ARROW_DIRECTION}：</p>
      * <ol>
-     *   <li>样式1 方向牌 + 左箭头（ARROW_DIRECTION=1，默认）</li>
-     *   <li>样式1 方向牌 + 右箭头（ARROW_DIRECTION=2）</li>
-     *   <li>样式1 方向牌 + 双箭头（ARROW_DIRECTION=3）</li>
-     *   <li>样式1 方向牌 + 无箭头（ARROW_DIRECTION=0）</li>
-     *   <li>样式2 站名牌（PERSISTENT=BLANK）</li>
+     *   <li>左箭头（ARROW_DIRECTION=1，默认）</li>
+     *   <li>右箭头（ARROW_DIRECTION=2）</li>
+     *   <li>双箭头（ARROW_DIRECTION=3）</li>
+     *   <li>无箭头（ARROW_DIRECTION=0）</li>
+     *   <li>再按回到左箭头</li>
      * </ol>
-     * 再按一次回到第 1 档。
+     *
+     * <p><strong>剪刀</strong>：负责内容类型四态循环 NONE → ARROW(方向牌) → ROUTE(线路图) → BLANK(站名牌)。</p>
      *
      * <p>MTR 的 {@code ARROW_DIRECTION} 是 0..3 的整型，渲染器按位解析：
      * {@code bit0=1} 画左箭头、{@code bit1=1} 画右箭头，故 0=无、1=左、2=右、3=双。</p>
-     *
-     * <p><strong>剪刀</strong>保留四态循环 NONE → ARROW → ROUTE(线路图) → BLANK → NONE，
-     * 用于切换出线路图（刷子循环里不含 ROUTE）。</p>
      *
      * <p>实现注意：走 MTR 的 {@link IBlock#checkHoldingItem}，它用 {@code player.isHolding} 判定
      * （主手副手都算），并且只在服务端执行逻辑、统一返回 SUCCESS，避免手写
@@ -78,25 +81,23 @@ public class BlockPSDTopBeijing extends BlockPSDTop
         return IBlock.checkHoldingItem(world, player, item -> {
             final EnumPersistent currentPersistent = IBlock.getStatePropertySafe(state, PERSISTENT);
             if (item == Items.BRUSH.get()) {
-                // 刷子：左箭头 -> 右箭头 -> 双箭头 -> 无箭头 -> 站名牌 -> 左箭头
+                // 刷子：只循环箭头，绝不改 PERSISTENT（否则模型会换成「上半部分」版本）
                 final int arrow = IBlock.getStatePropertySafe(state, ARROW_DIRECTION);
-                final BlockState next;
-                if (currentPersistent != EnumPersistent.NONE && currentPersistent != EnumPersistent.ARROW) {
-                    // 非方向牌状态（站名牌 / 线路图）→ 回到第 1 档：方向牌 + 左箭头
-                    next = state.setValue(PERSISTENT, EnumPersistent.ARROW).setValue(ARROW_DIRECTION, 1);
-                } else if (arrow == 1) {
-                    next = state.setValue(PERSISTENT, EnumPersistent.ARROW).setValue(ARROW_DIRECTION, 2);
-                } else if (arrow == 2) {
-                    next = state.setValue(PERSISTENT, EnumPersistent.ARROW).setValue(ARROW_DIRECTION, 3);
-                } else if (arrow == 3) {
-                    next = state.setValue(PERSISTENT, EnumPersistent.ARROW).setValue(ARROW_DIRECTION, 0);
-                } else {
-                    // arrow == 0（无箭头）→ 样式2 站名牌
-                    next = state.setValue(PERSISTENT, EnumPersistent.BLANK);
-                }
-                setGroupState(world, pos, next, state);
+                final int nextArrow = switch (arrow) {
+                    case 1 -> 2;
+                    case 2 -> 3;
+                    case 3 -> 0;
+                    default -> 1;   // 0(无箭头) 或异常值 → 回到左箭头
+                };
+                // 若当前不是方向牌（被剪刀切成了线路图/站名牌），刷子先把它拉回方向牌，
+                // 但只拉 back 到 ARROW/NONE 这两种「薄片模型」状态，避开 BLANK/ROUTE 的模型差异。
+                final EnumPersistent basePersistent =
+                        (currentPersistent == EnumPersistent.BLANK || currentPersistent == EnumPersistent.ROUTE)
+                                ? EnumPersistent.ARROW
+                                : currentPersistent;
+                setGroupState(world, pos, state.setValue(PERSISTENT, basePersistent).setValue(ARROW_DIRECTION, nextArrow), state);
             } else {
-                // 剪刀：四态循环，保留线路图
+                // 剪刀：四态循环，负责内容类型（含线路图 / 站名牌）
                 final EnumPersistent next = switch (currentPersistent) {
                     case NONE -> EnumPersistent.ARROW;
                     case ARROW -> EnumPersistent.ROUTE;
