@@ -1,9 +1,0 @@
-{
-	"parent": "mtr:block/psd_glass_single_base",
-	"textures": {
-		"bottom": "mtr:block/black",
-		"top": "mtr:block/transparent",
-		"front": "use:block/psd_glass_beijing",
-		"back": "use:block/psd_glass_beijing"
-	}
-}
