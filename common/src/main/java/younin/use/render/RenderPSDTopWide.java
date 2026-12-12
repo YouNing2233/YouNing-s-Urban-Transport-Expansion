@@ -36,6 +36,8 @@ public class RenderPSDTopWide extends BlockEntityRendererMapper<BlockPSDTopWide.
     protected static final float FRONT_OFFSET = -0.004F;
     protected static final float TOP_PADDING = 7.5F / 16F;
     protected static final float BOTTOM_PADDING = 1.5F / 16F;
+    protected static final float COLOR_STRIP_START = 14.5F / 16F;
+    protected static final float COLOR_STRIP_END = 15F / 16F;
     protected static final int MAX_GROUP_SIZE = 8;
     /** 吊板底板颜色（贴图区域之外的部分）。 */
     protected static final int COLOR_BOARD = 0xFFF2F4F7;
@@ -114,6 +116,14 @@ public class RenderPSDTopWide extends BlockEntityRendererMapper<BlockPSDTopWide.
             });
         }
 
+        final ResourceLocation colorStrip = PlateTextures.colorStrip(platformId);
+        if (colorStrip != null) {
+            RenderTrains.scheduleRender(colorStrip, false, RenderTrains.QueuedRenderLayer.EXTERIOR, (matricesNew, vertexConsumer) -> {
+                storedMatrixTransformations.transform(matricesNew);
+                IDrawing.drawTexture(matricesNew, vertexConsumer, 0, COLOR_STRIP_START, FRONT_OFFSET, 1, COLOR_STRIP_END, FRONT_OFFSET, u0, 0, u1, 1, facing.getOpposite(), color, light);
+                matricesNew.popPose();
+            });
+        }
     }
 
     /** 从 {@code pos} 沿 {@code direction} 数连续的宽吊板数量。 */

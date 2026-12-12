@@ -41,7 +41,6 @@ public final class BjPlateTextures {
     private static final int CURRENT_COLOR = 0xFFE60012;
     private static final int PASSED_DOT_COLOR = 0xFF6E6E6E;
 
-    private static final float BAR_RATIO = 0.080F;
     private static final long TTL_MILLIS = 60_000L;
 
     private static final ResourceLocation ARROW_LEFT = new ResourceLocation(Use.MOD_ID, "textures/block/arrow_left.png");
@@ -69,10 +68,9 @@ public final class BjPlateTextures {
         return get("bj_arrow_" + platformId + "_" + hasLeft + "_" + hasRight + "_" + aspectRatio, () -> {
             final int height = PLATE_HEIGHT;
             final int width = Math.max(1, Math.round(height * aspectRatio));
-            final int barHeight = Math.round(height * BAR_RATIO);
-            final int contentHeight = height - barHeight;
+            final int contentHeight = height;
 
-            final NativeImage image = createBoard(width, height, barHeight, getLineColor(platformId));
+            final NativeImage image = createBoard(width, height);
 
             final String destinationCn = getDestinationCn(platformId);
             final String destinationEn = getDestinationEn(platformId);
@@ -124,10 +122,9 @@ public final class BjPlateTextures {
         return get("bj_station_" + platformId + "_" + aspectRatio, () -> {
             final int height = PLATE_HEIGHT;
             final int width = Math.max(1, Math.round(height * aspectRatio));
-            final int barHeight = Math.round(height * BAR_RATIO);
-            final int contentHeight = height - barHeight;
+            final int contentHeight = height;
 
-            final NativeImage image = createBoard(width, height, barHeight, getLineColor(platformId));
+            final NativeImage image = createBoard(width, height);
 
             final String stationCn = getStationNameCn(platformId);
             final String stationEn = getStationNameEn(platformId);
@@ -193,10 +190,9 @@ public final class BjPlateTextures {
         return get("bj_route_" + platformId + "_" + blocks + "_" + flip + "_" + routeFingerprint(route), () -> {
             final int height = PLATE_HEIGHT;
             final int width = PX_PER_BLOCK * blocks;
-            final int barHeight = Math.round(height * BAR_RATIO);
-            final int contentHeight = height - barHeight;
+            final int contentHeight = height;
 
-            final NativeImage image = createBoard(width, height, barHeight, ARGB_BLACK | route.color);
+            final NativeImage image = createBoard(width, height);
 
             final int count = route.platformIds.size();
             if (count <= 0) {
@@ -541,21 +537,10 @@ public final class BjPlateTextures {
 
     // ── 绘制辅助与缓存 ─────────────────────────────────────────
 
-    private static NativeImage createBoard(int width, int height, int barHeight, int barColor) {
+    private static NativeImage createBoard(int width, int height) {
         final NativeImage image = new NativeImage(NativeImage.Format.RGBA, width, height, false);
         PlateText.fill(image, ARGB_WHITE);
-        PlateText.fillRect(image, 0, height - barHeight, width, barHeight, barColor);
         return image;
-    }
-
-    /** 本站台所属线路的颜色，全部取 MTR 数据。 */
-    private static int getLineColor(long platformId) {
-        for (Route route : ClientData.ROUTES) {
-            if (route.containsPlatformId(platformId)) {
-                return ARGB_BLACK | route.color;
-            }
-        }
-        return FALLBACK_BAR_COLOR;
     }
 
     private static void blitArrow(NativeImage image, int x, int y, int width, int height, boolean right) {

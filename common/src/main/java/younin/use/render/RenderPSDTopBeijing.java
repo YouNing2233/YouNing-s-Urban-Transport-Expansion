@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import younin.use.block.BlockPSDTopBeijing;
 import younin.use.client.BjPlateTextures;
+import younin.use.client.PlateTextures;
 
 import static mtr.block.IBlock.SIDE_EXTENDED;
 import static mtr.render.RenderRouteBase.getShadingColor;
@@ -41,8 +42,10 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
 
     private static final float Z = (2F - SMALL_OFFSET_16) / 16F;
     private static final float TOP_PADDING = 7.5F / 16F;
-    private static final float BOTTOM_PADDING = 0F;
+    private static final float BOTTOM_PADDING = 1.5F / 16F;
     private static final float SIDE_PADDING = 0.125F / 16F;
+    private static final float COLOR_STRIP_START = 14.5F / 16F;
+    private static final float COLOR_STRIP_END = 15F / 16F;
 
     private static final float END_FRONT_OFFSET = 1 / (Mth.SQRT_OF_TWO * 16);
     private static final float BOTTOM_DIAGONAL_OFFSET = ((float) Math.sqrt(3) - 1) / 32;
@@ -133,6 +136,8 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
             }
         }
 
+        // 贴图底条与 MTR 的 colorStrip 都用 MTR 线路色，两条拼在一起正好是一条完整的色带
+        renderColorStrip(storedMatrixTransformations, platformId, state, facing.getOpposite(), color, light);
     }
 
     /** 内容类型：方向牌 / 站名牌 / 线路图 / 无。 */
@@ -254,6 +259,30 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
                 IDrawing.drawTexture(matricesNew, vertexConsumer, 0.125F + ROOT_TWO_SCALED, 1 - SMALL_OFFSET, 0.125F, -0.5F + END_FRONT_OFFSET, 1 - SMALL_OFFSET, -0.5F - END_FRONT_OFFSET, -0.5F, 1 - SMALL_OFFSET, -0.5F, 0.125F, 1 - SMALL_OFFSET, 0.125F, 0.125F, 0.125F, 0.1875F, 0.1875F, Direction.UP, -1, light);
                 IDrawing.drawTexture(matricesNew, vertexConsumer, -0.5F + END_FRONT_OFFSET, 0.0625F, -0.5F - END_FRONT_OFFSET, -0.5F, 0.0625F, -0.5F, -0.5F, 1, -0.5F, -0.5F + END_FRONT_OFFSET, 1, -0.5F - END_FRONT_OFFSET, 0, 0, 0.0625F, 0.9375F, facing, -1, light);
                 IDrawing.drawTexture(matricesNew, vertexConsumer, -0.5F + BOTTOM_END_DIAGONAL_OFFSET, BOTTOM_DIAGONAL_OFFSET, -0.5F - BOTTOM_END_DIAGONAL_OFFSET, -0.5F, 0, -0.5F, -0.5F, 0.0625F, -0.5F, -0.5F + END_FRONT_OFFSET, 0.0625F, -0.5F - END_FRONT_OFFSET, 0, 0.9375F, 0.0625F, 1, facing, -1, light);
+            }
+            matricesNew.popPose();
+        });
+    }
+
+    /** 底部色带（照抄 TJM renderAdditional）。 */
+    private void renderColorStrip(StoredMatrixTransformations storedMatrixTransformations, long platformId, BlockState state, Direction facing, int color, int light) {
+        final boolean isNotPersistent = IBlock.getStatePropertySafe(state, BlockPSDTop.PERSISTENT) == BlockPSDTop.EnumPersistent.NONE;
+        final boolean airLeft = isNotPersistent && IBlock.getStatePropertySafe(state, BlockPSDTop.AIR_LEFT);
+        final boolean airRight = isNotPersistent && IBlock.getStatePropertySafe(state, BlockPSDTop.AIR_RIGHT);
+
+        final ResourceLocation strip = PlateTextures.colorStrip(platformId);
+        if (strip == null) {
+            return;
+        }
+
+        RenderTrains.scheduleRender(strip, false, RenderTrains.QueuedRenderLayer.EXTERIOR, (matricesNew, vertexConsumer) -> {
+            storedMatrixTransformations.transform(matricesNew);
+            IDrawing.drawTexture(matricesNew, vertexConsumer, airLeft ? 0.625F : 0, COLOR_STRIP_START, 0, airRight ? 0.375F : 1, COLOR_STRIP_END, 0, facing, color, light);
+            if (airLeft) {
+                IDrawing.drawTexture(matricesNew, vertexConsumer, END_FRONT_OFFSET, COLOR_STRIP_START, -0.625F - END_FRONT_OFFSET, 0.75F + END_FRONT_OFFSET, COLOR_STRIP_END, 0.125F - END_FRONT_OFFSET, facing, -1, light);
+            }
+            if (airRight) {
+                IDrawing.drawTexture(matricesNew, vertexConsumer, 0.25F - END_FRONT_OFFSET, COLOR_STRIP_START, 0.125F - END_FRONT_OFFSET, 1 - END_FRONT_OFFSET, COLOR_STRIP_END, -0.625F - END_FRONT_OFFSET, facing, -1, light);
             }
             matricesNew.popPose();
         });
