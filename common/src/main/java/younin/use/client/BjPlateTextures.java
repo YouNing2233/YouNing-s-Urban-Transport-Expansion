@@ -84,9 +84,9 @@ public final class BjPlateTextures {
             final int gap = Math.round(height * 0.30F);
 
             final String titleText = destinationCn.isEmpty() ? "终点站" : "开往 " + destinationCn;
-            final PlateText.Text title = PlateText.create(titleText, width, contentHeight, titleFontCjk, titleFont, 0, IGui.HorizontalAlignment.LEFT);
+            final PlateText.Text title = PlateText.createWithUseFont(titleText, width, contentHeight, titleFontCjk, titleFont, 0, IGui.HorizontalAlignment.LEFT);
             final PlateText.Text english = destinationEn.isEmpty() ? PlateText.EMPTY
-                    : PlateText.create(destinationEn, width, (int) (contentHeight * 0.32F), englishFont * 3 / 2, englishFont, 0, IGui.HorizontalAlignment.LEFT);
+                    : PlateText.createWithUseFont(destinationEn, width, (int) (contentHeight * 0.32F), englishFont * 3 / 2, englishFont, 0, IGui.HorizontalAlignment.LEFT);
 
             final int textBlockWidth = Math.max(title.renderWidth(), english.renderWidth());
             // 两侧各自预留箭头宽度；两侧都有箭头时文字才能真正居中
@@ -144,10 +144,10 @@ public final class BjPlateTextures {
             final int nameEnglishFont = Math.round(height * 0.122F);
             final int gap = Math.round(height * 0.40F);
 
-            final PlateText.Text badge = PlateText.create(lineName, width, contentHeight, badgeFontCjk, badgeFont, 0, IGui.HorizontalAlignment.CENTER);
-            final PlateText.Text badgeEn = PlateText.create(lineNameEn, width, contentHeight, badgeEnglishFont * 3 / 2, badgeEnglishFont, 0, IGui.HorizontalAlignment.CENTER);
-            final PlateText.Text nameCn = PlateText.create(stationCn, width, contentHeight, nameFontCjk, nameFont, 0, IGui.HorizontalAlignment.CENTER);
-            final PlateText.Text nameEn = PlateText.create(stationEn, width, (int) (contentHeight * 0.4F), nameEnglishFont * 3 / 2, nameEnglishFont, 0, IGui.HorizontalAlignment.CENTER);
+            final PlateText.Text badge = PlateText.createWithUseFont(lineName, width, contentHeight, badgeFontCjk, badgeFont, 0, IGui.HorizontalAlignment.CENTER);
+            final PlateText.Text badgeEn = PlateText.createWithUseFont(lineNameEn, width, contentHeight, badgeEnglishFont * 3 / 2, badgeEnglishFont, 0, IGui.HorizontalAlignment.CENTER);
+            final PlateText.Text nameCn = PlateText.createWithUseFont(stationCn, width, contentHeight, nameFontCjk, nameFont, 0, IGui.HorizontalAlignment.CENTER);
+            final PlateText.Text nameEn = PlateText.createWithUseFont(stationEn, width, (int) (contentHeight * 0.4F), nameEnglishFont * 3 / 2, nameEnglishFont, 0, IGui.HorizontalAlignment.CENTER);
 
             final int badgeWidth = Math.max(badge.renderWidth(), badgeEn.renderWidth());
             final int nameWidth = Math.max(nameCn.renderWidth(), nameEn.renderWidth());
@@ -227,17 +227,22 @@ public final class BjPlateTextures {
             // 站名按可用间距自动隔站标注
             final float nameSpan = nameFontCjk * 5.5F;
             final int skip = Math.max(1, (int) Math.ceil(nameSpan * 0.85F / Math.max(1F, step)));
+            final String currentNumber = toLineNumber(route.name);
 
             for (int i = 0; i < count; i++) {
                 final long pid = route.platformIds.get(i).platformId;
                 // flip 时站点反序排列（终点在左），站名仍保持 45° 向左上，等价于整幅线路图水平镜像
                 final float x = flip ? x1 - step * i : x0 + step * i;
-                final List<LineInfo> transfers = getTransferLines(pid);
-                final boolean isTransfer = transfers.size() >= 2;
+                // 换乘 = 除本线外还有别的线路；同一条线的上下行两个 Route 不算换乘（避免"自己换乘自己"）
+                final List<LineInfo> otherLines = getOtherLines(pid, route);
+                final boolean isTransfer = !otherLines.isEmpty();
 
                 // 先画指针（在图标下方），再画图标盖上去，保证换乘标永远在最上层
                 if (isTransfer) {
-                    drawPointer(image, x, centerY, transfers, height, dotSize);
+                    final List<LineInfo> pointerLines = new ArrayList<>();
+                    pointerLines.add(new LineInfo(currentNumber, ARGB_BLACK | route.color));
+                    pointerLines.addAll(otherLines);
+                    drawPointer(image, x, centerY, pointerLines, height, dotSize);
                 }
 
                 if (isTransfer) {
@@ -264,7 +269,7 @@ public final class BjPlateTextures {
                     final float anchorY = centerY - height * 0.170F;
                     final int maxNameWidth = Math.max(40, Math.round(anchorY * 1.05F));
                     final int maxNameHeight = Math.max(18, Math.round(anchorY * 0.62F));
-                    final PlateText.Text text = PlateText.create(getStationName(pid), maxNameWidth, maxNameHeight, nameFontCjk, nameFont, 0, IGui.HorizontalAlignment.LEFT);
+                    final PlateText.Text text = PlateText.createWithUseFont(getStationName(pid), maxNameWidth, maxNameHeight, nameFontCjk, nameFont, 0, IGui.HorizontalAlignment.LEFT);
                     // 起点再向站点左上方偏移，45° 斜排不压线、也不从右侧出界
                     PlateText.drawStringRotated(image, text, x - height * 0.030F, anchorY, 45, color);
                 }
@@ -304,7 +309,7 @@ public final class BjPlateTextures {
 
             // 白字线号
             final int numberFont = Math.round(height * 0.040F);
-            final PlateText.Text number = PlateText.create(lines.get(i).number(), Math.round(unit), Math.round(pointerHeight), numberFont * 3 / 2, numberFont, 0, IGui.HorizontalAlignment.CENTER);
+            final PlateText.Text number = PlateText.createWithUseFont(lines.get(i).number(), Math.round(unit), Math.round(pointerHeight), numberFont * 3 / 2, numberFont, 0, IGui.HorizontalAlignment.CENTER);
             PlateText.drawString(image, number, Math.round(segmentLeft + unit / 2), Math.round(top + pointerHeight * 0.12F), IGui.HorizontalAlignment.CENTER, IGui.VerticalAlignment.TOP, 0, ARGB_WHITE, false);
         }
 
@@ -323,10 +328,10 @@ public final class BjPlateTextures {
         final int labelFontEn = Math.round(height * 0.026F);
         final float labelTop = tipBottom + height * 0.008F;
 
-        final PlateText.Text labelCn = PlateText.create("换乘 " + cjk + " 号线", (int) (totalWidth * 4.5F), Math.round(height * 0.06F), labelFont, labelFont * 3 / 4, 0, IGui.HorizontalAlignment.CENTER);
+        final PlateText.Text labelCn = PlateText.createWithUseFont("换乘 " + cjk + " 号线", (int) (totalWidth * 4.5F), Math.round(height * 0.06F), labelFont, labelFont * 3 / 4, 0, IGui.HorizontalAlignment.CENTER);
         PlateText.drawString(image, labelCn, Math.round(centerX), Math.round(labelTop), IGui.HorizontalAlignment.CENTER, IGui.VerticalAlignment.TOP, 0, INK_COLOR, false);
 
-        final PlateText.Text labelEn = PlateText.create("Transfer to Line " + latin, (int) (totalWidth * 4.5F), Math.round(height * 0.05F), labelFontEn * 3 / 2, labelFontEn, 0, IGui.HorizontalAlignment.CENTER);
+        final PlateText.Text labelEn = PlateText.createWithUseFont("Transfer to Line " + latin, (int) (totalWidth * 4.5F), Math.round(height * 0.05F), labelFontEn * 3 / 2, labelFontEn, 0, IGui.HorizontalAlignment.CENTER);
         PlateText.drawString(image, labelEn, Math.round(centerX), Math.round(labelTop + labelFont + height * 0.008F), IGui.HorizontalAlignment.CENTER, IGui.VerticalAlignment.TOP, 0, INK_COLOR, false);
     }
 
@@ -419,26 +424,53 @@ public final class BjPlateTextures {
         return lines.isEmpty() ? null : lines.get(0);
     }
 
-    /** 经过该站台的所有线路（含本线，按线名去重）。 */
-    private static List<LineInfo> getTransferLines(long platformId) {
+    /** 经过该站台、且<strong>不属于本线路</strong>的其他线路（按线号去重）。 */
+    private static List<LineInfo> getOtherLines(long platformId, Route currentRoute) {
         final List<LineInfo> result = new ArrayList<>();
+        final String currentNumber = toLineNumber(currentRoute.name);
         for (Route route : ClientData.ROUTES) {
-            if (!route.containsPlatformId(platformId)) {
+            if (!route.containsPlatformId(platformId) || route.isHidden) {
                 continue;
             }
-            final String name = route.name == null ? "" : route.name;
-            // route.name 可能是 "11号线|Line 11" 这样的双语串；也可能是中文数字（"一号线"）
-            final String number = toLineNumber(name);
+            final String number = toLineNumber(route.name);
+            // 同一条线（上下行两个 Route、id 不同但线号相同）不算换乘
+            if (number.equals(currentNumber)) {
+                continue;
+            }
             boolean duplicate = false;
             for (LineInfo existing : result) {
-                if (existing.number().equals(number) && existing.color() == (ARGB_BLACK | route.color)) {
+                if (existing.number().equals(number)) {
                     duplicate = true;
                     break;
                 }
             }
             if (!duplicate) {
-                result.add(new LineInfo(number.isEmpty() ? name : number, ARGB_BLACK | route.color));
+                result.add(new LineInfo(number, ARGB_BLACK | route.color));
             }
+        }
+        return result;
+    }
+
+    /**
+     * 经过该站台的所有线路（含本线），<strong>按线号去重</strong>。
+     *
+     * <p>MTR 里同一条线常存在上下行两个 Route 对象，若按「线号+颜色」去重，
+     * 同一站台会凑出两条同名线路，表现为「自己换乘自己」。</p>
+     */
+    private static List<LineInfo> getTransferLines(long platformId) {
+        final List<LineInfo> result = new ArrayList<>();
+        final java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Route route : ClientData.ROUTES) {
+            if (!route.containsPlatformId(platformId)) {
+                continue;
+            }
+            final String name = route.name == null ? "" : route.name;
+            final String number = toLineNumber(name);
+            final String key = number.isEmpty() ? name : number;
+            if (key.isEmpty() || !seen.add(key)) {
+                continue;
+            }
+            result.add(new LineInfo(key, ARGB_BLACK | route.color));
         }
         return result;
     }

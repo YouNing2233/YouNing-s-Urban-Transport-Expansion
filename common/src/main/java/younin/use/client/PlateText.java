@@ -7,6 +7,7 @@ import mtr.mappings.Utilities;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import younin.use.Use;
 
 import java.io.IOException;
 
@@ -32,7 +33,92 @@ public final class PlateText implements IGui {
 
     public static final Text EMPTY = new Text(new byte[0], 0, 0, 0);
 
+    /** 模组自带字体（等线体），用法与 TJM 的 USE_TIANJIN_METRO_FONT 一致。 */
+    private static java.awt.Font USE_FONT;
+    private static boolean useFontTried;
+
     private PlateText() {
+    }
+
+    private static java.awt.Font loadUseFont() {
+        if (!useFontTried) {
+            useFontTried = true;
+            try {
+                final var resource = Minecraft.getInstance().getResourceManager().getResource(new ResourceLocation(Use.MOD_ID, "font/dengxian.ttf"));
+                try (var stream = resource.open()) {
+                    USE_FONT = java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, stream);
+                }
+            } catch (Exception e) {
+                Use.LOGGER.warn("Unable to load the USE font, falling back to MTR font", e);
+            }
+        }
+        return USE_FONT;
+    }
+
+    /**
+     * 用模组自带字体（dengxian.ttf）渲染文字块，替代 MTR 的 {@code getTextPixels}。
+     *
+     * <p>与 {@link #create} 返回同样的 {@link Text}，区别只是字形来自模组资源，
+     * 和本模组其他 PIDS / 指示牌保持一致。字体加载失败时自动回退到 MTR 字体。</p>
+     */
+    public static Text createWithUseFont(String text, int maxWidth, int maxHeight, int fontSizeCjk, int fontSize, int padding, IGui.HorizontalAlignment horizontalAlignment) {
+        final java.awt.Font base = loadUseFont();
+        if (base == null || text == null || text.isEmpty() || maxWidth <= 0 || maxHeight <= 0) {
+            return create(text, maxWidth, maxHeight, fontSizeCjk, fontSize, padding, horizontalAlignment);
+        }
+
+        try {
+            final String[] parts = text.split("\\|");
+            final int[] sizes = new int[parts.length];
+            final int[] lineHeights = new int[parts.length];
+            final java.awt.font.FontRenderContext context = new java.awt.font.FontRenderContext(new java.awt.geom.AffineTransform(), true, true);
+
+            int textWidth = 0;
+            int textHeight = 0;
+            for (int i = 0; i < parts.length; i++) {
+                final boolean cjk = IGui.isCjk(parts[i]) || base.canDisplayUpTo(parts[i]) >= 0;
+                sizes[i] = cjk ? fontSizeCjk : fontSize;
+                final java.awt.Font sized = base.deriveFont(java.awt.Font.PLAIN, sizes[i]);
+                textWidth = Math.max(textWidth, (int) Math.ceil(sized.getStringBounds(parts[i], context).getWidth()));
+                lineHeights[i] = Math.max(1, (int) Math.ceil(sizes[i] * mtr.client.ClientCache.LINE_HEIGHT_MULTIPLIER));
+                textHeight += lineHeights[i];
+            }
+
+            if (textWidth <= 0 || textHeight <= 0) {
+                return EMPTY;
+            }
+
+            // 超出可用区域时整体等比缩小（与 MTR 的 maxWidth/maxHeight 行为一致）
+            final float scale = Math.min(1F, Math.min((float) maxWidth / textWidth, (float) maxHeight / textHeight));
+            final int imageWidth = Math.max(1, Math.round(textWidth * scale));
+            final int imageHeight = Math.max(1, Math.round(textHeight * scale));
+
+            final java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(imageWidth, imageHeight, java.awt.image.BufferedImage.TYPE_BYTE_GRAY);
+            final java.awt.Graphics2D graphics = image.createGraphics();
+            graphics.setColor(java.awt.Color.WHITE);
+            graphics.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            graphics.setRenderingHint(java.awt.RenderingHints.KEY_RENDERING, java.awt.RenderingHints.VALUE_RENDER_QUALITY);
+
+            int offsetY = 0;
+            for (int i = 0; i < parts.length; i++) {
+                final java.awt.Font sized = base.deriveFont(java.awt.Font.PLAIN, Math.max(1, sizes[i] * scale));
+                graphics.setFont(sized);
+                final int lineWidth = (int) Math.ceil(sized.getStringBounds(parts[i], context).getWidth());
+                final int offsetX = horizontalAlignment == IGui.HorizontalAlignment.CENTER ? Math.max(0, (imageWidth - lineWidth) / 2) : 0;
+                graphics.drawString(parts[i], offsetX, offsetY + Math.round(lineHeights[i] * scale * 0.78F));
+                offsetY += Math.round(lineHeights[i] * scale);
+            }
+            graphics.dispose();
+
+            final byte[] raster = ((java.awt.image.DataBufferByte) image.getRaster().getDataBuffer()).getData();
+            final byte[] pixels = new byte[raster.length];
+            System.arraycopy(raster, 0, pixels, 0, raster.length);
+            image.flush();
+            return new Text(pixels, imageWidth, imageHeight, imageWidth);
+        } catch (Exception e) {
+            Use.LOGGER.warn("Unable to render text with the USE font, falling back to MTR font", e);
+            return create(text, maxWidth, maxHeight, fontSizeCjk, fontSize, padding, horizontalAlignment);
+        }
     }
 
     /**
