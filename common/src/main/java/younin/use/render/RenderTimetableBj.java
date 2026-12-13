@@ -91,7 +91,7 @@ public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableB
 
         final TimetableCanvas.LineInfo line = toLineInfo(route);
         final String[] dest = destinationOf(route, platformIndex);
-        final int offsetSeconds = offsetSeconds(entity, route, platformIndex, dest[0]);
+        final int offsetSeconds = Math.max(0, entity.getRunMinutes()) * 60;
         final List<List<String>> minutes = departureRows(route, platformId, offsetSeconds);
 
         final ResourceLocation texture = TimetableTextures.of(stationName[0], stationName[1], dest[0], dest[1], line, minutes);
@@ -264,44 +264,14 @@ public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableB
         }
     }
 
-    // ── 全天时刻：车辆段发车表 + 到站偏移 ─────────────────────────
-
-    /**
-     * 到站时刻偏移秒数：车辆段发车 → 本站。
-     *
-     * <p>{@code Depot.platformTimes} 只有服务端有，方块实体里存了服务端算好的双向累计秒数，
-     * 这里按方向取用：终点是线路首站说明车往回收方向跑，用反向累计。</p>
-     */
-    private static int offsetSeconds(BlockTimetableBj.Tile tile, Route route, int platformIndex, String destCn) {
-        if (tile == null || route == null || platformIndex < 0) {
-            return 0;
-        }
-        return tile.runSeconds(route.id, platformIndex, destinationIsAtStart(route, destCn));
-    }
-
-    /** 终点站是不是线路首站（反方向运行）。 */
-    private static boolean destinationIsAtStart(Route route, String destCn) {
-        if (destCn == null || destCn.isEmpty() || route.platformIds.size() < 2) {
-            return false;
-        }
-        final long firstPlatformId = route.platformIds.get(0).platformId;
-        if (ClientData.DATA_CACHE == null) {
-            return false;
-        }
-        final Station firstStation = ClientData.DATA_CACHE.platformIdToStation.get(firstPlatformId);
-        if (firstStation == null) {
-            return false;
-        }
-        final String firstName = splitName(firstStation.name)[0];
-        return !firstName.isEmpty() && firstName.equals(destCn);
-    }
+    // ── 全天时刻：车辆段发车表 + 手填到站偏移 ─────────────────────
 
     /**
      * 5–23 点每小时的到站分钟数；行内已排序去重，最多 12 列。
      *
      * <p>发车表来自 {@code Depot.departures}（当天 0 点起的毫秒数，随 Depot 同步到客户端，
-     * 是唯一覆盖全天的时刻数据）；到站时刻 = 发车时刻 + 服务端算好的逐站运行时分。
-     * 若方块实体里还没有运行时分（例如没刷过、或车辆段没配轨道），就退回发车时刻本身。</p>
+     * 是唯一覆盖全天的时刻数据）；到站时刻 = 发车时刻 + 配置界面手填的运行分钟数。
+     * 手填为 0 时表面就是车辆段发车时刻本身。</p>
      */
     private static List<List<String>> departureRows(Route route, long platformId, int offsetSeconds) {
         final List<List<String>> rows = new ArrayList<>();

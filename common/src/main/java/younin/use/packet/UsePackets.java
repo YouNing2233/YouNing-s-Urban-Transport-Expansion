@@ -149,26 +149,27 @@ public final class UsePackets {
         });
     }
 
-    // ── 列车时刻表配置：只带 pos + routeId（0=自动）──────────────
+    // ── 列车时刻表配置：pos + routeId（0=自动）+ 手填运行分钟数 ──
 
-    public static void sendTimetableRoute(BlockPos pos, long routeId) {
+    public static void sendTimetableRoute(BlockPos pos, long routeId, int runMinutes) {
         final FriendlyByteBuf buffer = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         buffer.writeBlockPos(pos);
         buffer.writeLong(routeId);
+        buffer.writeVarInt(runMinutes);
         NetworkManager.sendToServer(IPacket.PACKET_UPDATE_TIMETABLE, buffer);
     }
 
     private static void onTimetableC2S(FriendlyByteBuf buffer, NetworkManager.PacketContext context) {
         final BlockPos pos = buffer.readBlockPos();
         final long routeId = buffer.readLong();
+        final int runMinutes = buffer.readVarInt();
         final ServerPlayer player = (ServerPlayer) context.getPlayer();
         player.server.execute(() -> {
             final ServerLevel level = player.serverLevel();
             final BlockEntity entity = level.getBlockEntity(pos);
             if (entity instanceof younin.use.block.BlockTimetableBj.Tile tile) {
-                tile.setRouteId(routeId);
-                // 线路换了，逐站运行时分要跟着重算（platformTimes 只在服务端有）
-                younin.use.block.BlockTimetableBj.refreshRunTimes(level, pos);
+                // 线路与运行时分一起写，只同步一次
+                tile.applyConfig(routeId, runMinutes);
             }
         });
     }
