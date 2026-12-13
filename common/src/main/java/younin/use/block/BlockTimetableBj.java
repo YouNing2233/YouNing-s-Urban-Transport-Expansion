@@ -4,7 +4,7 @@ import mtr.client.ClientData;
 import mtr.data.RailwayData;
 import mtr.data.Route;
 import mtr.data.Station;
-import mtr.mappings.BlockEntityMapper;
+import mtr.mappings.BlockEntityClientSerializableMapper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -116,7 +116,7 @@ public class BlockTimetableBj extends HorizontalDirectionalBlock implements Enti
     }
 
     /** 存手动选中的线路 id；0 = 自动（取最近站台的线路）。 */
-    public static class Tile extends BlockEntityMapper {
+    public static class Tile extends BlockEntityClientSerializableMapper {
         private long routeId = 0L;
 
         public Tile(BlockPos pos, BlockState state) {
@@ -130,6 +130,8 @@ public class BlockTimetableBj extends HorizontalDirectionalBlock implements Enti
         public void setRouteId(long routeId) {
             this.routeId = routeId;
             setChanged();
+            // 把改动同步给追踪该区块的客户端，否则渲染器读到的仍是旧线路
+            syncData();
         }
 
         @Override

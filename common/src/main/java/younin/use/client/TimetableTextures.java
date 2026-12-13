@@ -7,14 +7,30 @@ import net.minecraft.resources.ResourceLocation;
 import younin.use.Use;
 
 import java.awt.image.BufferedImage;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /** 列车时刻表贴图缓存：同一份内容（站/终点/线路/班次）只烤一次。 */
 public final class TimetableTextures {
 
-    private static final Map<String, ResourceLocation> CACHE = new HashMap<>();
+    /**
+     * 一张 1024×986 贴图约占 4MB 显存，班次每分钟都会变，必须限制驻留数量：
+     * 超出上限时释放最久未用的那张，避免长时间游玩后显存被历史贴图占满。
+     */
+    private static final int MAX_TEXTURES = 8;
+
+    private static final Map<String, ResourceLocation> CACHE =
+            new LinkedHashMap<>(16, 0.75F, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, ResourceLocation> eldest) {
+                    if (size() > MAX_TEXTURES) {
+                        release(eldest.getValue());
+                        return true;
+                    }
+                    return false;
+                }
+            };
     private static int counter = 0;
 
     private TimetableTextures() {
@@ -57,6 +73,15 @@ public final class TimetableTextures {
     }
 
     public static void clear() {
+        for (final ResourceLocation id : CACHE.values()) {
+            release(id);
+        }
         CACHE.clear();
+    }
+
+    private static void release(ResourceLocation id) {
+        if (id != null) {
+            Minecraft.getInstance().getTextureManager().release(id);
+        }
     }
 }
