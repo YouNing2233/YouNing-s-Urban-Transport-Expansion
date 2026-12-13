@@ -48,8 +48,11 @@ import java.util.Set;
 public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableBj.Tile> implements IGui {
 
     private static final float SMALL_OFFSET = 0.001F;
-    /** 每行最多画几列分钟（背景板列距 175、x390 起，9 列不压到图例）。 */
-    private static final int MAX_COLUMNS = 9;
+    /**
+     * 每行最多画几列分钟。背景板列距 175、x390 起：12 列末列右边界 2385，距可用右界 2472 还有 87，
+     * 13 列会超界。5 分钟一班时每小时正好 12 趟，取 12 才不会被截断。
+     */
+    private static final int MAX_COLUMNS = 12;
     /** 背景板时刻表只画 5 点到 23 点。 */
     private static final int FIRST_HOUR = 5;
     private static final int ROW_COUNT = 19;
