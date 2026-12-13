@@ -170,6 +170,9 @@ public final class UsePackets {
             if (entity instanceof younin.use.block.BlockTimetableBj.Tile tile) {
                 // 线路与运行时分一起写，只同步一次
                 tile.applyConfig(routeId, runMinutes);
+                younin.use.Use.LOGGER.info("[USE] timetable config applied on server: pos={} route={} minutes={}", pos, routeId, runMinutes);
+            } else {
+                younin.use.Use.LOGGER.warn("[USE] timetable config failed: no tile at {} (entity={})", pos, entity);
             }
         });
     }

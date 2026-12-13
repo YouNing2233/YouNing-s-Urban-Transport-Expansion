@@ -3,7 +3,7 @@ package younin.use.screen;
 import mtr.client.ClientData;
 import mtr.client.IDrawing;
 import mtr.data.IGui;
-import mtr.data.NameColorDataBase;
+import mtr.data.Route;
 import mtr.mappings.ScreenMapper;
 import mtr.mappings.Text;
 import mtr.mappings.UtilitiesClient;
@@ -15,13 +15,9 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import mtr.screen.WidgetBetterCheckbox;
+import younin.use.Use;
 import younin.use.block.BlockTimetableBj;
 import younin.use.packet.UsePackets;
-
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 
 /**
  * 列车时刻表配置：线路（自动 / 手动选）＋ 本站距始发站的运行分钟数。
@@ -53,6 +49,7 @@ public class TimetableConfigScreen extends ScreenMapper implements IGui {
                 Text.translatable("gui.mtr.automatically_detect_nearby_platform"), selected -> {
                     if (selected) {
                         selectedRouteId = 0L;
+                        updateRouteButton();
                     }
                 });
         routeButton = Button.builder(Text.translatable("gui.use.timetable.select_route"), button -> openRouteSelector())
@@ -69,6 +66,7 @@ public class TimetableConfigScreen extends ScreenMapper implements IGui {
         IDrawing.setPositionAndWidth(autoCheckbox, SQUARE_SIZE, SQUARE_SIZE, PANEL_WIDTH);
         addRenderableWidget(autoCheckbox);
         routeButton.setPosition(SQUARE_SIZE, SQUARE_SIZE * 2 + TEXT_PADDING);
+        updateRouteButton();
         addRenderableWidget(routeButton);
         IDrawing.setPositionAndWidth(runMinutesInput, SQUARE_SIZE + TEXT_FIELD_PADDING / 2,
                 SQUARE_SIZE * 5 + TEXT_FIELD_PADDING / 2, PANEL_WIDTH / 2 - TEXT_FIELD_PADDING);
@@ -78,6 +76,38 @@ public class TimetableConfigScreen extends ScreenMapper implements IGui {
             runMinutesInput.setValue(String.valueOf(initialRunMinutes));
             runMinutesInitialised = true;
         }
+    }
+
+    /** 按钮上直接显示当前选中的线路名，选没选中一眼可辨。 */
+    private void updateRouteButton() {
+        final Route route = routeById(selectedRouteId);
+        final String name = route == null ? null : lineName(route);
+        routeButton.setMessage(name == null || name.isEmpty()
+                ? Text.translatable("gui.use.timetable.select_route")
+                : Text.literal(name));
+    }
+
+    private static Route routeById(long routeId) {
+        if (routeId == 0L || ClientData.ROUTES == null) {
+            return null;
+        }
+        for (final Route route : ClientData.ROUTES) {
+            if (route.id == routeId) {
+                return route;
+            }
+        }
+        return null;
+    }
+
+    /** 线路名取「|」前的部分（中文名），翻译失败则用原文。 */
+    private static String lineName(Route route) {
+        String raw = route.name == null ? "" : route.name;
+        final int bar = raw.indexOf('|');
+        if (bar >= 0) {
+            raw = raw.substring(0, bar);
+        }
+        final String text = Text.translatable(raw).getString();
+        return text == null || text.isEmpty() ? raw : text;
     }
 
     @Override
@@ -92,30 +122,11 @@ public class TimetableConfigScreen extends ScreenMapper implements IGui {
     }
 
     private void openRouteSelector() {
-        final List<NameColorDataBase> routes = new ArrayList<>();
-        if (ClientData.ROUTES != null) {
-            routes.addAll(ClientData.ROUTES);
-        }
-        final Set<Long> selected = new HashSet<>();
-        if (selectedRouteId != 0L) {
-            selected.add(selectedRouteId);
-        }
-        final Minecraft mc = Minecraft.getInstance();
-        UtilitiesClient.setScreen(mc, new mtr.screen.DashboardListSelectorScreen(() -> {
-            UtilitiesClient.setScreen(mc, TimetableConfigScreen.this);
-            autoCheckbox.setChecked(selectedRouteId == 0L);
-        }, routes, selected, false, false) {
-            @Override
-            public void onClose() {
-                // 从列表返回时读回单选结果
-                if (!selected.isEmpty()) {
-                    selectedRouteId = selected.iterator().next();
-                } else {
-                    selectedRouteId = 0L;
-                }
-                super.onClose();
-            }
-        });
+        UtilitiesClient.setScreen(Minecraft.getInstance(),
+                new RouteSelectorScreen(this, selectedRouteId, routeId -> {
+                    selectedRouteId = routeId;
+                    autoCheckbox.setChecked(routeId == 0L);
+                }));
     }
 
     /** 输入框里的分钟数；非法或为空时回退到 0。 */
@@ -130,7 +141,14 @@ public class TimetableConfigScreen extends ScreenMapper implements IGui {
 
     @Override
     public void onClose() {
-        UsePackets.sendTimetableRoute(blockPos, selectedRouteId, readRunMinutes());
+        final int minutes = readRunMinutes();
+        // 先写本地方块实体：重开界面、渲染都立刻反映新值，不必等网络往返
+        final Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && mc.level.getBlockEntity(blockPos) instanceof BlockTimetableBj.Tile tile) {
+            tile.applyConfig(selectedRouteId, minutes);
+        }
+        Use.LOGGER.info("[USE] timetable config sent: pos={} route={} minutes={}", blockPos, selectedRouteId, minutes);
+        UsePackets.sendTimetableRoute(blockPos, selectedRouteId, minutes);
         super.onClose();
     }
 
