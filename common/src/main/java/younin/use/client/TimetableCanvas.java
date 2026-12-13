@@ -81,8 +81,9 @@ public final class TimetableCanvas {
         g.setColor(lineColor);
         g.fillRoundRect(bx, by, bw, bh, px(40), py(40));
         g.setColor(Color.WHITE);
-        drawCentered(g, badgeCn, badgeFont(), bx + bw / 2f, by + bh * 0.44f);
-        drawCentered(g, badgeEn, enBadgeFont(), bx + bw / 2f, by + bh * 0.80f);
+        // 徽标内文字整体下移：原先中文基线 0.44 时上留白仅约 5 贴图像素（≈2 屏幕像素），明显贴顶
+        drawCentered(g, badgeCn, badgeFont(), bx + bw / 2f, by + bh * 0.50f);
+        drawCentered(g, badgeEn, enBadgeFont(), bx + bw / 2f, by + bh * 0.82f);
 
         // 3) 大标题：黑「XX站」+ 线路色「列车时刻表」，超宽时整体缩字号（长站名不溢出）
         final String stationTitle = endsWithStation(stationCn) ? stationCn : stationCn + "站";
