@@ -68,7 +68,7 @@ public class TimetableConfigScreen extends ScreenMapper implements IGui {
         autoCheckbox.setChecked(selectedRouteId == 0L);
         IDrawing.setPositionAndWidth(autoCheckbox, SQUARE_SIZE, SQUARE_SIZE, PANEL_WIDTH);
         addRenderableWidget(autoCheckbox);
-        routeButton.setPosition(SQUARE_SIZE, SQUARE_SIZE * 2);
+        routeButton.setPosition(SQUARE_SIZE, SQUARE_SIZE * 2 + TEXT_PADDING);
         addRenderableWidget(routeButton);
         IDrawing.setPositionAndWidth(runMinutesInput, SQUARE_SIZE + TEXT_FIELD_PADDING / 2,
                 SQUARE_SIZE * 5 + TEXT_FIELD_PADDING / 2, PANEL_WIDTH / 2 - TEXT_FIELD_PADDING);
