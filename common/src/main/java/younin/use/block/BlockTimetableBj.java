@@ -148,7 +148,9 @@ public class BlockTimetableBj extends HorizontalDirectionalBlock implements Enti
 
         /** 一次写入线路与运行时分，只同步一次。 */
         public void applyConfig(long routeId, int runMinutes) {
-            this.routeId = Math.max(0L, routeId);
+            // 线路 id 不能夹到 0 以上：MTR 的 id 是随机 long，负数很常见，
+            // 夹一次就把「手动选的线路」变成「自动」，表现为选了路线退出再进就没了。
+            this.routeId = routeId;
             this.runMinutes = Math.max(0, Math.min(MAX_RUN_MINUTES, runMinutes));
             setChanged();
             // 把改动同步给追踪该区块的客户端，否则渲染器读到的仍是旧值
