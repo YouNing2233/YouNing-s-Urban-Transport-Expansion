@@ -55,6 +55,6 @@
   "gui.use.timetable.select_route": "选择线路",
   "gui.use.timetable.run_minutes": "本站距始发站运行（分钟）",
   "gui.use.timetable.run_minutes_placeholder": "0",
-  "gui.use.timetable.run_minutes_hint": "发车时刻加上这个分钟数即为到站时刻；不确定就填 0",
+  "gui.use.timetable.run_minutes_hint": "发车时刻 + 此分钟数 = 到站时刻",
   "gui.use.timetable.hint": "刷子右键配置；不显式选线路时自动检测最近站台"
 }

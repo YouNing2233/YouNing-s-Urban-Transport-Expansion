@@ -55,6 +55,6 @@
   "gui.use.timetable.select_route": "Select Route",
   "gui.use.timetable.run_minutes": "Run time from origin (minutes)",
   "gui.use.timetable.run_minutes_placeholder": "0",
-  "gui.use.timetable.run_minutes_hint": "Arrival time = departure time + this many minutes; leave 0 if unsure",
+  "gui.use.timetable.run_minutes_hint": "Departure time + this = arrival time",
   "gui.use.timetable.hint": "Right-click with brush to configure; auto-detects nearest station if no route is set"
 }

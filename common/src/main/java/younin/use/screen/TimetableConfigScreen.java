@@ -36,6 +36,8 @@ public class TimetableConfigScreen extends ScreenMapper implements IGui {
     private final WidgetBetterCheckbox autoCheckbox;
     private final Button routeButton;
     private final WidgetBetterTextField runMinutesInput;
+    private final int initialRunMinutes;
+    private boolean runMinutesInitialised = false;
     private long selectedRouteId = 0L;
 
     public TimetableConfigScreen(BlockPos blockPos) {
@@ -57,7 +59,7 @@ public class TimetableConfigScreen extends ScreenMapper implements IGui {
                 .size(PANEL_WIDTH, SQUARE_SIZE).build();
         runMinutesInput = new WidgetBetterTextField(WidgetBetterTextField.TextFieldFilter.POSITIVE_INTEGER,
                 Text.translatable("gui.use.timetable.run_minutes_placeholder").getString(), 4);
-        runMinutesInput.setValue(String.valueOf(runMinutes));
+        this.initialRunMinutes = runMinutes;
     }
 
     @Override
@@ -71,6 +73,11 @@ public class TimetableConfigScreen extends ScreenMapper implements IGui {
         IDrawing.setPositionAndWidth(runMinutesInput, SQUARE_SIZE + TEXT_FIELD_PADDING / 2,
                 SQUARE_SIZE * 5 + TEXT_FIELD_PADDING / 2, PANEL_WIDTH / 2 - TEXT_FIELD_PADDING);
         addRenderableWidget(runMinutesInput);
+        if (!runMinutesInitialised) {
+            // 只在首次进入时填初值；从线路列表返回会再 init 一次，不能覆盖玩家已输入的内容
+            runMinutesInput.setValue(String.valueOf(initialRunMinutes));
+            runMinutesInitialised = true;
+        }
     }
 
     @Override
