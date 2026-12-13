@@ -4,7 +4,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import mtr.client.ClientData;
 import mtr.client.IDrawing;
+import mtr.data.Depot;
 import mtr.data.IGui;
+import mtr.data.Platform;
+import mtr.data.RailwayData;
 import mtr.data.Route;
 import mtr.data.ScheduleEntry;
 import mtr.data.Station;
@@ -26,13 +29,30 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
-/** 列车时刻表（北京）：把 MTR 站名/线路/班次组装成画布参数并绘制到贴墙面。 */
+/**
+ * 列车时刻表（北京）：把 MTR 站名/线路/班次组装成画布参数并绘制到贴墙面。
+ *
+ * <p>班次口径与 PIDS 的首末班车完全同源：{@code ClientData.SCHEDULES_FOR_PLATFORM} 只覆盖
+ * 当前正在模拟的列车的下一两趟，撑不起整张表；覆盖全天的是车辆段配置的
+ * {@code Depot.departures}（当天 0 点起的毫秒数，随 Depot 同步到客户端）。</p>
+ *
+ * <p>方向由方块最近的站台决定，终点用 MTR 自己的 {@code getFormattedRouteDestination}，
+ * 站名/线路名/线路色全部取自 MTR 数据，版式见 {@link TimetableCanvas}。</p>
+ */
 public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableBj.Tile> implements IGui {
 
     private static final float SMALL_OFFSET = 0.001F;
+    /** 每行最多画几列分钟（背景板列距 175、x390 起，9 列不压到图例）。 */
+    private static final int MAX_COLUMNS = 9;
+    /** 背景板时刻表只画 5 点到 23 点。 */
+    private static final int FIRST_HOUR = 5;
+    private static final int ROW_COUNT = 19;
 
     public RenderTimetableBj(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context context) {
         super(context.getBlockEntityRenderDispatcher());
@@ -56,25 +76,21 @@ public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableB
 
         final Station station = BlockTimetableBj.nearestStation(level, pos);
         final String[] stationName = splitName(station == null ? "" : station.name);
-        final String stationCn = stationName[0];
-        final String stationEn = stationName[1];
 
-        // 线路：手动选中优先，否则自动取最近站台的线路
+        // 站台决定方向：先按「离方块最近的站台」，找不到再按本站站台里最近的
+        final long nearestPlatformId = nearestPlatformId(pos, station);
         Route route = routeById(entity.getRouteId());
         if (route == null) {
-            route = BlockTimetableBj.autoRoute(level, pos);
+            route = routeAtPlatform(nearestPlatformId);
         }
+        final long platformId = platformForRoute(route, nearestPlatformId, station, pos);
+        final int platformIndex = platformIndex(route, platformId);
+
         final TimetableCanvas.LineInfo line = toLineInfo(route);
+        final String[] dest = destinationOf(route, platformIndex);
+        final List<List<String>> minutes = departureRows(route, platformId);
 
-        // 终点：线路在该站台方向上的终点
-        final String[] dest = destinationOf(route, station);
-        final String destCn = dest[0];
-        final String destEn = dest[1];
-
-        // 班次：从该站台排班里取分钟，按小时分到 5–23 点 19 行
-        final List<List<String>> minutes = minutes(station, route);
-
-        final ResourceLocation texture = TimetableTextures.of(stationCn, stationEn, destCn, destEn, line, minutes);
+        final ResourceLocation texture = TimetableTextures.of(stationName[0], stationName[1], dest[0], dest[1], line, minutes);
 
         matrices.pushPose();
         matrices.translate(0.5, 0.5, 0.5);
@@ -87,7 +103,28 @@ public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableB
         matrices.popPose();
     }
 
-    // ── 数据组装 ─────────────────────────────────────────────
+    // ── 站台 / 线路 ─────────────────────────────────────────────
+
+    /** 离方块最近的站台 id；MTR 的自动检测失败时退到本站最近的站台。 */
+    private static long nearestPlatformId(BlockPos pos, Station station) {
+        if (ClientData.PLATFORMS == null || ClientData.DATA_CACHE == null) {
+            return 0;
+        }
+        final long id = RailwayData.getClosePlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE, pos);
+        if (id != 0 || station == null) {
+            return id;
+        }
+        long best = 0;
+        int bestDistance = Integer.MAX_VALUE;
+        for (final Platform platform : ClientData.DATA_CACHE.requestStationIdToPlatforms(station.id).values()) {
+            final int distance = platform.getMidPos().distManhattan(pos);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = platform.id;
+            }
+        }
+        return best;
+    }
 
     private static Route routeById(long routeId) {
         if (routeId == 0 || ClientData.ROUTES == null) {
@@ -101,14 +138,98 @@ public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableB
         return null;
     }
 
+    /** 自动模式：站台所属的线路；站台没有线路信息时从在报班次反查。 */
+    private static Route routeAtPlatform(long platformId) {
+        if (platformId == 0) {
+            return null;
+        }
+        for (final Route route : ClientData.ROUTES) {
+            if (route.containsPlatformId(platformId)) {
+                return route;
+            }
+        }
+        final Set<ScheduleEntry> schedules = ClientData.SCHEDULES_FOR_PLATFORM.get(platformId);
+        if (schedules != null) {
+            for (final ScheduleEntry entry : schedules) {
+                final Route route = ClientData.DATA_CACHE.routeIdMap.get(entry.routeId);
+                if (route != null) {
+                    return route;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 手动选了他线时，最近站台未必在那条线路上：
+     * 改取该线路经过本站台里离方块最近的一个；都不在就退回最近站台。
+     */
+    private static long platformForRoute(Route route, long nearestPlatformId, Station station, BlockPos pos) {
+        if (route == null || station == null) {
+            return nearestPlatformId;
+        }
+        if (route.containsPlatformId(nearestPlatformId)) {
+            return nearestPlatformId;
+        }
+        long best = 0;
+        int bestDistance = Integer.MAX_VALUE;
+        for (final Route.RoutePlatform routePlatform : route.platformIds) {
+            if (!belongsToStation(routePlatform.platformId, station.id)) {
+                continue;
+            }
+            final Platform platform = platformById(routePlatform.platformId);
+            final int distance = platform == null ? Integer.MAX_VALUE : platform.getMidPos().distManhattan(pos);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = routePlatform.platformId;
+            }
+        }
+        return best == 0 ? nearestPlatformId : best;
+    }
+
+    private static boolean belongsToStation(long platformId, long stationId) {
+        if (ClientData.DATA_CACHE == null) {
+            return false;
+        }
+        final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
+        return station != null && station.id == stationId;
+    }
+
+    private static Platform platformById(long platformId) {
+        if (ClientData.PLATFORMS == null) {
+            return null;
+        }
+        for (final Platform platform : ClientData.PLATFORMS) {
+            if (platform.id == platformId) {
+                return platform;
+            }
+        }
+        return null;
+    }
+
+    /** 站台在线路里第几站；找不到返回 -1。 */
+    private static int platformIndex(Route route, long platformId) {
+        if (route == null || platformId == 0) {
+            return -1;
+        }
+        for (int i = 0; i < route.platformIds.size(); i++) {
+            if (route.platformIds.get(i).platformId == platformId) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    // ── 文本 ─────────────────────────────────────────────
+
     private static String[] splitName(String name) {
-        final String[] parts = name.split("\\|", -1);
+        final String[] parts = (name == null ? "" : name).split("\\|", -1);
         final String cn = Text.translatable(parts[0].trim()).getString().trim();
         final String en = parts.length > 1 ? Text.translatable(parts[1].trim()).getString().trim() : "";
         return new String[]{cn, en};
     }
 
-    /** 与 PIDS RenderPidsBj.toLineInfo 同构：拆出数字、中文后缀、拉丁名、线路色。 */
+    /** 与 PIDS 的 toLineInfo 同一套拆法：数字、中文后缀、拉丁名、线路色。 */
     private static TimetableCanvas.LineInfo toLineInfo(Route route) {
         if (route == null) {
             return new TimetableCanvas.LineInfo("", "号线", "Line", 0xAC372D);
@@ -127,61 +248,79 @@ public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableB
         return new TimetableCanvas.LineInfo(number, chinese.isEmpty() ? "号线" : chinese, latin, color);
     }
 
-    /** 终点站：优先 route.getDestination(当前站台索引)，否则取线路末站。 */
-    private static String[] destinationOf(Route route, Station station) {
-        if (route == null || station == null) {
+    /** 终点站：与 MTR PIDS 同源，按班次站序取格式化终点（自带「|」分中英）。 */
+    private static String[] destinationOf(Route route, int platformIndex) {
+        if (route == null || platformIndex < 0) {
             return new String[]{"", ""};
         }
-        String dest = "";
-        for (int i = 0; i < route.platformIds.size(); i++) {
-            final long pid = route.platformIds.get(i).platformId;
-            if (ClientData.DATA_CACHE != null && ClientData.DATA_CACHE.platformIdToStation.containsKey(pid)
-                    && ClientData.DATA_CACHE.platformIdToStation.get(pid).id == station.id) {
-                dest = route.getDestination(i);
-                break;
-            }
+        try {
+            return splitName(ClientData.DATA_CACHE.getFormattedRouteDestination(route, platformIndex, ""));
+        } catch (Exception e) {
+            return new String[]{"", ""};
         }
-        if (dest == null || dest.isEmpty() || Route.destinationIsReset(dest)) {
-            dest = stationNameById(route.getLastPlatformId());
-        }
-        return splitName(dest == null ? "" : dest);
     }
 
-    private static String stationNameById(long platformId) {
-        if (ClientData.DATA_CACHE == null) {
-            return "";
-        }
-        final Station s = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
-        return s == null ? "" : s.name;
-    }
+    // ── 全天时刻：车辆段发车表 ─────────────────────────────
 
-    /** 把排班按发车小时填进 5–23 点 19 行。 */
-    private static List<List<String>> minutes(Station station, Route route) {
+    /**
+     * 5–23 点每小时的分钟数；行内已排序去重，最多留 9 列。
+     *
+     * <p>数据源与 PIDS 的首末班车一致：{@code Depot.departures}（当天 0 点起的毫秒数，
+     * 随 Depot 同步到客户端，是 MTR 3.6 里唯一覆盖全天的时刻数据）。注意 MTR 不下发
+     * {@code platformTimes}，客户端算不出「始发站 → 本站」的区间运行时分，所以这里显示
+     * 的是车辆段发车时刻本身（与首末班车同一口径），中间站不额外叠加运行时间。</p>
+     */
+    private static List<List<String>> departureRows(Route route, long platformId) {
         final List<List<String>> rows = new ArrayList<>();
-        for (int i = 0; i < 19; i++) {
+        for (int i = 0; i < ROW_COUNT; i++) {
             rows.add(new ArrayList<>());
         }
-        if (station == null || ClientData.SCHEDULES_FOR_PLATFORM == null || route == null) {
+        if (route == null) {
             return rows;
         }
-        final Set<ScheduleEntry> schedules = ClientData.SCHEDULES_FOR_PLATFORM.get(station.id);
-        if (schedules == null) {
-            return rows;
-        }
-        final LocalDateTime now = LocalDateTime.ofInstant(Instant.now(), ZoneId.systemDefault());
-        for (ScheduleEntry entry : schedules) {
-            if (entry.routeId != route.id) {
+        final Set<Integer> minutesOfDay = new HashSet<>();
+        for (final Depot depot : ClientData.DEPOTS) {
+            if (depot == null || !depot.routeIds.contains(route.id)) {
                 continue;
             }
-            final LocalDateTime arrival = LocalDateTime.ofInstant(Instant.ofEpochMilli(entry.arrivalMillis), ZoneId.systemDefault());
-            // 只显示当天的班次
-            if (arrival.toLocalDate().equals(now.toLocalDate())) {
-                final int hour = arrival.getHour();
-                if (hour >= 5 && hour <= 23) {
-                    rows.get(hour - 5).add(String.format("%02d", arrival.getMinute()));
+            for (final int departure : depot.departures) {
+                final long millisOfDay = toLocalMillisOfDay(Math.floorMod((long) departure, 86_400_000L));
+                final int hour = (int) (millisOfDay / 3_600_000L);
+                if (hour < FIRST_HOUR || hour > 23) {
+                    continue;
+                }
+                minutesOfDay.add(hour * 60 + (int) (millisOfDay / 60_000L) % 60);
+            }
+        }
+        // 车辆段没配发车表（很多测试存档就是这样）时，退回本站台的实时排班，至少有几班可见
+        if (minutesOfDay.isEmpty() && platformId != 0) {
+            final Set<ScheduleEntry> schedules = ClientData.SCHEDULES_FOR_PLATFORM.get(platformId);
+            if (schedules != null) {
+                for (final ScheduleEntry entry : schedules) {
+                    if (entry.routeId != route.id) {
+                        continue;
+                    }
+                    final LocalDateTime time = LocalDateTime.ofInstant(Instant.ofEpochMilli(entry.arrivalMillis), ZoneId.systemDefault());
+                    if (time.getHour() >= FIRST_HOUR && time.getHour() <= 23) {
+                        minutesOfDay.add(time.getHour() * 60 + time.getMinute());
+                    }
                 }
             }
         }
+        final List<Integer> sorted = new ArrayList<>(minutesOfDay);
+        Collections.sort(sorted);
+        for (final int minuteOfDay : sorted) {
+            final List<String> row = rows.get(minuteOfDay / 60 - FIRST_HOUR);
+            if (row.size() < MAX_COLUMNS) {
+                row.add(String.format(Locale.ROOT, "%02d", minuteOfDay % 60));
+            }
+        }
         return rows;
+    }
+
+    /** 车辆段的发车时刻是「UTC 当日毫秒」，转成本地当日毫秒（与 PIDS 一致）。 */
+    private static long toLocalMillisOfDay(long utcMillisOfDay) {
+        final long offset = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis());
+        return ((utcMillisOfDay + offset) % 86_400_000L + 86_400_000L) % 86_400_000L;
     }
 }

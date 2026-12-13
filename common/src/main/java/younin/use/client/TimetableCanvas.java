@@ -84,30 +84,37 @@ public final class TimetableCanvas {
         drawCentered(g, badgeCn, badgeFont(), bx + bw / 2f, by + bh * 0.44f);
         drawCentered(g, badgeEn, enBadgeFont(), bx + bw / 2f, by + bh * 0.80f);
 
-        // 3) 大标题：黑「XX站」+ 线路色「列车时刻表」
-        final Font titleFont = titleFont();
+        // 3) 大标题：黑「XX站」+ 线路色「列车时刻表」，超宽时整体缩字号（长站名不溢出）
         final String stationTitle = endsWithStation(stationCn) ? stationCn : stationCn + "站";
+        final String titleSuffix = "列车时刻表";
+        final int titleMaxWidth = px(2472 - 900 - 20);
+        final Font titleFont = fitFont(g, cn(), 180f, stationTitle + titleSuffix, titleMaxWidth, 96f);
         g.setFont(titleFont);
         int x = px(900);
         g.setColor(Color.BLACK);
         g.drawString(stationTitle, x, py(300));
         x += stringWidth(g, stationTitle);
         g.setColor(lineColor);
-        g.drawString("列车时刻表", x, py(300));
+        g.drawString(titleSuffix, x, py(300));
 
-        // 4) 英文副标题条（x900-2472, y350-430）+ 白字
+        // 4) 英文副标题条（x900-2472, y350-430）+ 白字，同样限宽
         g.setColor(lineColor);
         g.fillRect(px(900), py(350), px(1572), py(80));
         g.setColor(Color.WHITE);
-        g.setFont(subFont());
-        g.drawString(stationEn + " Station Timetable", px(930), py(412));
+        final String subtitle = (stationEn.isEmpty() ? "" : stationEn + " ") + "Station Timetable";
+        g.setFont(fitFont(g, en(), 54f, subtitle, px(2472 - 930 - 16), 28f));
+        g.drawString(subtitle, px(930), py(412));
 
         // 5) 方向条叠字（背景板自带蓝条 y550-640）：无双休日
         g.setColor(Color.WHITE);
-        g.setFont(dirFont());
-        g.drawString("开往" + destCn + "站方向", px(280), py(616));
-        g.setFont(dirEnFont());
-        g.drawString("To " + destEn, px(1320), py(616));
+        if (!destCn.isEmpty()) {
+            g.setFont(dirFont());
+            g.drawString("开往" + (endsWithStation(destCn) ? destCn : destCn + "站") + "方向", px(280), py(616));
+        }
+        if (!destEn.isEmpty()) {
+            g.setFont(dirEnFont());
+            g.drawString("To " + destEn, px(1320), py(616));
+        }
 
         // 6) 时刻数据：5–23 点，行高79、分钟列距175（背景板原像素）
         g.setFont(minFont());
@@ -145,6 +152,17 @@ public final class TimetableCanvas {
     private static int stringWidth(Graphics2D g, String text) {
         final FontMetrics fm = g.getFontMetrics();
         return fm.stringWidth(text == null ? "" : text);
+    }
+
+    /** 按可用宽度缩字号：装不下就等比缩小，但不小于 minSize（基准像素）。 */
+    private static Font fitFont(Graphics2D g, Font base, float baseSize, String text, int maxWidth, float minSize) {
+        final Font font = base.deriveFont(baseSize * SX);
+        g.setFont(font);
+        final int width = g.getFontMetrics().stringWidth(text == null ? "" : text);
+        if (width <= maxWidth || width == 0) {
+            return font;
+        }
+        return base.deriveFont(Math.max(baseSize * SX * maxWidth / width, minSize * SX));
     }
 
     private static Font badgeFont() {
