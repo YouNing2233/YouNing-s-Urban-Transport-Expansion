@@ -167,6 +167,8 @@ public final class UsePackets {
             final BlockEntity entity = level.getBlockEntity(pos);
             if (entity instanceof younin.use.block.BlockTimetableBj.Tile tile) {
                 tile.setRouteId(routeId);
+                // 线路换了，逐站运行时分要跟着重算（platformTimes 只在服务端有）
+                younin.use.block.BlockTimetableBj.refreshRunTimes(level, pos);
             }
         });
     }

@@ -1,6 +1,8 @@
 package younin.use.block;
 
 import mtr.client.ClientData;
+import mtr.data.Depot;
+import mtr.data.Platform;
 import mtr.data.RailwayData;
 import mtr.data.Route;
 import mtr.data.Station;
@@ -11,7 +13,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -106,8 +110,17 @@ public class BlockTimetableBj extends HorizontalDirectionalBlock implements Enti
         }
         if (world.isClientSide) {
             net.minecraft.client.Minecraft.getInstance().setScreen(new TimetableConfigScreen(pos));
+        } else {
+            // 刷一下也顺手重算运行时分：改过轨道/车辆段后不用重放方块
+            refreshRunTimes(world, pos);
         }
         return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public void setPlacedBy(Level world, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(world, pos, state, placer, stack);
+        refreshRunTimes(world, pos);
     }
 
     @Override
@@ -115,9 +128,15 @@ public class BlockTimetableBj extends HorizontalDirectionalBlock implements Enti
         return new Tile(pos, state);
     }
 
-    /** 存手动选中的线路 id；0 = 自动（取最近站台的线路）。 */
+    /** 线路 id（0 = 自动）+ 服务端算好的逐站运行时分。 */
     public static class Tile extends BlockEntityClientSerializableMapper {
         private long routeId = 0L;
+        /** 运行时分对应的线路；与渲染时的线路不符就不用这份数据。 */
+        private long runRouteId = 0L;
+        /** 从线路始发端（站序 0）到第 i 站的累计秒数。 */
+        private int[] runForward = new int[0];
+        /** 从线路末端（站序 n-1）到第 i 站的累计秒数（反方向）。 */
+        private int[] runBackward = new int[0];
 
         public Tile(BlockPos pos, BlockState state) {
             super(UseBlockEntityTypes.TIMETABLE_BJ.get(), pos, state);
@@ -134,17 +153,147 @@ public class BlockTimetableBj extends HorizontalDirectionalBlock implements Enti
             syncData();
         }
 
+        public long getRunRouteId() {
+            return runRouteId;
+        }
+
+        public int[] getRunForward() {
+            return runForward;
+        }
+
+        public int[] getRunBackward() {
+            return runBackward;
+        }
+
+        public void setRunTimes(long runRouteId, int[] runForward, int[] runBackward) {
+            this.runRouteId = runRouteId;
+            this.runForward = runForward == null ? new int[0] : runForward;
+            this.runBackward = runBackward == null ? new int[0] : runBackward;
+            setChanged();
+            syncData();
+        }
+
+        /** 该线路第 index 站相对始发端（或反方向末端）的到站偏移秒数；无数据返回 0。 */
+        public int runSeconds(long routeId, int index, boolean backward) {
+            if (routeId == 0 || routeId != runRouteId || index < 0) {
+                return 0;
+            }
+            final int[] array = backward ? runBackward : runForward;
+            return index < array.length ? Math.max(0, array[index]) : 0;
+        }
+
         @Override
         public void readCompoundTag(CompoundTag tag) {
             super.readCompoundTag(tag);
             this.routeId = tag.getLong("route_id");
+            this.runRouteId = tag.getLong("run_route");
+            this.runForward = tag.getIntArray("run_fwd");
+            this.runBackward = tag.getIntArray("run_bwd");
         }
 
         @Override
         public void writeCompoundTag(CompoundTag tag) {
             super.writeCompoundTag(tag);
             tag.putLong("route_id", routeId);
+            tag.putLong("run_route", runRouteId);
+            tag.putIntArray("run_fwd", runForward);
+            tag.putIntArray("run_bwd", runBackward);
         }
+    }
+
+    // ── 服务端：逐站累计运行时分 ─────────────────────────────────
+
+    /**
+     * 用服务端的 {@code Depot.platformTimes}（区间运行 tick）累加出「始发端 → 第 i 站」的秒数。
+     *
+     * <p>这份数据 MTR 不会下发客户端（{@code Depot} 的网络包里只有 departures），所以只能在
+     * 服务端算好塞进方块实体 NBT，再由渲染器用「车辆段发车时刻 + 偏移」还原成到站时刻。</p>
+     */
+    public static void refreshRunTimes(Level world, BlockPos pos) {
+        if (world == null || world.isClientSide) {
+            return;
+        }
+        final BlockEntity blockEntity = world.getBlockEntity(pos);
+        if (!(blockEntity instanceof Tile tile)) {
+            return;
+        }
+        final RailwayData data = RailwayData.getInstance(world);
+        if (data == null || data.routes == null) {
+            tile.setRunTimes(0, null, null);
+            return;
+        }
+        final Route route = tile.getRouteId() == 0 ? autoRouteServer(data, pos) : routeByIdServer(data, tile.getRouteId());
+        if (route == null || route.platformIds.size() < 2) {
+            tile.setRunTimes(0, null, null);
+            return;
+        }
+        final int size = route.platformIds.size();
+        final int[] forward = new int[size];
+        final int[] backward = new int[size];
+        for (int i = 1; i < size; i++) {
+            final long previous = route.platformIds.get(i - 1).platformId;
+            final long current = route.platformIds.get(i).platformId;
+            final int seconds = segmentSeconds(data, route.id, previous, current);
+            forward[i] = forward[i - 1] + seconds;
+            backward[size - 1 - i] = backward[size - i] + seconds;
+        }
+        tile.setRunTimes(route.id, forward, backward);
+    }
+
+    /** 区间运行时分：MTR 存的是 tick，除以 20 得到秒；取所有服务该线路的车辆段里最大的一个。 */
+    private static int segmentSeconds(RailwayData data, long routeId, long previousPlatformId, long currentPlatformId) {
+        float best = 0F;
+        if (data.depots != null) {
+            for (final Depot depot : data.depots) {
+                if (depot == null || !depot.routeIds.contains(routeId)) {
+                    continue;
+                }
+                final java.util.Map<Long, Float> legs = depot.platformTimes.get(previousPlatformId);
+                if (legs == null) {
+                    continue;
+                }
+                final Float ticks = legs.get(currentPlatformId);
+                if (ticks != null && ticks > best) {
+                    best = ticks;
+                }
+            }
+        }
+        return Math.round(best / 20F);
+    }
+
+    @Nullable
+    private static Route routeByIdServer(RailwayData data, long routeId) {
+        if (data.routes == null) {
+            return null;
+        }
+        for (final Route route : data.routes) {
+            if (route.id == routeId) {
+                return route;
+            }
+        }
+        return null;
+    }
+
+    /** 自动线线路（服务端版）：最近站台所属的第一条线路。 */
+    @Nullable
+    private static Route autoRouteServer(RailwayData data, BlockPos pos) {
+        if (data.platforms == null || data.dataCache == null || data.routes == null) {
+            return null;
+        }
+        long platformId = RailwayData.getClosePlatformId(data.platforms, data.dataCache, pos);
+        if (platformId == 0) {
+            final Platform platform = RailwayData.getPlatformByPos(data.platforms, pos);
+            platformId = platform == null ? 0 : platform.id;
+        }
+        if (platformId == 0) {
+            return null;
+        }
+        for (final Route route : data.routes) {
+            if (route.containsPlatformId(platformId)) {
+                return route;
+            }
+        }
+        return null;
     }
 
     /** 取方块位置最近的站台（供渲染器与配置界面共用）。 */

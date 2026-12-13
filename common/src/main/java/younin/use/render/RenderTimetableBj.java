@@ -91,7 +91,8 @@ public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableB
 
         final TimetableCanvas.LineInfo line = toLineInfo(route);
         final String[] dest = destinationOf(route, platformIndex);
-        final List<List<String>> minutes = departureRows(route, platformId);
+        final int offsetSeconds = offsetSeconds(entity, route, platformIndex, dest[0]);
+        final List<List<String>> minutes = departureRows(route, platformId, offsetSeconds);
 
         final ResourceLocation texture = TimetableTextures.of(stationName[0], stationName[1], dest[0], dest[1], line, minutes);
 
@@ -263,17 +264,46 @@ public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableB
         }
     }
 
-    // ── 全天时刻：车辆段发车表 ─────────────────────────────
+    // ── 全天时刻：车辆段发车表 + 到站偏移 ─────────────────────────
 
     /**
-     * 5–23 点每小时的分钟数；行内已排序去重，最多留 9 列。
+     * 到站时刻偏移秒数：车辆段发车 → 本站。
      *
-     * <p>数据源与 PIDS 的首末班车一致：{@code Depot.departures}（当天 0 点起的毫秒数，
-     * 随 Depot 同步到客户端，是 MTR 3.6 里唯一覆盖全天的时刻数据）。注意 MTR 不下发
-     * {@code platformTimes}，客户端算不出「始发站 → 本站」的区间运行时分，所以这里显示
-     * 的是车辆段发车时刻本身（与首末班车同一口径），中间站不额外叠加运行时间。</p>
+     * <p>{@code Depot.platformTimes} 只有服务端有，方块实体里存了服务端算好的双向累计秒数，
+     * 这里按方向取用：终点是线路首站说明车往回收方向跑，用反向累计。</p>
      */
-    private static List<List<String>> departureRows(Route route, long platformId) {
+    private static int offsetSeconds(BlockTimetableBj.Tile tile, Route route, int platformIndex, String destCn) {
+        if (tile == null || route == null || platformIndex < 0) {
+            return 0;
+        }
+        return tile.runSeconds(route.id, platformIndex, destinationIsAtStart(route, destCn));
+    }
+
+    /** 终点站是不是线路首站（反方向运行）。 */
+    private static boolean destinationIsAtStart(Route route, String destCn) {
+        if (destCn == null || destCn.isEmpty() || route.platformIds.size() < 2) {
+            return false;
+        }
+        final long firstPlatformId = route.platformIds.get(0).platformId;
+        if (ClientData.DATA_CACHE == null) {
+            return false;
+        }
+        final Station firstStation = ClientData.DATA_CACHE.platformIdToStation.get(firstPlatformId);
+        if (firstStation == null) {
+            return false;
+        }
+        final String firstName = splitName(firstStation.name)[0];
+        return !firstName.isEmpty() && firstName.equals(destCn);
+    }
+
+    /**
+     * 5–23 点每小时的到站分钟数；行内已排序去重，最多 12 列。
+     *
+     * <p>发车表来自 {@code Depot.departures}（当天 0 点起的毫秒数，随 Depot 同步到客户端，
+     * 是唯一覆盖全天的时刻数据）；到站时刻 = 发车时刻 + 服务端算好的逐站运行时分。
+     * 若方块实体里还没有运行时分（例如没刷过、或车辆段没配轨道），就退回发车时刻本身。</p>
+     */
+    private static List<List<String>> departureRows(Route route, long platformId, int offsetSeconds) {
         final List<List<String>> rows = new ArrayList<>();
         for (int i = 0; i < ROW_COUNT; i++) {
             rows.add(new ArrayList<>());
@@ -287,7 +317,10 @@ public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableB
                 continue;
             }
             for (final int departure : depot.departures) {
-                final long millisOfDay = toLocalMillisOfDay(Math.floorMod((long) departure, 86_400_000L));
+                long millisOfDay = toLocalMillisOfDay(Math.floorMod((long) departure, 86_400_000L));
+                if (offsetSeconds != 0) {
+                    millisOfDay = Math.floorMod(millisOfDay + offsetSeconds * 1000L, 86_400_000L);
+                }
                 final int hour = (int) (millisOfDay / 3_600_000L);
                 if (hour < FIRST_HOUR || hour > 23) {
                     continue;
