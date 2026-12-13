@@ -30,6 +30,10 @@ public final class UseClient {
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.PIDS_BJ_SINGLE.get(), RenderPidsBj.Single::new);
         RenderTypeRegistry.register(RenderType.cutout(), UseItems.PIDS_BJ.get(), UseItems.PIDS_BJ_SINGLE.get());
 
+        // ── 列车时刻表（北京）：BE 渲染器绘制贴墙面 ──
+        BlockEntityRendererRegistry.register(UseBlockEntityTypes.TIMETABLE_BJ.get(),
+                younin.use.render.RenderTimetableBj::new);
+
         // ── 北京高站台门三件套 + 吊板 ─────────────────────────────
         // 门的 blockstate 是 air，完全靠渲染器绘制：缺寄存器就"有碰撞箱但看不见"
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.PSD_DOOR_BEIJING.get(),

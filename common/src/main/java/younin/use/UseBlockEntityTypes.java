@@ -73,6 +73,12 @@ public final class UseBlockEntityTypes {
                     .of(BlockPidsBjSingle.TileEntityBlockPidsBjSingle::new, UseItems.PIDS_BJ_SINGLE.get())
                     .build(null));
 
+    /** 列车时刻表（北京）的方块实体。 */
+    public static final RegistrySupplier<BlockEntityType<younin.use.block.BlockTimetableBj.Tile>> TIMETABLE_BJ =
+            BLOCK_ENTITY_TYPES.register("timetable_bj", () -> BlockEntityType.Builder
+                    .of(younin.use.block.BlockTimetableBj.Tile::new, UseItems.TIMETABLE_BJ.get())
+                    .build(null));
+
     private UseBlockEntityTypes() {
     }
 

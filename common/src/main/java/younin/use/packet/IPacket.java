@@ -8,4 +8,5 @@ public interface IPacket {
     ResourceLocation PACKET_UPDATE_PIDS_CONFIG = new ResourceLocation(Use.MOD_ID, "update_pids_config");
     ResourceLocation PACKET_OPEN_PIDS_SCREEN = new ResourceLocation(Use.MOD_ID, "open_pids_screen");
     ResourceLocation PACKET_UPDATE_PIDS_ADS_CONFIG = new ResourceLocation(Use.MOD_ID, "update_pids_ads_config");
+    ResourceLocation PACKET_UPDATE_TIMETABLE = new ResourceLocation(Use.MOD_ID, "update_timetable");
 }

@@ -32,6 +32,7 @@ public final class UsePackets {
     public static void init() {
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_UPDATE_PIDS_CONFIG, UsePackets::onPidsConfigC2S);
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, IPacket.PACKET_UPDATE_PIDS_CONFIG, UsePackets::onPidsConfigS2C);
+        NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_UPDATE_TIMETABLE, UsePackets::onTimetableC2S);
     }
 
     /** PIDS 配置的一份完整快照（客户端 → 服务端 → 所有客户端）。 */
@@ -144,6 +145,28 @@ public final class UsePackets {
                 tile.applyConfig(config.messages(), config.hideArrival(), config.platformIdSet(), config.displayPage(),
                         config.useRealTime(), config.onlyFirstLastTrain(), config.categoryIds(),
                         config.categoryIndex(), config.advertisementIndex(), false);
+            }
+        });
+    }
+
+    // ── 列车时刻表配置：只带 pos + routeId（0=自动）──────────────
+
+    public static void sendTimetableRoute(BlockPos pos, long routeId) {
+        final FriendlyByteBuf buffer = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        buffer.writeBlockPos(pos);
+        buffer.writeLong(routeId);
+        NetworkManager.sendToServer(IPacket.PACKET_UPDATE_TIMETABLE, buffer);
+    }
+
+    private static void onTimetableC2S(FriendlyByteBuf buffer, NetworkManager.PacketContext context) {
+        final BlockPos pos = buffer.readBlockPos();
+        final long routeId = buffer.readLong();
+        final ServerPlayer player = (ServerPlayer) context.getPlayer();
+        player.server.execute(() -> {
+            final ServerLevel level = player.serverLevel();
+            final BlockEntity entity = level.getBlockEntity(pos);
+            if (entity instanceof younin.use.block.BlockTimetableBj.Tile tile) {
+                tile.setRouteId(routeId);
             }
         });
     }

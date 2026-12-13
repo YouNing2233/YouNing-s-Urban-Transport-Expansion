@@ -49,5 +49,9 @@
   "item.use.psd_glass_end_beijing": "高站台门玻璃端（北京）",
   "item.use.psd_top_beijing": "屏蔽门吊板（北京）",
   "block.use.station_name_projector_bj": "站名投影仪（北京）",
-  "tooltip.use.station_name_projector_bj": "小型站名投影仪，显示纯黑中文站名；用刷子右键切换缩放大小。"
+  "tooltip.use.station_name_projector_bj": "小型站名投影仪，显示纯黑中文站名；用刷子右键切换缩放大小。",
+  "block.use.timetable_bj": "列车时刻表（北京）",
+  "item.use.timetable_bj": "列车时刻表（北京）",
+  "gui.use.timetable.select_route": "选择线路",
+  "gui.use.timetable.hint": "刷子右键配置；不显式选线路时自动检测最近站台"
 }
