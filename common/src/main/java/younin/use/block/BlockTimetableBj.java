@@ -32,8 +32,7 @@ import younin.use.UseBlockEntityTypes;
 import younin.use.UseItems;
 import younin.use.screen.TimetableConfigScreen;
 
-import javax.annotation.Nullable;
-import java.util.List;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 列车时刻表（北京）：贴墙 1×1 方块，朝向玩家放置。
