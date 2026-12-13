@@ -2,6 +2,7 @@ package younin.use.screen;
 
 import mtr.client.ClientData;
 import mtr.client.IDrawing;
+import mtr.data.IGui;
 import mtr.data.NameColorDataBase;
 import mtr.data.Route;
 import mtr.mappings.ScreenMapper;
@@ -21,7 +22,7 @@ import java.util.List;
 import java.util.Set;
 
 /** 列车时刻表配置：选一条线路，或自动检测最近站台线路。 */
-public class TimetableConfigScreen extends ScreenMapper implements IDrawing {
+public class TimetableConfigScreen extends ScreenMapper implements IGui {
 
     private final BlockPos blockPos;
     private final WidgetBetterCheckbox autoCheckbox;
