@@ -93,11 +93,11 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<BlockRouteSignB
             return;
         }
 
-        // 方向：ARROW_DIRECTION bit0=左（开往线路首端），bit1=右（开往末端）
+        // 方向：ARROW_DIRECTION bit0=左、bit1=右；刷子点上半格 cycle 0→1→2→3，
+        // 依次是「无箭头 / 左箭头 / 右箭头 / 左右双箭头」，由画布按位绘制。
         final int arrowDirection = mtr.block.IBlock.getStatePropertySafe(state, BlockRouteSignBase.ARROW_DIRECTION);
         final boolean hasLeft = (arrowDirection & 0b01) > 0;
         final boolean forward = !hasLeft;
-        final int arrow = hasLeft ? -1 : ((arrowDirection & 0b10) > 0 ? 1 : 0);
 
         final RouteSignCanvas.LineInfo line = toLineInfo(route);
         final List<RouteSignCanvas.Stop> stops = buildStops(route, currentIndex, forward);
@@ -116,7 +116,7 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<BlockRouteSignB
 
         // 方向条（上半格）
         final VertexConsumer headerVc = vertexConsumers.getBuffer(MoreRenderLayers.getExterior(
-                RouteSignTextures.header(destCn, destEn, line, arrow)));
+                RouteSignTextures.header(destCn, destEn, line, arrowDirection)));
         IDrawing.drawTexture(matrices, headerVc, 1 - SIDE, TOP + (isTop ? 0 : 1), 0,
                 SIDE, MIDDLE + (isTop ? 0 : 1), 0, 0, 0, 1, 1, facing.getOpposite(), -1, light);
 

@@ -13,6 +13,8 @@ import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.util.List;
@@ -45,6 +47,7 @@ public final class RouteSignCanvas {
     private static final Color BLACK = new Color(0x111111);
 
     private static Font cnFont, enFont;
+    private static BufferedImage arrowLeftImg, arrowRightImg, transferImg;
 
     private RouteSignCanvas() {
     }
@@ -57,8 +60,11 @@ public final class RouteSignCanvas {
 
     // ── 顶栏 ────────────────────────────────────────────────
 
-    /** @param arrow -1 = 左箭头，1 = 右箭头，0 = 无 */
-    public static BufferedImage header(String destCn, String destEn, LineInfo line, int arrow) {
+    /**
+     * @param arrowMask 箭头位掩码：bit0=左、bit1=右；0=无箭头，3=左右双箭头。
+     *                  由 MTR 的 ARROW_DIRECTION 状态经刷子右键切换。
+     */
+    public static BufferedImage header(String destCn, String destEn, LineInfo line, int arrowMask) {
         final BufferedImage img = new BufferedImage(HEAD_W, HEAD_H, BufferedImage.TYPE_INT_RGB);
         final Graphics2D g = img.createGraphics();
         antialias(g);
@@ -69,23 +75,19 @@ public final class RouteSignCanvas {
         g.setColor(EDGE);
         g.fillRect(0, 104, (int) BW, 1);
 
-        final boolean left = arrow < 0;
+        final boolean hasLeft = (arrowMask & 0b01) > 0;
+        final boolean hasRight = (arrowMask & 0b10) > 0;
+        final boolean left = hasLeft; // 左箭头版文字/徽章布局（双箭头时按左版）
         final Color lc = line == null || line.color() == 0 ? new Color(0xB44C29) : new Color(line.color());
 
-        // 白色返回箭头：三角 (41,19)-(12,49)-(41,80) + 杆 (40,43)-(86,57)；右版镜像
-        if (arrow != 0) {
-            g.setColor(Color.WHITE);
-            if (left) {
-                final Path2D tri = new Path2D.Float();
-                tri.moveTo(41, 19); tri.lineTo(12, 49); tri.lineTo(41, 80); tri.closePath();
-                g.fill(tri);
-                g.fillRect(40, 43, 46, 14);
-            } else {
-                final Path2D tri = new Path2D.Float();
-                tri.moveTo(BW - 41, 19); tri.lineTo(BW - 12, 49); tri.lineTo(BW - 41, 80); tri.closePath();
-                g.fill(tri);
-                g.fillRect((int) BW - 86, 43, 46, 14);
-            }
+        // 白色箭头素材（用户给的 箭头（左）_白色.png / 箭头（右）.png 染白），按位绘制
+        if (hasLeft) {
+            final BufferedImage leftImg = arrowLeft();
+            if (leftImg != null) g.drawImage(leftImg, 12, 19, 74, 61, null);
+        }
+        if (hasRight) {
+            final BufferedImage rightImg = arrowRight();
+            if (rightImg != null) g.drawImage(rightImg, (int) BW - 86, 19, 74, 61, null);
         }
 
         final String cn = "开往 " + stripStation(destCn) + " 站";
@@ -218,19 +220,17 @@ public final class RouteSignCanvas {
     }
 
     private static void drawTransfer(Graphics2D g, Stop stop, float y, boolean passed, int index) {
-        // 换乘循环图标：红底白心 + 红色燕尾双向箭头，圆心 (236,y)
-        final Color red = new Color(0xD4202E);
-        g.setColor(red);
-        g.fillOval(217, (int) (y - 19), 38, 38);
-        g.setColor(Color.WHITE);
-        g.fillOval(221, (int) (y - 15), 30, 30);
-        g.setColor(red);
-        final Path2D left = new Path2D.Float();
-        left.moveTo(217, y + 2); left.lineTo(235, y - 6); left.lineTo(226, y + 2); left.lineTo(235, y + 10); left.closePath();
-        g.fill(left);
-        final Path2D right = new Path2D.Float();
-        right.moveTo(255, y + 2); right.lineTo(237, y - 6); right.lineTo(246, y + 2); right.lineTo(237, y + 10); right.closePath();
-        g.fill(right);
+        // 换乘圆标：用用户给的 transfer.png（黑白循环双箭头），染成 MTR 线路色，圆心 (236,y)
+        final BufferedImage icon = transferIcon(passed ? PASSED_GRAY : new Color(0xD4202E));
+        if (icon != null) {
+            g.drawImage(icon, 217, (int) (y - 19), 38, 38, null);
+        } else {
+            g.setColor(Color.WHITE);
+            g.fillOval(217, (int) (y - 19), 38, 38);
+            g.setColor(passed ? PASSED_GRAY : new Color(0xD4202E));
+            g.setStroke(new BasicStroke(4F));
+            g.drawOval(217, (int) (y - 19), 38, 38);
+        }
 
         // 左侧换乘文字：每个换乘站两条（中文 14 粗 / 英文 10）
         final float[] ty = index == 0 ? new float[]{163, 202} : new float[]{264, 303};
@@ -328,6 +328,57 @@ public final class RouteSignCanvas {
     private static Font enFont() {
         if (enFont == null) enFont = loadFont();
         return enFont;
+    }
+
+    /** 加载贴图：游戏内走资源管理器，离线预览走系统属性 use.asset.dir。 */
+    private static BufferedImage loadImage(String path) {
+        try {
+            final String dir = System.getProperty("use.asset.dir");
+            try (InputStream in = dir != null ? new FileInputStream(new File(dir, path))
+                    : net.minecraft.client.Minecraft.getInstance().getResourceManager()
+                    .getResource(new net.minecraft.resources.ResourceLocation("use", path))
+                    .orElseThrow().open()) {
+                return ImageIO.read(in);
+            }
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static BufferedImage arrowLeft() {
+        if (arrowLeftImg == null) arrowLeftImg = loadImage("textures/gui/route_arrow_left.png");
+        return arrowLeftImg;
+    }
+
+    private static BufferedImage arrowRight() {
+        if (arrowRightImg == null) arrowRightImg = loadImage("textures/gui/route_arrow_right.png");
+        return arrowRightImg;
+    }
+
+    /**
+     * transfer.png 结构：圆外透明、圆内黑底、双箭头为白色。
+     * 染色为：白色箭头→线路色、黑底→白色（白圆 + 彩色双箭头），圆外保持透明。
+     */
+    private static BufferedImage transferIcon(Color color) {
+        if (transferImg == null) transferImg = loadImage("textures/block/transfer.png");
+        if (transferImg == null) return null;
+        final BufferedImage src = transferImg;
+        final BufferedImage out = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        final int r = color.getRed(), g = color.getGreen(), b = color.getBlue();
+        for (int y = 0; y < src.getHeight(); y++) {
+            for (int x = 0; x < src.getWidth(); x++) {
+                final int argb = src.getRGB(x, y);
+                final int a = argb >>> 24;
+                if (a < 16) {
+                    out.setRGB(x, y, 0); // 圆外透明
+                    continue;
+                }
+                final int lum = (argb & 0xFF) * 299 / 1000 + ((argb >> 8) & 0xFF) * 587 / 1000 + ((argb >> 16) & 0xFF) * 114 / 1000;
+                final int rgb = lum > 128 ? ((r << 16) | (g << 8) | b) : 0xFFFFFF;
+                out.setRGB(x, y, (0xFF << 24) | rgb);
+            }
+        }
+        return out;
     }
 
     /** 游戏内走资源管理器；离线预览时可用系统属性 use.font.path 指定字体文件。 */

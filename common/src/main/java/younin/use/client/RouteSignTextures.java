@@ -36,13 +36,13 @@ public final class RouteSignTextures {
         };
     }
 
-    public static ResourceLocation header(String destCn, String destEn, RouteSignCanvas.LineInfo line, int arrow) {
-        final String key = destCn + '|' + destEn + '|' + (line == null ? "" : line.number() + line.suffix() + line.latin() + line.color()) + '|' + arrow;
+    public static ResourceLocation header(String destCn, String destEn, RouteSignCanvas.LineInfo line, int arrowMask) {
+        final String key = destCn + '|' + destEn + '|' + (line == null ? "" : line.number() + line.suffix() + line.latin() + line.color()) + '|' + arrowMask;
         final ResourceLocation cached = HEAD_CACHE.get(key);
         if (cached != null) {
             return cached;
         }
-        final BufferedImage image = RouteSignCanvas.header(destCn, destEn, line, arrow);
+        final BufferedImage image = RouteSignCanvas.header(destCn, destEn, line, arrowMask);
         final ResourceLocation id = bake(image, "route_head_");
         HEAD_CACHE.put(key, id);
         return id;
