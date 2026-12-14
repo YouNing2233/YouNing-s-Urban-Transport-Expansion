@@ -34,6 +34,12 @@ public final class UseClient {
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.TIMETABLE_BJ.get(),
                 younin.use.render.RenderTimetableBj::new);
 
+        // ── 北京路线牌（墙上 / 立柱，无灯）：自绘渲染器 ──
+        BlockEntityRendererRegistry.register(UseBlockEntityTypes.ROUTE_SIGN_BJ_WALL.get(),
+                younin.use.render.RenderRouteSignBj::new);
+        BlockEntityRendererRegistry.register(UseBlockEntityTypes.ROUTE_SIGN_BJ_STANDING.get(),
+                younin.use.render.RenderRouteSignBj::new);
+
         // ── 北京高站台门三件套 + 吊板 ─────────────────────────────
         // 门的 blockstate 是 air，完全靠渲染器绘制：缺寄存器就"有碰撞箱但看不见"
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.PSD_DOOR_BEIJING.get(),
