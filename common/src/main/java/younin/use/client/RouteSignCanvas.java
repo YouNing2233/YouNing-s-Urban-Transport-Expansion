@@ -273,13 +273,14 @@ public final class RouteSignCanvas {
         g.drawString(stop.en(), 277, y + 22);
     }
 
+    /** 双色箭头带：上半 y..y+16，下半 y+16..y+32（与 HTML 两块各 16px 对齐）。 */
     private static void drawTransferArrow(Graphics2D g, float x, float y, Color upper, Color lower) {
         final Path2D top = new Path2D.Float();
         top.moveTo(x, y + 16); top.lineTo(x + 20, y); top.lineTo(x + 66, y); top.lineTo(x + 66, y + 16); top.closePath();
         g.setColor(upper);
         g.fill(top);
         final Path2D bot = new Path2D.Float();
-        bot.moveTo(x, y); bot.lineTo(x + 20, y + 16); bot.lineTo(x + 66, y + 16); bot.lineTo(x + 66, y); bot.closePath();
+        bot.moveTo(x, y + 16); bot.lineTo(x + 20, y + 32); bot.lineTo(x + 66, y + 32); bot.lineTo(x + 66, y + 16); bot.closePath();
         g.setColor(lower);
         g.fill(bot);
     }
