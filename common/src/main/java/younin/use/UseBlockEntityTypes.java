@@ -80,13 +80,15 @@ public final class UseBlockEntityTypes {
                     .build(null));
 
     /** 北京路线牌（墙上 / 立柱，无灯）：BE 继承 MTR 原版，绑定 USE 自己的方块。 */
-    public static final RegistrySupplier<BlockEntityType<younin.use.block.BlockRouteSignBj.TileWall>> ROUTE_SIGN_BJ_WALL =
-            BLOCK_ENTITY_TYPES.register("route_sign_bj_wall", () -> BlockEntityType.Builder
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static final RegistrySupplier<BlockEntityType<mtr.block.BlockRouteSignBase.TileEntityRouteSignBase>> ROUTE_SIGN_BJ_WALL =
+            BLOCK_ENTITY_TYPES.register("route_sign_bj_wall", () -> (BlockEntityType) BlockEntityType.Builder
                     .of(younin.use.block.BlockRouteSignBj.TileWall::new, UseItems.ROUTE_SIGN_BJ_WALL.get())
                     .build(null));
-    public static final RegistrySupplier<BlockEntityType<younin.use.block.BlockRouteSignBj.TileWall>> ROUTE_SIGN_BJ_STANDING =
-            BLOCK_ENTITY_TYPES.register("route_sign_bj_standing", () -> BlockEntityType.Builder
-                    .of(younin.use.block.BlockRouteSignBj.TileWall::new, UseItems.ROUTE_SIGN_BJ_STANDING.get())
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static final RegistrySupplier<BlockEntityType<mtr.block.BlockRouteSignBase.TileEntityRouteSignBase>> ROUTE_SIGN_BJ_STANDING =
+            BLOCK_ENTITY_TYPES.register("route_sign_bj_standing", () -> (BlockEntityType) BlockEntityType.Builder
+                    .of(younin.use.block.BlockRouteSignBj.TileStanding::new, UseItems.ROUTE_SIGN_BJ_STANDING.get())
                     .build(null));
 
     private UseBlockEntityTypes() {

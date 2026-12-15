@@ -3,7 +3,7 @@ package younin.use.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mtr.block.BlockRouteSignBase;
-import younin.use.block.BlockRouteSignBj;
+
 import mtr.block.BlockStationNameBase;
 import mtr.client.ClientData;
 import mtr.client.IDrawing;
@@ -37,7 +37,7 @@ import java.util.Map;
  *
  * <p>数据全部来自 MTR 客户端缓存：站台 id（刷子配置）→ 线路 / 站序 / 换乘 / 终点。</p>
  */
-public class RenderRouteSignBj extends BlockEntityRendererMapper<BlockRouteSignBj.TileWall> implements IGui {
+public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.BlockRouteSignBase.TileEntityRouteSignBase> implements IGui {
 
     // 与 MTR RenderRouteSign 完全一致的牌面几何
     private static final float SIDE = 2.5F / 16;
@@ -45,13 +45,14 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<BlockRouteSignB
     private static final float MIDDLE = 13F / 16;
     private static final float TOP = 15.5F / 16;
     private static final float TEXTURE_BREAK = MIDDLE / (MIDDLE - BOTTOM + 1);
+    private boolean loggedMissing;
 
     public RenderRouteSignBj(BlockEntityRendererProvider.Context context) {
         super(context.getBlockEntityRenderDispatcher());
     }
 
     @Override
-    public void render(BlockRouteSignBj.TileWall entity, float tickDelta, PoseStack matrices,
+    public void render(mtr.block.BlockRouteSignBase.TileEntityRouteSignBase entity, float tickDelta, PoseStack matrices,
                        MultiBufferSource vertexConsumers, int light, int overlay) {
         final BlockGetter world = entity.getLevel();
         if (world == null) {
@@ -64,18 +65,34 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<BlockRouteSignB
             return;
         }
 
-        final Station station = RailwayData.getStation(ClientData.STATIONS, ClientData.DATA_CACHE, pos);
-        if (station == null) {
+        // 站台：优先用 BE 里存的 platformId 直接取对应站台（用户已刷子选中），
+        // 失败再退回按方块位置找站台——牌挂在墙上时位置查找可能为空。
+        final long platformId = entity.getPlatformId();
+        Platform platform = ClientData.DATA_CACHE.platformIdMap.get(platformId);
+        Station station = platform == null ? null : ClientData.DATA_CACHE.platformIdToStation.get(platformId);
+        if (platform == null || station == null) {
+            final Station stationAtPos = RailwayData.getStation(ClientData.STATIONS, ClientData.DATA_CACHE, pos);
+            if (stationAtPos != null) {
+                final Map<Long, Platform> platforms = ClientData.DATA_CACHE.requestStationIdToPlatforms(stationAtPos.id);
+                if (platforms != null) {
+                    for (final Map.Entry<Long, Platform> entry : platforms.entrySet()) {
+                        if (platform == null) {
+                            platform = entry.getValue();
+                        }
+                    }
+                    station = stationAtPos;
+                }
+            }
+        }
+        if (platform == null || station == null) {
+            if (!loggedMissing) {
+                younin.use.Use.LOGGER.warn("[USE] route-sign no platform: pos={} platformId={} platform={} station={}",
+                        pos, platformId, platform != null, station != null);
+                loggedMissing = true;
+            }
             return;
         }
-        final Map<Long, Platform> platforms = ClientData.DATA_CACHE.requestStationIdToPlatforms(station.id);
-        if (platforms == null || platforms.isEmpty()) {
-            return;
-        }
-        final Platform platform = platforms.get(entity.getPlatformId());
-        if (platform == null) {
-            return;
-        }
+        loggedMissing = false;
 
         // 线路：优先取经过本站台的线路
         Route route = null;
@@ -206,7 +223,7 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<BlockRouteSignB
     }
 
     @Override
-    public boolean shouldRenderOffScreen(BlockRouteSignBj.TileWall blockEntity) {
+    public boolean shouldRenderOffScreen(mtr.block.BlockRouteSignBase.TileEntityRouteSignBase blockEntity) {
         return true;
     }
 }

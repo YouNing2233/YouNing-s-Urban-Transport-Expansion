@@ -31,7 +31,7 @@ public final class BlockRouteSignBj {
     public static class Standing extends BlockRouteSignStandingMetal {
         @Override
         public BlockEntityMapper createBlockEntity(BlockPos pos, BlockState state) {
-            return new TileWall(pos, state);
+            return new TileStanding(pos, state);
         }
     }
 
