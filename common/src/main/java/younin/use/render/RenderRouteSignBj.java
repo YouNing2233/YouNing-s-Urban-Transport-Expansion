@@ -27,6 +27,8 @@ import younin.use.client.RouteSignCanvas;
 import younin.use.client.RouteSignTextures;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -45,7 +47,15 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
     private static final float MIDDLE = 13F / 16;
     private static final float TOP = 15.5F / 16;
     private static final float TEXTURE_BREAK = MIDDLE / (MIDDLE - BOTTOM + 1);
-    private boolean loggedMissing;
+    private static final Set<BlockPos> DIAG = new HashSet<>();
+
+    private static void diag(BlockPos pos, String stage, Object... args) {
+        if (DIAG.add(pos.immutable())) {
+            younin.use.Use.LOGGER.warn("[USE] route-sign stage={} pos={} " +
+                    String.join(" ", java.util.Arrays.stream(args).map(a -> String.valueOf(a)).toArray(String[]::new)),
+                    stage, pos);
+        }
+    }
 
     public RenderRouteSignBj(BlockEntityRendererProvider.Context context) {
         super(context.getBlockEntityRenderDispatcher());
@@ -55,15 +65,19 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
     public void render(mtr.block.BlockRouteSignBase.TileEntityRouteSignBase entity, float tickDelta, PoseStack matrices,
                        MultiBufferSource vertexConsumers, int light, int overlay) {
         final BlockGetter world = entity.getLevel();
+        diag(entity.getBlockPos(), "0-called be=" + entity.getClass().getSimpleName());
         if (world == null) {
+            diag(entity.getBlockPos(), "1-no-world");
             return;
         }
         final BlockPos pos = entity.getBlockPos();
         final BlockState state = world.getBlockState(pos);
         final Direction facing = mtr.block.IBlock.getStatePropertySafe(state, BlockStationNameBase.FACING);
         if (RenderTrains.shouldNotRender(pos, RenderTrains.maxTrainRenderDistance, facing)) {
+            diag(pos, "2-culled facing=" + facing);
             return;
         }
+        diag(pos, "3-pass-cull facing=" + facing + " state=" + state);
 
         // 站台：优先用 BE 里存的 platformId 直接取对应站台（用户已刷子选中），
         // 失败再退回按方块位置找站台——牌挂在墙上时位置查找可能为空。
@@ -84,15 +98,10 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
                 }
             }
         }
+        diag(pos, "4-platform platformId=" + platformId + " platform=" + (platform != null) + " station=" + (station != null));
         if (platform == null || station == null) {
-            if (!loggedMissing) {
-                younin.use.Use.LOGGER.warn("[USE] route-sign no platform: pos={} platformId={} platform={} station={}",
-                        pos, platformId, platform != null, station != null);
-                loggedMissing = true;
-            }
             return;
         }
-        loggedMissing = false;
 
         // 线路：优先取经过本站台的线路
         Route route = null;
@@ -102,6 +111,7 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
                 break;
             }
         }
+        diag(pos, "5-route route=" + (route != null ? route.name : "null"));
         if (route == null || route.platformIds.isEmpty()) {
             return;
         }
@@ -118,6 +128,7 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
 
         final RouteSignCanvas.LineInfo line = toLineInfo(route);
         final List<RouteSignCanvas.Stop> stops = buildStops(route, currentIndex, forward);
+        diag(pos, "6-stops n=" + stops.size() + " arrow=" + arrowDirection);
         if (stops.isEmpty()) {
             return;
         }
