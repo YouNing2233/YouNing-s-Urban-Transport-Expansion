@@ -73,8 +73,10 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
         final BlockPos pos = entity.getBlockPos();
         final BlockState state = world.getBlockState(pos);
         final Direction facing = mtr.block.IBlock.getStatePropertySafe(state, BlockStationNameBase.FACING);
-        if (RenderTrains.shouldNotRender(pos, RenderTrains.maxTrainRenderDistance, facing)) {
-            diag(pos, "2-culled facing=" + facing);
+        // 不做 MTR 的背面剔除：其朝向判定依赖牌面朝向语义，取错会把正面当背面剔除，
+        // 表现就是只剩模型黑条白底。改为只按距离剔除（去掉方向参数）。
+        if (RenderTrains.shouldNotRender(pos, RenderTrains.maxTrainRenderDistance, null)) {
+            diag(pos, "2-culled-by-distance");
             return;
         }
         diag(pos, "3-pass-cull facing=" + facing + " state=" + state);
