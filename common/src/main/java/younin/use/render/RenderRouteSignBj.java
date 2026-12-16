@@ -81,45 +81,50 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
         }
         diag(pos, "3-pass-cull facing=" + facing + " state=" + state);
 
-        // 站台：优先用 BE 里存的 platformId 直接取对应站台（用户已刷子选中），
-        // 失败再退回按方块位置找站台——牌挂在墙上时位置查找可能为空。
-        final long platformId = entity.getPlatformId();
-        Platform platform = ClientData.DATA_CACHE.platformIdMap.get(platformId);
-        Station station = platform == null ? null : ClientData.DATA_CACHE.platformIdToStation.get(platformId);
-        if (platform == null || station == null) {
-            final Station stationAtPos = RailwayData.getStation(ClientData.STATIONS, ClientData.DATA_CACHE, pos);
-            if (stationAtPos != null) {
-                final Map<Long, Platform> platforms = ClientData.DATA_CACHE.requestStationIdToPlatforms(stationAtPos.id);
-                if (platforms != null) {
-                    for (final Map.Entry<Long, Platform> entry : platforms.entrySet()) {
-                        if (platform == null) {
-                            platform = entry.getValue();
-                        }
-                    }
+        // 站台：优先用 BE 里刷子选中的 platformId；未选（0）或选中站台找不到线路时，
+        // 回退到方块所在站台——牌挂墙上时位置查找可能为空，故两者都试。
+        final long selectedId = entity.getPlatformId();
+        Platform platform = selectedId == 0 ? null : ClientData.DATA_CACHE.platformIdMap.get(selectedId);
+        Station station = platform == null ? null : ClientData.DATA_CACHE.platformIdToStation.get(selectedId);
+
+        final Station stationAtPos = RailwayData.getStation(ClientData.STATIONS, ClientData.DATA_CACHE, pos);
+        final Map<Long, Platform> platformsAtPos = stationAtPos == null ? null
+                : ClientData.DATA_CACHE.requestStationIdToPlatforms(stationAtPos.id);
+
+        // 找线路：先试选中的站台，再试方块所在站台的每个站台
+        Route route = findRoute(platform);
+        if (route == null && platformsAtPos != null) {
+            for (final Map.Entry<Long, Platform> entry : platformsAtPos.entrySet()) {
+                route = findRoute(entry.getValue());
+                if (route != null) {
+                    platform = entry.getValue();
                     station = stationAtPos;
+                    break;
                 }
             }
         }
-        diag(pos, "4-platform platformId=" + platformId + " platform=" + (platform != null) + " station=" + (station != null));
-        if (platform == null || station == null) {
+        if (route == null && stationAtPos != null) {
+            station = stationAtPos;
+        }
+        diag(pos, "4-platform selected=" + selectedId + " platform=" + (platform != null)
+                + " station=" + (station != null));
+        if (platform == null || station == null || route == null || route.platformIds.isEmpty()) {
+            diag(pos, "5-route-fail route=null");
             return;
         }
+        diag(pos, "5-route route=" + route.name);
 
-        // 线路：优先取经过本站台的线路
-        Route route = null;
-        for (final Route candidate : ClientData.ROUTES) {
-            if (candidate != null && !candidate.isHidden && candidate.containsPlatformId(platform.id)) {
-                route = candidate;
-                break;
-            }
-        }
-        diag(pos, "5-route route=" + (route != null ? route.name : "null"));
-        if (route == null || route.platformIds.isEmpty()) {
-            return;
-        }
-        final int currentIndex = route.getPlatformIdIndex(platform.id);
+        int currentIndex = route.getPlatformIdIndex(platform.id);
         if (currentIndex < 0) {
-            return;
+            // 站台不在该线路上（选的站台与线路不匹配）→ 用方块所在站台的第一个匹配站台
+            currentIndex = 0;
+            for (int i = 0; i < route.platformIds.size(); i++) {
+                final Station s = ClientData.DATA_CACHE.platformIdToStation.get(route.platformIds.get(i).platformId);
+                if (s != null && s.id == station.id) {
+                    currentIndex = i;
+                    break;
+                }
+            }
         }
 
         // 方向：ARROW_DIRECTION bit0=左、bit1=右；刷子点上半格 cycle 0→1→2→3，
@@ -220,6 +225,19 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
                     transferCn, transferEn, index == currentIndex));
         }
         return result;
+    }
+
+    /** 找经过该站台的第一条可见线路。 */
+    private static Route findRoute(Platform platform) {
+        if (platform == null) {
+            return null;
+        }
+        for (final Route candidate : ClientData.ROUTES) {
+            if (candidate != null && !candidate.isHidden && candidate.containsPlatformId(platform.id)) {
+                return candidate;
+            }
+        }
+        return null;
     }
 
     private static RouteSignCanvas.LineInfo toLineInfo(Route route) {
