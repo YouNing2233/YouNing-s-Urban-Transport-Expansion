@@ -153,7 +153,7 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
         final VertexConsumer headerVc = vertexConsumers.getBuffer(MoreRenderLayers.getExterior(
                 RouteSignTextures.header(destCn, destEn, line, arrowDirection)));
         IDrawing.drawTexture(matrices, headerVc, 1 - SIDE, TOP + (isTop ? 0 : 1), 0,
-                SIDE, MIDDLE + (isTop ? 0 : 1), 0, 0, 0, 1, 1, facing.getOpposite(), -1, light);
+                SIDE, MIDDLE + (isTop ? 0 : 1), 0, 0, 0, 1, 1, facing, -1, light);
 
         // 线路图（下半格，UV 在上下半之间按 TEXTURE_BREAK 切开，照抄原版）
         final VertexConsumer mapVc = vertexConsumers.getBuffer(MoreRenderLayers.getExterior(
@@ -162,7 +162,7 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
                 1 - SIDE, isTop ? 0 : BOTTOM, 0,
                 SIDE, isTop ? 0 : BOTTOM, 0,
                 SIDE, MIDDLE + (isTop ? 0 : 1), 0,
-                0, 0, isTop ? TEXTURE_BREAK : 1, 1, facing.getOpposite(), -1, light);
+                0, 0, isTop ? TEXTURE_BREAK : 1, 1, facing, -1, light);
 
         matrices.popPose();
     }
