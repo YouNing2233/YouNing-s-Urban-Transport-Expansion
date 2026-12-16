@@ -47,10 +47,10 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
     private static final float MIDDLE = 13F / 16;
     private static final float TOP = 15.5F / 16;
     private static final float TEXTURE_BREAK = MIDDLE / (MIDDLE - BOTTOM + 1);
-    private static final Set<BlockPos> DIAG = new HashSet<>();
+    private static final Set<String> DIAG = new HashSet<>();
 
     private static void diag(BlockPos pos, String stage, Object... args) {
-        if (DIAG.add(pos.immutable())) {
+        if (DIAG.add(pos + "|" + stage)) {
             younin.use.Use.LOGGER.warn("[USE] route-sign stage={} pos={} " +
                     String.join(" ", java.util.Arrays.stream(args).map(a -> String.valueOf(a)).toArray(String[]::new)),
                     stage, pos);
