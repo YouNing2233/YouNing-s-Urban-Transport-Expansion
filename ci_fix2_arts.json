@@ -1,0 +1,45 @@
+{
+  "total_count": 2,
+  "artifacts": [
+    {
+      "id": 17215230310,
+      "node_id": "MDg6QXJ0aWZhY3QxNzIxNTIzMDMxMA==",
+      "name": "fabric",
+      "size_in_bytes": 17881794,
+      "url": "https://api.github.com/repos/YouNing2233/YouNing-s-Urban-Transport-Expansion/actions/artifacts/17215230310",
+      "archive_download_url": "https://api.github.com/repos/YouNing2233/YouNing-s-Urban-Transport-Expansion/actions/artifacts/17215230310/zip",
+      "expired": false,
+      "digest": "sha256:0377755e128eb0210fbacb8ba9d6e9f5614769820707bed023f671e59ce48a4b",
+      "created_at": "2026-12-18T09:52:38Z",
+      "updated_at": "2026-12-18T09:52:38Z",
+      "expires_at": "2027-03-18T09:51:29Z",
+      "workflow_run": {
+        "id": 50270216826,
+        "repository_id": 1474226897,
+        "head_repository_id": 1474226897,
+        "head_branch": "main",
+        "head_sha": "a2e7ebbd23263217336b1382fe97e7c472d3842c"
+      }
+    },
+    {
+      "id": 17214857499,
+      "node_id": "MDg6QXJ0aWZhY3QxNzIxNDg1NzQ5OQ==",
+      "name": "forge",
+      "size_in_bytes": 17916346,
+      "url": "https://api.github.com/repos/YouNing2233/YouNing-s-Urban-Transport-Expansion/actions/artifacts/17214857499",
+      "archive_download_url": "https://api.github.com/repos/YouNing2233/YouNing-s-Urban-Transport-Expansion/actions/artifacts/17214857499/zip",
+      "expired": false,
+      "digest": "sha256:ad195ee9b5d16ca1c45eb270da82253369e6136f75850936498e2d415c9602f9",
+      "created_at": "2026-12-18T09:52:39Z",
+      "updated_at": "2026-12-18T09:52:39Z",
+      "expires_at": "2027-03-18T09:51:29Z",
+      "workflow_run": {
+        "id": 50270216826,
+        "repository_id": 1474226897,
+        "head_repository_id": 1474226897,
+        "head_branch": "main",
+        "head_sha": "a2e7ebbd23263217336b1382fe97e7c472d3842c"
+      }
+    }
+  ]
+}

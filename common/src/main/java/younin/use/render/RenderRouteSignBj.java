@@ -46,6 +46,12 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
     private static final float MIDDLE = 13F / 16;
     private static final float TOP = 15.5F / 16;
     /**
+     * 双格路线牌由 UPPER/LOWER 两个方块实体各渲染一次，地图必须按 UV 切成两段：
+     * UPPER 画纹理上部（占地图世界高度的 0.8125/1.15625），LOWER 画下部，
+     * 两段在世界空间首尾相接不重叠。否则两半各画整张地图 → 内容摞在一起。
+     */
+    private static final float TEXTURE_BREAK = MIDDLE / (MIDDLE - BOTTOM + 1);
+    /**
      * 牌面局部坐标系中的绘制深度（与 MTR RenderRouteSign 一致：0.43125）。
      * 牌面模型正面在局部 z=0.434375（14.95/16），绘制平面必须更小才在模型前方，
      * 否则会被金属背板整面遮住，表现就是「只有模型、没有任何贴图」。
@@ -141,15 +147,23 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
         IDrawing.drawTexture(matrices, headerVc, 1 - SIDE - SIDE_INSET, TOP + (isTop ? 0 : 1), 0,
                 SIDE + SIDE_INSET, MIDDLE + (isTop ? 0 : 1), 0, 0, 0, 1, 1, facing.getOpposite(), -1, light);
 
-        // 线路图：本项目贴图是独立的整张竖版纹理（站点沿 y 轴、站名横排），
-        // 不能照抄 MTR 原版那套「横版贴图 + UV 旋转 90°」的四点式写法，
-        // 否则会二次旋转，站名/色条/换乘标全部侧倒。改为与顶栏一致的两点式直贴，
-        // UV 完整 0..1 铺满下半格。
+        // 线路图：竖版纹理（站点沿 y 轴），用两点式直贴避免原版四点式的 90° 旋转。
+        // 关键：双格牌的 UPPER/LOWER 两个实体都会渲染，几何在世界空间会重叠于
+        // y∈[1, MIDDLE+1]。必须按 TEXTURE_BREAK 把纹理切成上下两段——
+        // UPPER 画纹理 v∈[0, TEXTURE_BREAK]、几何 y∈[0, MIDDLE]；
+        // LOWER 画纹理 v∈[TEXTURE_BREAK, 1]、几何 y∈[BOTTOM, 1]。
+        // 两段在世界空间首尾相接不重叠，拼成完整地图；否则两半各画整张图就会摞在一起。
         final VertexConsumer mapVc = vertexConsumers.getBuffer(MoreRenderLayers.getExterior(
                 RouteSignTextures.map(platform.id, stops, line)));
-        IDrawing.drawTexture(matrices, mapVc, 1 - SIDE - SIDE_INSET, MIDDLE + (isTop ? 0 : 1), 0,
-                SIDE + SIDE_INSET, isTop ? 0 : BOTTOM, 0,
-                0, 0, 1, 1, facing.getOpposite(), -1, light);
+        final float mx1 = 1 - SIDE - SIDE_INSET;
+        final float mx2 = SIDE + SIDE_INSET;
+        if (isTop) {
+            IDrawing.drawTexture(matrices, mapVc, mx1, MIDDLE, 0, mx2, 0, 0,
+                    0, 0, 1, TEXTURE_BREAK, facing.getOpposite(), -1, light);
+        } else {
+            IDrawing.drawTexture(matrices, mapVc, mx1, 1, 0, mx2, BOTTOM, 0,
+                    0, TEXTURE_BREAK, 1, 1, facing.getOpposite(), -1, light);
+        }
 
         matrices.popPose();
     }
