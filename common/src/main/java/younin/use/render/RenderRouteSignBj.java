@@ -190,12 +190,23 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
         final int from = Math.max(0, center - 3);
         final int to = Math.min(order.size(), center + 5);
         final List<RouteSignCanvas.Stop> result = new ArrayList<>();
+        long lastStationId = -1;
         for (int i = from; i < to; i++) {
             final int index = order.get(i);
             final long platformId = platforms.get(index).platformId;
             final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
             if (station == null) {
                 continue;
+            }
+            // 同一车站在线路上可能有多个平台（上下行/岛式两侧），窗口会把它们
+            // 连续加入，表现为牌面连续两站同名（用户反馈「港滨科创园」重复/重叠）。
+            // 连续同名站只保留一个；若后来者才是当前站，则替换前一个以保住高亮标记。
+            if (!result.isEmpty() && lastStationId == station.id) {
+                if (index == currentIndex) {
+                    result.remove(result.size() - 1);
+                } else {
+                    continue;
+                }
             }
             final String[] name = splitName(station.name);
             final List<String> transferCn = new ArrayList<>();
@@ -236,6 +247,7 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
             }
             result.add(new RouteSignCanvas.Stop(name[0], name.length > 1 ? name[1] : "",
                     transferCn, transferEn, index == currentIndex));
+            lastStationId = station.id;
         }
         return result;
     }

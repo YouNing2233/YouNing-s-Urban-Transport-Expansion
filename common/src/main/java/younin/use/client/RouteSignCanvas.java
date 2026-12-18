@@ -250,21 +250,23 @@ public final class RouteSignCanvas {
         final Color lower = group % 2 == 0 ? new Color(0xF28A1A) : new Color(0xF03C60);
         drawTransferArrow(g, 178, y - 14, upper, lower);
 
-        // 换乘文字紧贴该站：每条占 34 高（中文 + 英文），两条错开 34 不重叠。
-        // 当前站左上有双上箭头（y-21 起），故当前站文字改画在站点下方（y+8 起）。
+        // 换乘文字紧贴该站：每条「中文 + 英文」两行（中文基线 ty、英文 ty+13），
+        // 两条错开 32，使上一条英文底与下一条中文顶留出约 5px、不再叠压。
+        // 文字宽度收窄到 65/72，避开当前站 x154 起的红色双上箭头。
+        // 当前站文字画在站点下方（y+4 起），整体底 y+50 与下一站顶 y+52 不相交。
         final int count = Math.min(2, stop.transfersCn().size());
-        final float startY = stop.current() ? y + 8F : y - 37F;
+        final float startY = stop.current() ? y + 4F : y - 37F;
         for (int k = 0; k < count; k++) {
             final String raw = stop.transfersCn().get(k);
             final String name = raw.endsWith("号线") ? raw.substring(0, raw.length() - 2) : raw;
             final String cn = "换乘" + name + "号线";
             final String en = "Transfer to " + (k < stop.transfersEn().size() ? stop.transfersEn().get(k) : "");
-            final float ty = startY + k * 34F;
+            final float ty = startY + k * 32F;
             g.setColor(passed ? PASSED_GRAY : BLACK);
-            g.setFont(fitFont(g, cnFont(), 14F, cn, 90F, 9F));
+            g.setFont(fitFont(g, cnFont(), 14F, cn, 65F, 9F));
             g.drawString(cn, 85, ty);
-            g.setFont(fitFont(g, enFont(), 10F, en, 100F, 7F));
-            g.drawString(en, 85, ty + 18F);
+            g.setFont(fitFont(g, enFont(), 10F, en, 72F, 7F));
+            g.drawString(en, 85, ty + 13F);
         }
     }
 
