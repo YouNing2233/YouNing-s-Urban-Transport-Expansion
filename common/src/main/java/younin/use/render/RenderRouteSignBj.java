@@ -43,7 +43,6 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
     private static final float BOTTOM = 10.5F / 16;
     private static final float MIDDLE = 13F / 16;
     private static final float TOP = 15.5F / 16;
-    private static final float TEXTURE_BREAK = MIDDLE / (MIDDLE - BOTTOM + 1);
     /**
      * 牌面局部坐标系中的绘制深度（与 MTR RenderRouteSign 一致：0.43125）。
      * 牌面模型正面在局部 z=0.434375（14.95/16），绘制平面必须更小才在模型前方，
@@ -140,14 +139,15 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
         IDrawing.drawTexture(matrices, headerVc, 1 - SIDE, TOP + (isTop ? 0 : 1), 0,
                 SIDE, MIDDLE + (isTop ? 0 : 1), 0, 0, 0, 1, 1, facing.getOpposite(), -1, light);
 
-        // 线路图（下半格，UV 在上下半之间按 TEXTURE_BREAK 切开，照抄原版）
+        // 线路图：本项目贴图是独立的整张竖版纹理（站点沿 y 轴、站名横排），
+        // 不能照抄 MTR 原版那套「横版贴图 + UV 旋转 90°」的四点式写法，
+        // 否则会二次旋转，站名/色条/换乘标全部侧倒。改为与顶栏一致的两点式直贴，
+        // UV 完整 0..1 铺满下半格。
         final VertexConsumer mapVc = vertexConsumers.getBuffer(MoreRenderLayers.getExterior(
                 RouteSignTextures.map(stops, line)));
         IDrawing.drawTexture(matrices, mapVc, 1 - SIDE, MIDDLE + (isTop ? 0 : 1), 0,
-                1 - SIDE, isTop ? 0 : BOTTOM, 0,
                 SIDE, isTop ? 0 : BOTTOM, 0,
-                SIDE, MIDDLE + (isTop ? 0 : 1), 0,
-                0, 0, isTop ? TEXTURE_BREAK : 1, 1, facing.getOpposite(), -1, light);
+                0, 0, 1, 1, facing.getOpposite(), -1, light);
 
         matrices.popPose();
     }
