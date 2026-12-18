@@ -40,6 +40,8 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
 
     // 与 MTR RenderRouteSign 完全一致的牌面几何
     private static final float SIDE = 2.5F / 16;
+    /** 贴图左右各向内收，避免绘制内容压住金属底板的边框（用户反馈「往外点」）。 */
+    private static final float SIDE_INSET = 0.02F;
     private static final float BOTTOM = 10.5F / 16;
     private static final float MIDDLE = 13F / 16;
     private static final float TOP = 15.5F / 16;
@@ -135,18 +137,18 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
 
         // 方向条（上半格）
         final VertexConsumer headerVc = vertexConsumers.getBuffer(MoreRenderLayers.getExterior(
-                RouteSignTextures.header(destCn, destEn, line, arrowDirection)));
-        IDrawing.drawTexture(matrices, headerVc, 1 - SIDE, TOP + (isTop ? 0 : 1), 0,
-                SIDE, MIDDLE + (isTop ? 0 : 1), 0, 0, 0, 1, 1, facing.getOpposite(), -1, light);
+                RouteSignTextures.header(platform.id, destCn, destEn, line, arrowDirection)));
+        IDrawing.drawTexture(matrices, headerVc, 1 - SIDE - SIDE_INSET, TOP + (isTop ? 0 : 1), 0,
+                SIDE + SIDE_INSET, MIDDLE + (isTop ? 0 : 1), 0, 0, 0, 1, 1, facing.getOpposite(), -1, light);
 
         // 线路图：本项目贴图是独立的整张竖版纹理（站点沿 y 轴、站名横排），
         // 不能照抄 MTR 原版那套「横版贴图 + UV 旋转 90°」的四点式写法，
         // 否则会二次旋转，站名/色条/换乘标全部侧倒。改为与顶栏一致的两点式直贴，
         // UV 完整 0..1 铺满下半格。
         final VertexConsumer mapVc = vertexConsumers.getBuffer(MoreRenderLayers.getExterior(
-                RouteSignTextures.map(stops, line)));
-        IDrawing.drawTexture(matrices, mapVc, 1 - SIDE, MIDDLE + (isTop ? 0 : 1), 0,
-                SIDE, isTop ? 0 : BOTTOM, 0,
+                RouteSignTextures.map(platform.id, stops, line)));
+        IDrawing.drawTexture(matrices, mapVc, 1 - SIDE - SIDE_INSET, MIDDLE + (isTop ? 0 : 1), 0,
+                SIDE + SIDE_INSET, isTop ? 0 : BOTTOM, 0,
                 0, 0, 1, 1, facing.getOpposite(), -1, light);
 
         matrices.popPose();
@@ -190,7 +192,23 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
                     ClientData.DATA_CACHE.stationIdToRoutes.get(station.id);
             if (routesAtStation != null) {
                 for (final mtr.client.ClientCache.ColorNameTuple tuple : routesAtStation.values()) {
-                    if (tuple == null || tuple.color == route.color || tuple.name.equals(route.name)) {
+                    if (tuple == null) {
+                        continue;
+                    }
+                    // 排除本线路自身：MTR 的 route.color 可能带 alpha 高字节，
+                    // ColorNameTuple.color 是纯 RGB，必须只比较低 24 位；同时按
+                    // 线路号（去前缀数字）比对名称，双保险避免「换乘 X 号线」显示自己。
+                    if ((tuple.color & 0x00FFFFFF) == (route.color & 0x00FFFFFF)) {
+                        continue;
+                    }
+                    final String[] currentParts = route.name.split("\\|");
+                    final String currentNumber = currentParts.length > 0
+                            ? currentParts[0].replaceAll("[^0-9A-Za-z]", "") : "";
+                    final String[] selfParts = tuple.name.split("\\|");
+                    final String selfNumber = selfParts.length > 0
+                            ? selfParts[0].replaceAll("[^0-9A-Za-z]", "") : "";
+                    if (tuple.name.equals(route.name)
+                            || (!currentNumber.isEmpty() && currentNumber.equals(selfNumber))) {
                         continue;
                     }
                     final String[] parts = tuple.name.split("\\|");

@@ -36,8 +36,11 @@ public final class RouteSignTextures {
         };
     }
 
-    public static ResourceLocation header(String destCn, String destEn, RouteSignCanvas.LineInfo line, int arrowMask) {
-        final String key = destCn + '|' + destEn + '|' + (line == null ? "" : line.number() + line.suffix() + line.latin() + line.color()) + '|' + arrowMask;
+    public static ResourceLocation header(long platformId, String destCn, String destEn, RouteSignCanvas.LineInfo line, int arrowMask) {
+        // 加入 platformId：不同站台即使站名/线路/箭头完全相同，也必须各自烤图，
+        // 否则刷子换站台后 BE 的 platformId 变了但缓存复用旧纹理，牌面不更新。
+        final String key = platformId + '|' + destCn + '|' + destEn + '|'
+                + (line == null ? "" : line.number() + line.suffix() + line.latin() + line.color()) + '|' + arrowMask;
         final ResourceLocation cached = HEAD_CACHE.get(key);
         if (cached != null) {
             return cached;
@@ -48,8 +51,9 @@ public final class RouteSignTextures {
         return id;
     }
 
-    public static ResourceLocation map(List<RouteSignCanvas.Stop> stops, RouteSignCanvas.LineInfo line) {
+    public static ResourceLocation map(long platformId, List<RouteSignCanvas.Stop> stops, RouteSignCanvas.LineInfo line) {
         final StringBuilder key = new StringBuilder();
+        key.append(platformId).append('|');
         if (stops != null) {
             for (final RouteSignCanvas.Stop stop : stops) {
                 key.append(stop.cn()).append('/').append(stop.en()).append('/')

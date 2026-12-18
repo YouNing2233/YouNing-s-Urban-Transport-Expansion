@@ -92,9 +92,11 @@ public final class RouteSignCanvas {
 
         final String cn = "开往 " + stripStation(destCn) + " 站";
         final String en = "To " + (destEn == null ? "" : destEn);
-        final float textX = left ? 114F : 70F;
+        // 文字起点固定 114：左箭头占 12..86、左版徽章占 345..445、右版徽章占 7..107，
+        // 114 起既不压徽章也不压箭头。此前 right 版用 70 会与左侧徽章重叠。
+        final float textX = 114F;
         g.setColor(Color.WHITE);
-        g.setFont(fitFont(g, cnFont(), 50F, cn, left ? 220F : 260F, 30F));
+        g.setFont(fitFont(g, cnFont(), 50F, cn, 230F, 30F));
         g.drawString(cn, textX, 48F);
         g.setFont(fitFont(g, enFont(), 22F, en, 160F, 12F));
         g.drawString(en, textX, 83F);
@@ -190,6 +192,7 @@ public final class RouteSignCanvas {
             final boolean passed = y > cy;
             if (stop.current()) {
                 drawCurrent(g, stop, y);
+                drawCurrentTransfers(g, stop, y);
             } else if (i < 2 && !stop.transfersCn().isEmpty()) {
                 drawTransfer(g, stop, y, passed, i);
             } else {
@@ -248,6 +251,32 @@ public final class RouteSignCanvas {
         drawNames(g, stop, y, BLACK);
     }
 
+    /**
+     * 本站（当前站）的换乘文字。参考基准原本本站不画，用户要求补上。
+     * 当前站左侧 x154..180 是红色双上箭头（cy-21 起），上一站英文在 cy-81，
+     * 故本站换乘文字压缩为紧凑双行：起点 cy-72、每条间距 24、英文行 +12，
+     * 整体落在 cy-72..cy-36，既不压箭头也不压上一站文字。
+     */
+    private static void drawCurrentTransfers(Graphics2D g, Stop stop, float y) {
+        if (stop.transfersCn().isEmpty()) {
+            return;
+        }
+        final int count = Math.min(2, stop.transfersCn().size());
+        final float startY = y - 72F;
+        for (int k = 0; k < count; k++) {
+            final String raw = stop.transfersCn().get(k);
+            final String name = raw.endsWith("号线") ? raw.substring(0, raw.length() - 2) : raw;
+            final String cn = "换乘" + name + "号线";
+            final String en = "Transfer to " + (k < stop.transfersEn().size() ? stop.transfersEn().get(k) : "");
+            final float ty = startY + k * 24F;
+            g.setColor(BLACK);
+            g.setFont(fitFont(g, cnFont(), 13F, cn, 90F, 9F));
+            g.drawString(cn, 85, ty);
+            g.setFont(fitFont(g, enFont(), 9F, en, 100F, 7F));
+            g.drawString(en, 85, ty + 12F);
+        }
+    }
+
     private static void drawCurrent(Graphics2D g, Stop stop, float y) {
         g.setColor(Color.WHITE);
         g.fillOval(218, (int) (y - 19), 38, 38);
@@ -256,13 +285,22 @@ public final class RouteSignCanvas {
         g.drawOval(218, (int) (y - 19), 38, 38);
         g.fillOval(229, (int) (y - 8), 16, 16);
 
+        // 当前站高亮框：字号与普通站名完全一致（中文 BOLD 30F / 英文 14F，
+        // 已含 dengxian 字体的 1.25 倍补偿）。此前用 24F+fit 到 60 宽会被压到
+        // 14F，明显小于其它站名。红框宽度按文字自适应，保证文字不被裁切。
+        final Font cnF = cnFont().deriveFont(Font.BOLD, 30F);
+        final Font enF = enFont().deriveFont(Font.PLAIN, 14F);
+        final FontMetrics cnM = g.getFontMetrics(cnF);
+        final FontMetrics enM = g.getFontMetrics(enF);
+        final float boxW = Math.max(101F,
+                Math.max(cnM.stringWidth(stop.cn()), enM.stringWidth(stop.en())) + 16F);
         g.setColor(CURRENT_RED);
-        g.fill(new RoundRectangle2D.Float(265, y - 29, 101, 54, 16, 16));
+        g.fill(new RoundRectangle2D.Float(265, y - 29, boxW, 54, 16, 16));
         g.setColor(Color.WHITE);
-        g.setFont(fitFont(g, cnFont(), 24F, stop.cn(), 60F, 14F));
-        g.drawString(stop.cn(), 270, y - 1);
-        g.setFont(fitFont(g, enFont(), 14F, stop.en(), 60F, 9F));
-        g.drawString(stop.en(), 270, y + 20);
+        g.setFont(cnF);
+        g.drawString(stop.cn(), 273, y - 1);
+        g.setFont(enF);
+        g.drawString(stop.en(), 273, y + 20);
     }
 
     private static void drawNames(Graphics2D g, Stop stop, float y, Color color) {
