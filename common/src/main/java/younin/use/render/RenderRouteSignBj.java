@@ -27,9 +27,6 @@ import younin.use.client.RouteSignCanvas;
 import younin.use.client.RouteSignTextures;
 
 import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -47,15 +44,12 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
     private static final float MIDDLE = 13F / 16;
     private static final float TOP = 15.5F / 16;
     private static final float TEXTURE_BREAK = MIDDLE / (MIDDLE - BOTTOM + 1);
-    private static final Set<String> DIAG = new HashSet<>();
-
-    private static void diag(BlockPos pos, String stage, Object... args) {
-        if (DIAG.add(pos + "|" + stage)) {
-            younin.use.Use.LOGGER.warn("[USE] route-sign stage={} pos={} " +
-                    String.join(" ", java.util.Arrays.stream(args).map(a -> String.valueOf(a)).toArray(String[]::new)),
-                    stage, pos);
-        }
-    }
+    /**
+     * 牌面局部坐标系中的绘制深度（与 MTR RenderRouteSign 一致：0.43125）。
+     * 牌面模型正面在局部 z=0.434375（14.95/16），绘制平面必须更小才在模型前方，
+     * 否则会被金属背板整面遮住，表现就是「只有模型、没有任何贴图」。
+     */
+    private static final float DRAW_Z = 0.43125F;
 
     public RenderRouteSignBj(BlockEntityRendererProvider.Context context) {
         super(context.getBlockEntityRenderDispatcher());
@@ -65,21 +59,17 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
     public void render(mtr.block.BlockRouteSignBase.TileEntityRouteSignBase entity, float tickDelta, PoseStack matrices,
                        MultiBufferSource vertexConsumers, int light, int overlay) {
         final BlockGetter world = entity.getLevel();
-        diag(entity.getBlockPos(), "0-called be=" + entity.getClass().getSimpleName());
         if (world == null) {
-            diag(entity.getBlockPos(), "1-no-world");
             return;
         }
         final BlockPos pos = entity.getBlockPos();
         final BlockState state = world.getBlockState(pos);
         final Direction facing = mtr.block.IBlock.getStatePropertySafe(state, BlockStationNameBase.FACING);
-        // 不做 MTR 的背面剔除：其朝向判定依赖牌面朝向语义，取错会把正面当背面剔除，
-        // 表现就是只剩模型黑条白底。改为只按距离剔除（去掉方向参数）。
+        // 只按距离剔除：传 null 方向等于关闭 MTR 的牌面背面剔除，避免朝向语义取反时
+        // 把正面误剔掉；牌面本身已被模型背板遮挡背面，无需额外剔除。
         if (RenderTrains.shouldNotRender(pos, RenderTrains.maxTrainRenderDistance, null)) {
-            diag(pos, "2-culled-by-distance");
             return;
         }
-        diag(pos, "3-pass-cull facing=" + facing + " state=" + state);
 
         // 站台：优先用 BE 里刷子选中的 platformId；未选（0）或选中站台找不到线路时，
         // 回退到方块所在站台——牌挂墙上时位置查找可能为空，故两者都试。
@@ -106,13 +96,9 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
         if (route == null && stationAtPos != null) {
             station = stationAtPos;
         }
-        diag(pos, "4-platform selected=" + selectedId + " platform=" + (platform != null)
-                + " station=" + (station != null));
         if (platform == null || station == null || route == null || route.platformIds.isEmpty()) {
-            diag(pos, "5-route-fail route=null");
             return;
         }
-        diag(pos, "5-route route=" + route.name);
 
         int currentIndex = route.getPlatformIdIndex(platform.id);
         if (currentIndex < 0) {
@@ -135,7 +121,6 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
 
         final RouteSignCanvas.LineInfo line = toLineInfo(route);
         final List<RouteSignCanvas.Stop> stops = buildStops(route, currentIndex, forward);
-        diag(pos, "6-stops n=" + stops.size() + " arrow=" + arrowDirection);
         if (stops.isEmpty()) {
             return;
         }
@@ -147,13 +132,13 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
         matrices.pushPose();
         matrices.translate(0.5, 0, 0.5);
         UtilitiesClient.rotateYDegrees(matrices, -facing.toYRot());
-        matrices.translate(-0.5, 0, 0.4375 - SMALL_OFFSET * 2);
+        matrices.translate(-0.5, 0, DRAW_Z);
 
         // 方向条（上半格）
         final VertexConsumer headerVc = vertexConsumers.getBuffer(MoreRenderLayers.getExterior(
                 RouteSignTextures.header(destCn, destEn, line, arrowDirection)));
         IDrawing.drawTexture(matrices, headerVc, 1 - SIDE, TOP + (isTop ? 0 : 1), 0,
-                SIDE, MIDDLE + (isTop ? 0 : 1), 0, 0, 0, 1, 1, facing, -1, light);
+                SIDE, MIDDLE + (isTop ? 0 : 1), 0, 0, 0, 1, 1, facing.getOpposite(), -1, light);
 
         // 线路图（下半格，UV 在上下半之间按 TEXTURE_BREAK 切开，照抄原版）
         final VertexConsumer mapVc = vertexConsumers.getBuffer(MoreRenderLayers.getExterior(
@@ -162,12 +147,10 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
                 1 - SIDE, isTop ? 0 : BOTTOM, 0,
                 SIDE, isTop ? 0 : BOTTOM, 0,
                 SIDE, MIDDLE + (isTop ? 0 : 1), 0,
-                0, 0, isTop ? TEXTURE_BREAK : 1, 1, facing, -1, light);
+                0, 0, isTop ? TEXTURE_BREAK : 1, 1, facing.getOpposite(), -1, light);
 
         matrices.popPose();
     }
-
-    private static final float SMALL_OFFSET = 0.001F;
 
     /**
      * 按运行方向排列站点，当前站固定在索引 3（与美术基准一致）：前面 3 站为开往方向，
