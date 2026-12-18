@@ -40,8 +40,6 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
 
     // 与 MTR RenderRouteSign 完全一致的牌面几何
     private static final float SIDE = 2.5F / 16;
-    /** 贴图左右各向内收，避免绘制内容压住金属底板的边框（用户反馈「往外点」）。 */
-    private static final float SIDE_INSET = 0.02F;
     private static final float BOTTOM = 10.5F / 16;
     private static final float MIDDLE = 13F / 16;
     private static final float TOP = 15.5F / 16;
@@ -144,8 +142,8 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
         // 方向条（上半格）
         final VertexConsumer headerVc = vertexConsumers.getBuffer(MoreRenderLayers.getExterior(
                 RouteSignTextures.header(platform.id, destCn, destEn, line, arrowDirection)));
-        IDrawing.drawTexture(matrices, headerVc, 1 - SIDE - SIDE_INSET, TOP + (isTop ? 0 : 1), 0,
-                SIDE + SIDE_INSET, MIDDLE + (isTop ? 0 : 1), 0, 0, 0, 1, 1, facing.getOpposite(), -1, light);
+        IDrawing.drawTexture(matrices, headerVc, 1 - SIDE, TOP + (isTop ? 0 : 1), 0,
+                SIDE, MIDDLE + (isTop ? 0 : 1), 0, 0, 0, 1, 1, facing.getOpposite(), -1, light);
 
         // 线路图：竖版纹理（站点沿 y 轴），用两点式直贴避免原版四点式的 90° 旋转。
         // 关键：双格牌的 UPPER/LOWER 两个实体都会渲染，几何在世界空间会重叠于
@@ -155,8 +153,8 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
         // 两段在世界空间首尾相接不重叠，拼成完整地图；否则两半各画整张图就会摞在一起。
         final VertexConsumer mapVc = vertexConsumers.getBuffer(MoreRenderLayers.getExterior(
                 RouteSignTextures.map(platform.id, stops, line)));
-        final float mx1 = 1 - SIDE - SIDE_INSET;
-        final float mx2 = SIDE + SIDE_INSET;
+        final float mx1 = 1 - SIDE;
+        final float mx2 = SIDE;
         if (isTop) {
             IDrawing.drawTexture(matrices, mapVc, mx1, MIDDLE, 0, mx2, 0, 0,
                     0, 0, 1, TEXTURE_BREAK, facing.getOpposite(), -1, light);

@@ -179,22 +179,26 @@ public final class RouteSignCanvas {
         g.setPaint(new GradientPaint(203, grayTop, new Color(0x5C5C5C), 244, grayBottom, new Color(0x404040)));
         g.fill(gray);
 
-        // 换乘双色左向箭头（每组两行，上线路色/亮色、下换乘色）
-        drawTransferArrow(g, 178, ys[0] - 14, lc, new Color(0xF28A1A));
-        drawTransferArrow(g, 178, ys[1] - 14, new Color(0xF59E20), new Color(0xF03C60));
-
         // 缺口左侧红色双上箭头 ^^（x154-180, y 当前站-21 起）
         drawDoubleChevron(g, 154, cy - 21);
 
+        // 换乘元素改为数据驱动：哪个站有换乘，就在那个站画循环圆标 + 双色箭头 +
+        // 紧贴该站的换乘文字。此前双色箭头无条件画在前两站、文字固定挤在左侧中部，
+        // 导致「文字不在换乘站旁」且「换乘站没有循环圆标」。
+        int transferGroup = 0;
         for (int i = 0; i < n; i++) {
             final Stop stop = stops.get(i);
             final float y = ys[i];
             final boolean passed = y > cy;
+            final boolean hasTransfer = !stop.transfersCn().isEmpty();
             if (stop.current()) {
                 drawCurrent(g, stop, y);
-                drawCurrentTransfers(g, stop, y);
-            } else if (i < 2 && !stop.transfersCn().isEmpty()) {
-                drawTransfer(g, stop, y, passed, i);
+                if (hasTransfer) {
+                    drawTransferDecor(g, stop, y, passed, lc, transferGroup++);
+                }
+            } else if (hasTransfer) {
+                drawTransferDecor(g, stop, y, passed, lc, transferGroup++);
+                drawNames(g, stop, y, passed ? PASSED_GRAY : BLACK);
             } else {
                 drawPlain(g, stop, y, passed);
             }
@@ -222,8 +226,14 @@ public final class RouteSignCanvas {
         drawNames(g, stop, y, passed ? PASSED_GRAY : BLACK);
     }
 
-    private static void drawTransfer(Graphics2D g, Stop stop, float y, boolean passed, int index) {
-        // 换乘圆标：用用户给的 transfer.png（黑白循环双箭头），染成 MTR 线路色，圆心 (236,y)
+    /**
+     * 换乘装饰（数据驱动）：循环圆标 + 双色箭头 + 紧贴该站的换乘文字。
+     * 哪个站有换乘就在哪个站画，文字贴在该站 y 附近，不再固定挤在左侧中部。
+     * @param group 该换乘站是第几组换乘（用于双色箭头配色）
+     */
+    private static void drawTransferDecor(Graphics2D g, Stop stop, float y, boolean passed,
+                                          Color lineColor, int group) {
+        // 循环圆标：transfer.png 黑白循环双箭头，染成红色（已驶过段为灰），圆心 (236,y)
         final BufferedImage icon = transferIcon(passed ? PASSED_GRAY : new Color(0xD4202E));
         if (icon != null) {
             g.drawImage(icon, 217, (int) (y - 19), 38, 38, null);
@@ -235,45 +245,26 @@ public final class RouteSignCanvas {
             g.drawOval(217, (int) (y - 19), 38, 38);
         }
 
-        // 左侧换乘文字：每个换乘站两条（中文 14 粗 / 英文 10）
-        final float[] ty = index == 0 ? new float[]{163, 202} : new float[]{264, 303};
-        for (int k = 0; k < Math.min(2, stop.transfersCn().size()); k++) {
-            final String raw = stop.transfersCn().get(k);
-            final String name = raw.endsWith("号线") ? raw.substring(0, raw.length() - 2) : raw;
-            final String cn = "换乘" + name + "号线";
-            final String en = "Transfer to " + (k < stop.transfersEn().size() ? stop.transfersEn().get(k) : "");
-            g.setColor(passed ? PASSED_GRAY : BLACK);
-            g.setFont(fitFont(g, cnFont(), 14F, cn, 90F, 9F));
-            g.drawString(cn, 85, ty[k]);
-            g.setFont(fitFont(g, enFont(), 10F, en, 100F, 7F));
-            g.drawString(en, 85, ty[k] + 18);
-        }
-        drawNames(g, stop, y, BLACK);
-    }
+        // 双色左向箭头：贴在该站左侧（x178, y-14），配色按换乘组交替
+        final Color upper = group % 2 == 0 ? lineColor : new Color(0xF59E20);
+        final Color lower = group % 2 == 0 ? new Color(0xF28A1A) : new Color(0xF03C60);
+        drawTransferArrow(g, 178, y - 14, upper, lower);
 
-    /**
-     * 本站（当前站）的换乘文字。参考基准原本本站不画，用户要求补上。
-     * 当前站左侧 x154..180 是红色双上箭头（cy-21 起），上一站英文在 cy-81，
-     * 故本站换乘文字压缩为紧凑双行：起点 cy-72、每条间距 24、英文行 +12，
-     * 整体落在 cy-72..cy-36，既不压箭头也不压上一站文字。
-     */
-    private static void drawCurrentTransfers(Graphics2D g, Stop stop, float y) {
-        if (stop.transfersCn().isEmpty()) {
-            return;
-        }
+        // 换乘文字紧贴该站：每条占 34 高（中文 + 英文），两条错开 34 不重叠。
+        // 当前站左上有双上箭头（y-21 起），故当前站文字改画在站点下方（y+8 起）。
         final int count = Math.min(2, stop.transfersCn().size());
-        final float startY = y - 72F;
+        final float startY = stop.current() ? y + 8F : y - 37F;
         for (int k = 0; k < count; k++) {
             final String raw = stop.transfersCn().get(k);
             final String name = raw.endsWith("号线") ? raw.substring(0, raw.length() - 2) : raw;
             final String cn = "换乘" + name + "号线";
             final String en = "Transfer to " + (k < stop.transfersEn().size() ? stop.transfersEn().get(k) : "");
-            final float ty = startY + k * 24F;
-            g.setColor(BLACK);
-            g.setFont(fitFont(g, cnFont(), 13F, cn, 90F, 9F));
+            final float ty = startY + k * 34F;
+            g.setColor(passed ? PASSED_GRAY : BLACK);
+            g.setFont(fitFont(g, cnFont(), 14F, cn, 90F, 9F));
             g.drawString(cn, 85, ty);
-            g.setFont(fitFont(g, enFont(), 9F, en, 100F, 7F));
-            g.drawString(en, 85, ty + 12F);
+            g.setFont(fitFont(g, enFont(), 10F, en, 100F, 7F));
+            g.drawString(en, 85, ty + 18F);
         }
     }
 
