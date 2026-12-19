@@ -237,7 +237,6 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
             final String[] name = splitName(station.name);
             final List<String> transferCn = new ArrayList<>();
             final List<String> transferEn = new ArrayList<>();
-            final List<Integer> transferColor = new ArrayList<>();
             final Map<Integer, mtr.client.ClientCache.ColorNameTuple> routesAtStation =
                     ClientData.DATA_CACHE.stationIdToRoutes.get(station.id);
             if (routesAtStation != null) {
@@ -269,14 +268,11 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
                     if (!transferCn.contains(cn)) {
                         transferCn.add(cn);
                         transferEn.add(en);
-                        // 换乘圆标按被换乘线路的颜色染色，避免所有圆标都染成本线红色
-                        // 而被误认为「换乘自己」。
-                        transferColor.add(tuple.color & 0x00FFFFFF);
                     }
                 }
             }
             result.add(new RouteSignCanvas.Stop(name[0], name.length > 1 ? name[1] : "",
-                    transferCn, transferEn, transferColor, index == currentIndex));
+                    transferCn, transferEn, index == currentIndex));
             lastStationId = station.id;
         }
         return result;

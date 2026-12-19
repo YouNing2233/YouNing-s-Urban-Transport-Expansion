@@ -43,6 +43,7 @@ public final class RouteSignCanvas {
     private static final Color NAVY = new Color(0x0F1F50);
     private static final Color EDGE = new Color(0x273662);
     private static final Color CURRENT_RED = new Color(0xF0101D);
+    private static final Color RING_RED = new Color(0xD2302E);
     private static final Color PASSED_GRAY = new Color(0x4A4A48);
     private static final Color BLACK = new Color(0x111111);
 
@@ -56,12 +57,11 @@ public final class RouteSignCanvas {
     }
 
     /**
-     * @param transfersCn    换乘线路显示名（已带「号线」或原样名称，如「1号线」「未命名」）
-     * @param transfersEn    换乘线路英文名（可为空）
-     * @param transfersColor 换乘线路颜色（RGB，不含 alpha），与上面两个列表一一对应
+     * @param transfersCn 换乘线路显示名（已带「号线」或原样名称，如「1号线」「未命名」）
+     * @param transfersEn 换乘线路英文名（可为空）
      */
     public record Stop(String cn, String en, List<String> transfersCn, List<String> transfersEn,
-                       List<Integer> transfersColor, boolean current) {
+                       boolean current) {
     }
 
     // ── 顶栏 ────────────────────────────────────────────────
@@ -228,7 +228,7 @@ public final class RouteSignCanvas {
     }
 
     private static void drawPlain(Graphics2D g, Stop stop, float y, boolean passed) {
-        final Color ring = passed ? PASSED_GRAY : new Color(0xD2302E);
+        final Color ring = passed ? PASSED_GRAY : RING_RED;
         g.setColor(Color.WHITE);
         g.fillOval(218, (int) (y - 19), 38, 38);
         g.setColor(ring);
@@ -253,18 +253,18 @@ public final class RouteSignCanvas {
                 : (group % 2 == 0 ? new Color(0xF28A1A) : new Color(0xF03C60));
         drawTransferArrow(g, 178, y - 14, upper, lower);
 
-        // 循环圆标画在箭头之上：白底保持白，黑色圆环/循环箭头染「被换乘线路」的颜色。
-        // 此前硬编码红色，任何换乘都染成本线（11号线）的红，看起来像「换乘自己」。
-        final int transferRgb = stop.transfersColor() != null && !stop.transfersColor().isEmpty()
-                ? stop.transfersColor().get(0) : 0xD4202E;
-        final Color iconColor = passed ? PASSED_GRAY : new Color(transferRgb);
-        final BufferedImage icon = transferIcon(iconColor);
+        // 循环圆标是站点节点本身（替代普通站的红/白圆环），沿用本线站点圆环配色：
+        // 当前站用高亮红、其余未驶过站用普通圆环红、已驶过段置灰。
+        // 「换乘图标显示自己」仅指换乘箭头（自线路已从换乘列表过滤，非换乘站不再画箭头），
+        // 圆标不需要按被换乘线路染色。
+        final Color ringColor = passed ? PASSED_GRAY : (stop.current() ? CURRENT_RED : RING_RED);
+        final BufferedImage icon = transferIcon(ringColor);
         if (icon != null) {
             g.drawImage(icon, 217, (int) (y - 19), 38, 38, null);
         } else {
             g.setColor(Color.WHITE);
             g.fillOval(217, (int) (y - 19), 38, 38);
-            g.setColor(iconColor);
+            g.setColor(ringColor);
             g.setStroke(new BasicStroke(4F));
             g.drawOval(217, (int) (y - 19), 38, 38);
         }
