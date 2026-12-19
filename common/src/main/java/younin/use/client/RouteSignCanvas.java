@@ -57,11 +57,12 @@ public final class RouteSignCanvas {
     }
 
     /**
-     * @param transfersCn 换乘线路显示名（已带「号线」或原样名称，如「1号线」「未命名」）
-     * @param transfersEn 换乘线路英文名（可为空）
+     * @param transfersCn    换乘线路显示名（已带「号线」或原样名称，如「1号线」「未命名」）
+     * @param transfersEn    换乘线路英文名（可为空）
+     * @param transfersColor 换乘线路颜色（RGB，不含 alpha），取自 MTR Route.color，与上面两个列表一一对应
      */
     public record Stop(String cn, String en, List<String> transfersCn, List<String> transfersEn,
-                       boolean current) {
+                       List<Integer> transfersColor, boolean current) {
     }
 
     // ── 顶栏 ────────────────────────────────────────────────
@@ -196,7 +197,6 @@ public final class RouteSignCanvas {
         // 换乘元素改为数据驱动：哪个站有换乘，就在那个站画循环圆标 + 双色箭头 +
         // 紧贴该站的换乘文字。此前双色箭头无条件画在前两站、文字固定挤在左侧中部，
         // 导致「文字不在换乘站旁」且「换乘站没有循环圆标」。
-        int transferGroup = 0;
         for (int i = 0; i < n; i++) {
             final Stop stop = stops.get(i);
             final float y = ys[i];
@@ -205,10 +205,10 @@ public final class RouteSignCanvas {
             if (stop.current()) {
                 drawCurrent(g, stop, y);
                 if (hasTransfer) {
-                    drawTransferDecor(g, stop, y, passed, lc, transferGroup++);
+                    drawTransferDecor(g, stop, y, passed);
                 }
             } else if (hasTransfer) {
-                drawTransferDecor(g, stop, y, passed, lc, transferGroup++);
+                drawTransferDecor(g, stop, y, passed);
                 drawNames(g, stop, y, passed ? PASSED_GRAY : BLACK);
             } else {
                 drawPlain(g, stop, y, passed);
@@ -242,15 +242,17 @@ public final class RouteSignCanvas {
      * 哪个站有换乘就在哪个站画，文字贴在该站 y 附近，不再固定挤在左侧中部。
      * 绘制顺序遵循基准 DOM：箭头在前、圆标在后（圆标压住箭头右端，形成
      * 「箭头指向圆标」的层级）；此前圆标先画被箭头盖掉大半。
-     * @param group 该换乘站是第几组换乘（用于双色箭头配色）
      */
-    private static void drawTransferDecor(Graphics2D g, Stop stop, float y, boolean passed,
-                                          Color lineColor, int group) {
-        // 双色左向箭头先画（下层）：x178, y-14；已驶过段整体置灰，与灰文字/灰圆标一致
-        final Color upper = passed ? new Color(0x6E6E6C)
-                : (group % 2 == 0 ? lineColor : new Color(0xF59E20));
-        final Color lower = passed ? PASSED_GRAY
-                : (group % 2 == 0 ? new Color(0xF28A1A) : new Color(0xF03C60));
+    private static void drawTransferDecor(Graphics2D g, Stop stop, float y, boolean passed) {
+        // 双色左向箭头先画（下层）：x178, y-14；已驶过段整体置灰，与灰文字/灰圆标一致。
+        // 箭头颜色取自 MTR 中各换乘线路的真实 Route.color（与屏蔽门吊板换乘指针同一套取数）：
+        // 单条换乘线时上半用线路原色、下半用同色暗阶保持双色层次；
+        // 两条换乘线时上/下半分别用第一、第二条线的颜色，不再用美术固定的橙/粉装饰色。
+        final List<Integer> cols = stop.transfersColor();
+        final int first = cols != null && !cols.isEmpty() ? cols.get(0) : 0xD2302E;
+        final int second = cols != null && cols.size() > 1 ? cols.get(1) : shade(first, 0.72F);
+        final Color upper = passed ? new Color(0x6E6E6C) : new Color(first);
+        final Color lower = passed ? PASSED_GRAY : new Color(second);
         drawTransferArrow(g, 178, y - 14, upper, lower);
 
         // 循环圆标是站点节点本身（替代普通站的红/白圆环），沿用本线站点圆环配色：
@@ -359,6 +361,14 @@ public final class RouteSignCanvas {
         final Color c = new Color(color);
         return new Color(Math.min(255, (int) (c.getRed() * 1.3)),
                 Math.min(255, (int) (c.getGreen() * 1.3)), Math.min(255, (int) (c.getBlue() * 1.3)));
+    }
+
+    /** 同色暗阶：用于单条换乘线时构成箭头的下半色。 */
+    private static int shade(int rgb, float factor) {
+        final int r = Math.round(((rgb >> 16) & 0xFF) * factor);
+        final int gg = Math.round(((rgb >> 8) & 0xFF) * factor);
+        final int b = Math.round((rgb & 0xFF) * factor);
+        return (Math.min(255, r) << 16) | (Math.min(255, gg) << 8) | Math.min(255, b);
     }
 
     // ── 工具 ──────────────────────────────────────────────────

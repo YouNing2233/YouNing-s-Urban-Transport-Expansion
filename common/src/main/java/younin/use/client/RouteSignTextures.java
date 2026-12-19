@@ -58,6 +58,7 @@ public final class RouteSignTextures {
             for (final RouteSignCanvas.Stop stop : stops) {
                 key.append(stop.cn()).append('/').append(stop.en()).append('/')
                         .append(stop.transfersCn()).append('/').append(stop.transfersEn()).append('/')
+                        .append(stop.transfersColor()).append('/')
                         .append(stop.current() ? '1' : '0').append(';');
             }
         }
