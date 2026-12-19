@@ -227,13 +227,22 @@ public final class RouteSignCanvas {
     }
 
     /**
-     * 换乘装饰（数据驱动）：循环圆标 + 双色箭头 + 紧贴该站的换乘文字。
+     * 换乘装饰（数据驱动）：双色箭头 → 循环圆标 → 紧贴该站的换乘文字。
      * 哪个站有换乘就在哪个站画，文字贴在该站 y 附近，不再固定挤在左侧中部。
+     * 绘制顺序遵循基准 DOM：箭头在前、圆标在后（圆标压住箭头右端，形成
+     * 「箭头指向圆标」的层级）；此前圆标先画被箭头盖掉大半。
      * @param group 该换乘站是第几组换乘（用于双色箭头配色）
      */
     private static void drawTransferDecor(Graphics2D g, Stop stop, float y, boolean passed,
                                           Color lineColor, int group) {
-        // 循环圆标：transfer.png 黑白循环双箭头，染成红色（已驶过段为灰），圆心 (236,y)
+        // 双色左向箭头先画（下层）：x178, y-14；已驶过段整体置灰，与灰文字/灰圆标一致
+        final Color upper = passed ? new Color(0x6E6E6C)
+                : (group % 2 == 0 ? lineColor : new Color(0xF59E20));
+        final Color lower = passed ? PASSED_GRAY
+                : (group % 2 == 0 ? new Color(0xF28A1A) : new Color(0xF03C60));
+        drawTransferArrow(g, 178, y - 14, upper, lower);
+
+        // 循环圆标画在箭头之上：transfer.png 白底保持白，黑色圆环/循环箭头染线路色
         final BufferedImage icon = transferIcon(passed ? PASSED_GRAY : new Color(0xD4202E));
         if (icon != null) {
             g.drawImage(icon, 217, (int) (y - 19), 38, 38, null);
@@ -245,17 +254,16 @@ public final class RouteSignCanvas {
             g.drawOval(217, (int) (y - 19), 38, 38);
         }
 
-        // 双色左向箭头：贴在该站左侧（x178, y-14），配色按换乘组交替
-        final Color upper = group % 2 == 0 ? lineColor : new Color(0xF59E20);
-        final Color lower = group % 2 == 0 ? new Color(0xF28A1A) : new Color(0xF03C60);
-        drawTransferArrow(g, 178, y - 14, upper, lower);
-
         // 换乘文字紧贴该站：每条「中文 + 英文」两行（中文基线 ty、英文 ty+13），
         // 两条错开 32，使上一条英文底与下一条中文顶留出约 5px、不再叠压。
-        // 文字宽度收窄到 65/72，避开当前站 x154 起的红色双上箭头。
-        // 当前站文字画在站点下方（y+4 起），整体底 y+50 与下一站顶 y+52 不相交。
+        // 基准：中文 14px 粗、英文 10px。普通站从 x=85 起、宽限 104；
+        // 当前站双上箭头在 x154..180，文字左移到 x=52 起以保持 14px 不被压缩。
         final int count = Math.min(2, stop.transfersCn().size());
-        final float startY = stop.current() ? y + 4F : y - 37F;
+        final boolean cur = stop.current();
+        final float startY = cur ? y + 4F : y - 37F;
+        final float textX = cur ? 52F : 85F;
+        final float maxW = cur ? 100F : 104F;
+        final Font cnBold = cnFont().deriveFont(Font.BOLD);
         for (int k = 0; k < count; k++) {
             final String raw = stop.transfersCn().get(k);
             final String name = raw.endsWith("号线") ? raw.substring(0, raw.length() - 2) : raw;
@@ -263,10 +271,10 @@ public final class RouteSignCanvas {
             final String en = "Transfer to " + (k < stop.transfersEn().size() ? stop.transfersEn().get(k) : "");
             final float ty = startY + k * 32F;
             g.setColor(passed ? PASSED_GRAY : BLACK);
-            g.setFont(fitFont(g, cnFont(), 14F, cn, 65F, 9F));
-            g.drawString(cn, 85, ty);
-            g.setFont(fitFont(g, enFont(), 10F, en, 72F, 7F));
-            g.drawString(en, 85, ty + 13F);
+            g.setFont(fitFont(g, cnBold, 14F, cn, maxW, 9F));
+            g.drawString(cn, textX, ty);
+            g.setFont(fitFont(g, enFont(), 10F, en, maxW, 7F));
+            g.drawString(en, textX, ty + 13F);
         }
     }
 
@@ -387,8 +395,10 @@ public final class RouteSignCanvas {
     }
 
     /**
-     * transfer.png 结构：圆外透明、圆内黑底、双箭头为白色。
-     * 染色为：白色箭头→线路色、黑底→白色（白圆 + 彩色双箭头），圆外保持透明。
+     * transfer.png 结构：圆外透明、圆内白底、圆环与循环双箭头为黑色。
+     * 染色：白底保持白色、黑色圆环/箭头 → 线路色（白圆 + 彩色循环双箭头），圆外透明。
+     * 此前把白底染成线路色、黑色染成白，得到「红底白标」，与基准的
+     * 「白圆 + 彩色圆环箭头」正好相反。
      */
     private static BufferedImage transferIcon(Color color) {
         if (transferImg == null) transferImg = loadImage("textures/block/transfer.png");
@@ -404,8 +414,8 @@ public final class RouteSignCanvas {
                     out.setRGB(x, y, 0); // 圆外透明
                     continue;
                 }
-                final int lum = (argb & 0xFF) * 299 / 1000 + ((argb >> 8) & 0xFF) * 587 / 1000 + ((argb >> 16) & 0xFF) * 114 / 1000;
-                final int rgb = lum > 128 ? ((r << 16) | (g << 8) | b) : 0xFFFFFF;
+                final int lum = (argb & 0xFF) * 114 / 1000 + ((argb >> 8) & 0xFF) * 587 / 1000 + ((argb >> 16) & 0xFF) * 299 / 1000;
+                final int rgb = lum > 128 ? 0xFFFFFF : ((r << 16) | (g << 8) | b);
                 out.setRGB(x, y, (0xFF << 24) | rgb);
             }
         }
