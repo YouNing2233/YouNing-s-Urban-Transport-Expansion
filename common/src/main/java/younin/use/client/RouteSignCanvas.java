@@ -245,15 +245,20 @@ public final class RouteSignCanvas {
      */
     private static void drawTransferDecor(Graphics2D g, Stop stop, float y, boolean passed) {
         // 双色左向箭头先画（下层）：x178, y-14；已驶过段整体置灰，与灰文字/灰圆标一致。
-        // 箭头颜色取自 MTR 中各换乘线路的真实 Route.color（与屏蔽门吊板换乘指针同一套取数）：
-        // 单条换乘线时上半用线路原色、下半用同色暗阶保持双色层次；
-        // 两条换乘线时上/下半分别用第一、第二条线的颜色，不再用美术固定的橙/粉装饰色。
+        // 箭头不再是固定两段：按该站可换乘线路条数等分成对应数量的横条，每条染一条换乘线
+        // 的 MTR 真实 Route.color（与屏蔽门吊板换乘指针「每线一段」同一规则）；
+        // 只有一条换乘线时整支箭头为纯色，两条/三条时依次分条上色。
         final List<Integer> cols = stop.transfersColor();
-        final int first = cols != null && !cols.isEmpty() ? cols.get(0) : 0xD2302E;
-        final int second = cols != null && cols.size() > 1 ? cols.get(1) : shade(first, 0.72F);
-        final Color upper = passed ? new Color(0x6E6E6C) : new Color(first);
-        final Color lower = passed ? PASSED_GRAY : new Color(second);
-        drawTransferArrow(g, 178, y - 14, upper, lower);
+        final int[] colors;
+        if (cols == null || cols.isEmpty()) {
+            colors = new int[]{0xD2302E};
+        } else {
+            colors = new int[cols.size()];
+            for (int k = 0; k < colors.length; k++) {
+                colors[k] = cols.get(k);
+            }
+        }
+        drawTransferArrow(g, 178, y - 14, colors, passed);
 
         // 循环圆标是站点节点本身（替代普通站的红/白圆环），沿用本线站点圆环配色：
         // 当前站用高亮红、其余未驶过站用普通圆环红、已驶过段置灰。
@@ -277,9 +282,12 @@ public final class RouteSignCanvas {
         // 每条「中文 + 英文」两行，多条错开 39（基准 m1→m2 间距 163→202）。
         // 普通站从 x=85 起、宽限 104；当前站双上箭头在 x154..180，文字左移到 x=52
         // 以保持 14px 不被压缩；当前站与普通站统一用同一纵向偏移，版式一致。
-        final int count = Math.min(2, stop.transfersCn().size());
+        final int count = Math.min(3, stop.transfersCn().size());
         final boolean cur = stop.current();
-        final float startY = y - 24F;
+        // 1~2 条换乘线沿用基准间距 39；3 条时压缩到 31 并整体上移 4px，
+        // 三组「中文+英文」落在站距 102px 之内，不压下一站站名。
+        final float spacing = count >= 3 ? 31F : 39F;
+        final float startY = count >= 3 ? y - 28F : y - 24F;
         final float textX = cur ? 52F : 85F;
         final float maxW = cur ? 100F : 104F;
         final Font cnBold = cnFont().deriveFont(Font.BOLD);
@@ -287,14 +295,14 @@ public final class RouteSignCanvas {
             // 渲染器已给出完整显示名（「1号线」「未命名」等），这里不再擅自拼「号线」。
             final String cn = "换乘" + stop.transfersCn().get(k);
             final String targetEn = k < stop.transfersEn().size() ? stop.transfersEn().get(k) : "";
-            final float ty = startY + k * 39F;
+            final float ty = startY + k * spacing;
             g.setColor(passed ? PASSED_GRAY : BLACK);
             g.setFont(fitFont(g, cnBold, 14F, cn, maxW, 9F));
             g.drawString(cn, textX, ty);
             if (targetEn != null && !targetEn.isEmpty()) {
                 final String en = "Transfer to " + targetEn;
                 g.setFont(fitFont(g, enFont(), 10F, en, maxW, 7F));
-                g.drawString(en, textX, ty + 13F);
+                g.drawString(en, textX, ty + (count >= 3 ? 11F : 13F));
             }
         }
     }
@@ -333,16 +341,31 @@ public final class RouteSignCanvas {
         g.drawString(stop.en(), 277, y + 22);
     }
 
-    /** 双色箭头带：上半 y..y+16，下半 y+16..y+32（与 HTML 两块各 16px 对齐）。 */
-    private static void drawTransferArrow(Graphics2D g, float x, float y, Color upper, Color lower) {
-        final Path2D top = new Path2D.Float();
-        top.moveTo(x, y + 16); top.lineTo(x + 20, y); top.lineTo(x + 66, y); top.lineTo(x + 66, y + 16); top.closePath();
-        g.setColor(upper);
-        g.fill(top);
-        final Path2D bot = new Path2D.Float();
-        bot.moveTo(x, y + 16); bot.lineTo(x + 20, y + 32); bot.lineTo(x + 66, y + 32); bot.lineTo(x + 66, y + 16); bot.closePath();
-        g.setColor(lower);
-        g.fill(bot);
+    /**
+     * 左向换乘箭头（x..x+66，y..y+32）：整体轮廓为一个左尖五边形，内部按换乘线路条数
+     * 横向等分成 n 条色带，第 i 条用 colors[i]；n=1 即整支纯色。已驶过段统一置灰。
+     */
+    private static void drawTransferArrow(Graphics2D g, float x, float y, int[] colors, boolean passed) {
+        final Path2D shape = new Path2D.Float();
+        shape.moveTo(x, y + 16);
+        shape.lineTo(x + 20, y);
+        shape.lineTo(x + 66, y);
+        shape.lineTo(x + 66, y + 32);
+        shape.lineTo(x + 20, y + 32);
+        shape.closePath();
+        final Area arrow = new Area(shape);
+        final int n = Math.max(1, colors.length);
+        for (int i = 0; i < n; i++) {
+            final float bandTop = y + 32F * i / n;
+            final float bandBottom = y + 32F * (i + 1) / n;
+            final Area band = new Area(arrow);
+            band.intersect(new Area(new Rectangle2D.Float(x - 1, bandTop, 70, bandBottom - bandTop)));
+            final Color c = passed
+                    ? (i % 2 == 0 ? new Color(0x6E6E6C) : PASSED_GRAY)
+                    : new Color(colors[i]);
+            g.setColor(c);
+            g.fill(band);
+        }
     }
 
     private static void drawDoubleChevron(Graphics2D g, float x, float y) {
@@ -361,14 +384,6 @@ public final class RouteSignCanvas {
         final Color c = new Color(color);
         return new Color(Math.min(255, (int) (c.getRed() * 1.3)),
                 Math.min(255, (int) (c.getGreen() * 1.3)), Math.min(255, (int) (c.getBlue() * 1.3)));
-    }
-
-    /** 同色暗阶：用于单条换乘线时构成箭头的下半色。 */
-    private static int shade(int rgb, float factor) {
-        final int r = Math.round(((rgb >> 16) & 0xFF) * factor);
-        final int gg = Math.round(((rgb >> 8) & 0xFF) * factor);
-        final int b = Math.round((rgb & 0xFF) * factor);
-        return (Math.min(255, r) << 16) | (Math.min(255, gg) << 8) | Math.min(255, b);
     }
 
     // ── 工具 ──────────────────────────────────────────────────
