@@ -239,13 +239,17 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
             // 颜色直接取 Route.color；不再用 stationIdToRoutes 的 ColorNameTuple，
             // 也不再使用美术固定的橙/粉装饰色——此前箭头颜色与该站实际换乘线全对不上。
             for (final Route other : otherRoutes(platformId, route)) {
-                final String[] parts = other.name.split("\\|", 2);
-                final String raw = parts.length > 0 ? parts[0] : "";
+                // MTR 线路名形如「3号线|Line 3||上行」（第 3 段起是方向等附加信息）。
+                // 按全部 | 切分只取前两段：此前 split("\\|", 2) 把「||上行」并进英文名，
+                // 牌面出现「Transfer to Line 3||上行」。同时防御性去掉方向后缀。
+                final String[] parts = other.name.split("\\|");
+                final String raw = stripDirection(parts.length > 0 ? parts[0] : "");
                 final String number = raw.replaceAll("[^0-9A-Za-z]", "");
                 final String cn = number.isEmpty() || raw.length() != number.length()
                         ? raw : number + "号线";
-                final String en = parts.length > 1 && !parts[1].isEmpty()
-                        ? parts[1] : (number.isEmpty() ? "" : "Line " + number);
+                final String enRaw = parts.length > 1 ? stripDirection(parts[1]) : "";
+                final String en = !enRaw.isEmpty()
+                        ? enRaw : (number.isEmpty() ? "" : "Line " + number);
                 if (!transferCn.contains(cn)) {
                     transferCn.add(cn);
                     transferEn.add(en);
@@ -332,6 +336,14 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
             }
         }
         return String.valueOf(value);
+    }
+
+    /** 去掉线路名末尾的方向后缀（上行/下行），避免把行车方向渲染进换乘线路名。 */
+    private static String stripDirection(String name) {
+        if (name == null) {
+            return "";
+        }
+        return name.trim().replaceAll("[\\s|]*(上行|下行)$", "").trim();
     }
 
     /** 行进方向的终点站：牌面方向 forward 时终点在牌面顶部（线路序首站），反向时取线路末站。 */

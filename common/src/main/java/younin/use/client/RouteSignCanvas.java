@@ -43,7 +43,6 @@ public final class RouteSignCanvas {
     private static final Color NAVY = new Color(0x0F1F50);
     private static final Color EDGE = new Color(0x273662);
     private static final Color CURRENT_RED = new Color(0xF0101D);
-    private static final Color RING_RED = new Color(0xD2302E);
     private static final Color PASSED_GRAY = new Color(0x4A4A48);
     private static final Color BLACK = new Color(0x111111);
 
@@ -108,17 +107,17 @@ public final class RouteSignCanvas {
         g.setFont(fitFont(g, enFont(), 22F, en, 160F, 12F));
         g.drawString(en, textX, 83F);
 
-        // 线路徽章 (345,24)-(444,76)，右版镜像到 (7,24)-(106,76)
+        // 线路徽章 (345,19)-(444,71)，右版镜像到 (7,19)-(106,71)：整体上移 5px（用户反馈徽章偏低）
         final float bx = left ? 345F : 7F;
         g.setColor(lc);
-        g.fill(new RoundRectangle2D.Float(bx, 24, 100, 53, 12, 12));
+        g.fill(new RoundRectangle2D.Float(bx, 19, 100, 53, 12, 12));
         g.setColor(Color.WHITE);
         final String badgeCn = line == null ? "XX线" : (line.number().isEmpty() ? line.suffix() : line.number() + line.suffix());
         final String badgeEn = line == null ? "Line XX" : line.latin();
         g.setFont(fitFont(g, cnFont(), 32F, badgeCn, 78F, 16F));
-        g.drawString(badgeCn, bx + 13F, 59F);
+        g.drawString(badgeCn, bx + 13F, 54F);
         g.setFont(fitFont(g, enFont(), 15F, badgeEn, 64F, 9F));
-        g.drawString(badgeEn, bx + 26F, 73F);
+        g.drawString(badgeEn, bx + 26F, 68F);
 
         g.dispose();
         return img;
@@ -203,15 +202,15 @@ public final class RouteSignCanvas {
             final boolean passed = y > cy;
             final boolean hasTransfer = !stop.transfersCn().isEmpty();
             if (stop.current()) {
-                drawCurrent(g, stop, y);
+                drawCurrent(g, stop, y, dark);
                 if (hasTransfer) {
-                    drawTransferDecor(g, stop, y, passed);
+                    drawTransferDecor(g, stop, y, passed, dark);
                 }
             } else if (hasTransfer) {
-                drawTransferDecor(g, stop, y, passed);
+                drawTransferDecor(g, stop, y, passed, dark);
                 drawNames(g, stop, y, passed ? PASSED_GRAY : BLACK);
             } else {
-                drawPlain(g, stop, y, passed);
+                drawPlain(g, stop, y, passed, dark);
             }
         }
         g.dispose();
@@ -227,13 +226,16 @@ public final class RouteSignCanvas {
         return ys;
     }
 
-    private static void drawPlain(Graphics2D g, Stop stop, float y, boolean passed) {
-        final Color ring = passed ? PASSED_GRAY : RING_RED;
+    /**
+     * 普通站圆点：线路色实心圆 + 外侧一圈细白环（用户要求，替换此前写死的白底红环）。
+     * 已驶过站圆点置灰，白环保留。
+     */
+    private static void drawPlain(Graphics2D g, Stop stop, float y, boolean passed, Color lineColor) {
+        final Color disc = passed ? PASSED_GRAY : lineColor;
         g.setColor(Color.WHITE);
         g.fillOval(218, (int) (y - 19), 38, 38);
-        g.setColor(ring);
-        g.setStroke(new BasicStroke(4F));
-        g.drawOval(218, (int) (y - 19), 38, 38);
+        g.setColor(disc);
+        g.fillOval(221, (int) (y - 16), 32, 32);
         drawNames(g, stop, y, passed ? PASSED_GRAY : BLACK);
     }
 
@@ -243,7 +245,7 @@ public final class RouteSignCanvas {
      * 绘制顺序遵循基准 DOM：箭头在前、圆标在后（圆标压住箭头右端，形成
      * 「箭头指向圆标」的层级）；此前圆标先画被箭头盖掉大半。
      */
-    private static void drawTransferDecor(Graphics2D g, Stop stop, float y, boolean passed) {
+    private static void drawTransferDecor(Graphics2D g, Stop stop, float y, boolean passed, Color lineColor) {
         // 双色左向箭头先画（下层）：x178, y-14；已驶过段整体置灰，与灰文字/灰圆标一致。
         // 箭头不再是固定两段：按该站可换乘线路条数等分成对应数量的横条，每条染一条换乘线
         // 的 MTR 真实 Route.color（与屏蔽门吊板换乘指针「每线一段」同一规则）；
@@ -260,11 +262,9 @@ public final class RouteSignCanvas {
         }
         drawTransferArrow(g, 178, y - 14, colors, passed);
 
-        // 循环圆标是站点节点本身（替代普通站的红/白圆环），沿用本线站点圆环配色：
-        // 当前站用高亮红、其余未驶过站用普通圆环红、已驶过段置灰。
-        // 「换乘图标显示自己」仅指换乘箭头（自线路已从换乘列表过滤，非换乘站不再画箭头），
-        // 圆标不需要按被换乘线路染色。
-        final Color ringColor = passed ? PASSED_GRAY : (stop.current() ? CURRENT_RED : RING_RED);
+        // 循环圆标是站点节点本身（替代普通站的圆点），颜色按当前线路色渲染（用户要求）：
+        // 白底保留、黑色圆环/循环箭头染本线 Route.color；已驶过段置灰。
+        final Color ringColor = passed ? PASSED_GRAY : lineColor;
         final BufferedImage icon = transferIcon(ringColor);
         if (icon != null) {
             g.drawImage(icon, 217, (int) (y - 19), 38, 38, null);
@@ -287,7 +287,8 @@ public final class RouteSignCanvas {
         // 1~2 条换乘线沿用基准间距 39；3 条时压缩到 31 并整体上移 4px，
         // 三组「中文+英文」落在站距 102px 之内，不压下一站站名。
         final float spacing = count >= 3 ? 31F : 39F;
-        final float startY = count >= 3 ? y - 28F : y - 24F;
+        // 换乘文字相对站心再下移 6px（y-24→y-18）：用户反馈上一版仍偏上（「往下挪一点」）。
+        final float startY = count >= 3 ? y - 22F : y - 18F;
         final float textX = cur ? 52F : 85F;
         final float maxW = cur ? 100F : 104F;
         final Font cnBold = cnFont().deriveFont(Font.BOLD);
@@ -307,13 +308,14 @@ public final class RouteSignCanvas {
         }
     }
 
-    private static void drawCurrent(Graphics2D g, Stop stop, float y) {
+    /** 当前站圆点：线路色实心圆 + 外侧细白环 + 中心白点（与旧版反色但保留当前站辨识度）。 */
+    private static void drawCurrent(Graphics2D g, Stop stop, float y, Color lineColor) {
         g.setColor(Color.WHITE);
         g.fillOval(218, (int) (y - 19), 38, 38);
-        g.setColor(CURRENT_RED);
-        g.setStroke(new BasicStroke(4F));
-        g.drawOval(218, (int) (y - 19), 38, 38);
-        g.fillOval(229, (int) (y - 8), 16, 16);
+        g.setColor(lineColor);
+        g.fillOval(221, (int) (y - 16), 32, 32);
+        g.setColor(Color.WHITE);
+        g.fillOval(232, (int) (y - 5), 10, 10);
 
         // 当前站高亮框：字号与普通站名完全一致（中文 BOLD 30F / 英文 14F，
         // 已含 dengxian 字体的 1.25 倍补偿）。此前用 24F+fit 到 60 宽会被压到
