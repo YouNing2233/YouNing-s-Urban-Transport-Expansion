@@ -55,7 +55,13 @@ public final class RouteSignCanvas {
     public record LineInfo(String number, String suffix, String latin, int color) {
     }
 
-    public record Stop(String cn, String en, List<String> transfersCn, List<String> transfersEn, boolean current) {
+    /**
+     * @param transfersCn    换乘线路显示名（已带「号线」或原样名称，如「1号线」「未命名」）
+     * @param transfersEn    换乘线路英文名（可为空）
+     * @param transfersColor 换乘线路颜色（RGB，不含 alpha），与上面两个列表一一对应
+     */
+    public record Stop(String cn, String en, List<String> transfersCn, List<String> transfersEn,
+                       List<Integer> transfersColor, boolean current) {
     }
 
     // ── 顶栏 ────────────────────────────────────────────────
@@ -169,15 +175,20 @@ public final class RouteSignCanvas {
         g.setPaint(new GradientPaint(203, 142, lc, 244, redBottom, dark));
         g.fill(red);
 
-        // 灰段 x203-244 y536..934，顶端右高左低斜切 + 左下 45° 切角
+        // 灰段 x203-244，顶端紧接红段底部（右高左低斜切），底端固定在牌面下缘 934。
+        // 长度随当前站位置自适应：只有 6 站时当前站可能落在第 6 格，灰段相应变短；
+        // 此前固定 398 高，当前站靠下时会画出牌面底部被截断。
         final float grayTop = redBottom + 2F;
-        final float grayBottom = grayTop + 398F;
-        final Path2D gray = new Path2D.Float();
-        gray.moveTo(203, grayTop + 398 * 0.045F); gray.lineTo(244, grayTop);
-        gray.lineTo(244, grayBottom); gray.lineTo(203 + 41 * 0.49F, grayBottom);
-        gray.lineTo(203, grayBottom - 398 * 0.035F); gray.closePath();
-        g.setPaint(new GradientPaint(203, grayTop, new Color(0x5C5C5C), 244, grayBottom, new Color(0x404040)));
-        g.fill(gray);
+        final float grayBottom = 934F;
+        if (grayBottom - grayTop > 12F) {
+            final float len = grayBottom - grayTop;
+            final Path2D gray = new Path2D.Float();
+            gray.moveTo(203, grayTop + len * 0.045F); gray.lineTo(244, grayTop);
+            gray.lineTo(244, grayBottom); gray.lineTo(203 + 41 * 0.49F, grayBottom);
+            gray.lineTo(203, grayBottom - len * 0.035F); gray.closePath();
+            g.setPaint(new GradientPaint(203, grayTop, new Color(0x5C5C5C), 244, grayBottom, new Color(0x404040)));
+            g.fill(gray);
+        }
 
         // 缺口左侧红色双上箭头 ^^（x154-180, y 当前站-21 起）
         drawDoubleChevron(g, 154, cy - 21);
@@ -242,39 +253,47 @@ public final class RouteSignCanvas {
                 : (group % 2 == 0 ? new Color(0xF28A1A) : new Color(0xF03C60));
         drawTransferArrow(g, 178, y - 14, upper, lower);
 
-        // 循环圆标画在箭头之上：transfer.png 白底保持白，黑色圆环/循环箭头染线路色
-        final BufferedImage icon = transferIcon(passed ? PASSED_GRAY : new Color(0xD4202E));
+        // 循环圆标画在箭头之上：白底保持白，黑色圆环/循环箭头染「被换乘线路」的颜色。
+        // 此前硬编码红色，任何换乘都染成本线（11号线）的红，看起来像「换乘自己」。
+        final int transferRgb = stop.transfersColor() != null && !stop.transfersColor().isEmpty()
+                ? stop.transfersColor().get(0) : 0xD4202E;
+        final Color iconColor = passed ? PASSED_GRAY : new Color(transferRgb);
+        final BufferedImage icon = transferIcon(iconColor);
         if (icon != null) {
             g.drawImage(icon, 217, (int) (y - 19), 38, 38, null);
         } else {
             g.setColor(Color.WHITE);
             g.fillOval(217, (int) (y - 19), 38, 38);
-            g.setColor(passed ? PASSED_GRAY : new Color(0xD4202E));
+            g.setColor(iconColor);
             g.setStroke(new BasicStroke(4F));
             g.drawOval(217, (int) (y - 19), 38, 38);
         }
 
-        // 换乘文字紧贴该站：每条「中文 + 英文」两行（中文基线 ty、英文 ty+13），
-        // 两条错开 32，使上一条英文底与下一条中文顶留出约 5px、不再叠压。
-        // 基准：中文 14px 粗、英文 10px。普通站从 x=85 起、宽限 104；
-        // 当前站双上箭头在 x154..180，文字左移到 x=52 起以保持 14px 不被压缩。
+        // 换乘文字紧贴该站：对齐美术基准（基准 m1 文本盒 top=163 → 相对站心 y-37，
+        // 14px 字基线约在盒顶 +13，即 y-24；英文基线再低 13）。此前把基线直接放在
+        // y-37，整体比基准高约 13px（用户反馈「有点靠上」）。
+        // 每条「中文 + 英文」两行，多条错开 39（基准 m1→m2 间距 163→202）。
+        // 普通站从 x=85 起、宽限 104；当前站双上箭头在 x154..180，文字左移到 x=52
+        // 以保持 14px 不被压缩；当前站与普通站统一用同一纵向偏移，版式一致。
         final int count = Math.min(2, stop.transfersCn().size());
         final boolean cur = stop.current();
-        final float startY = cur ? y + 4F : y - 37F;
+        final float startY = y - 24F;
         final float textX = cur ? 52F : 85F;
         final float maxW = cur ? 100F : 104F;
         final Font cnBold = cnFont().deriveFont(Font.BOLD);
         for (int k = 0; k < count; k++) {
-            final String raw = stop.transfersCn().get(k);
-            final String name = raw.endsWith("号线") ? raw.substring(0, raw.length() - 2) : raw;
-            final String cn = "换乘" + name + "号线";
-            final String en = "Transfer to " + (k < stop.transfersEn().size() ? stop.transfersEn().get(k) : "");
-            final float ty = startY + k * 32F;
+            // 渲染器已给出完整显示名（「1号线」「未命名」等），这里不再擅自拼「号线」。
+            final String cn = "换乘" + stop.transfersCn().get(k);
+            final String targetEn = k < stop.transfersEn().size() ? stop.transfersEn().get(k) : "";
+            final float ty = startY + k * 39F;
             g.setColor(passed ? PASSED_GRAY : BLACK);
             g.setFont(fitFont(g, cnBold, 14F, cn, maxW, 9F));
             g.drawString(cn, textX, ty);
-            g.setFont(fitFont(g, enFont(), 10F, en, maxW, 7F));
-            g.drawString(en, textX, ty + 13F);
+            if (targetEn != null && !targetEn.isEmpty()) {
+                final String en = "Transfer to " + targetEn;
+                g.setFont(fitFont(g, enFont(), 10F, en, maxW, 7F));
+                g.drawString(en, textX, ty + 13F);
+            }
         }
     }
 

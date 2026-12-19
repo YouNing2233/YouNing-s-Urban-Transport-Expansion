@@ -129,9 +129,19 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
         if (stops.isEmpty()) {
             return;
         }
-        final RouteSignCanvas.Stop first = stops.get(0);
-        final String destCn = first.cn();
-        final String destEn = first.en();
+        // 终点取线路在行进方向的真正终端站，不能用窗口首站：
+        // 线路被截窗后窗口首站只是中间站（曾把「荃湾」当成终点），与 MTR 线路详情对不上。
+        final Station terminal = terminalStation(route, forward);
+        final String destCn;
+        final String destEn;
+        if (terminal != null) {
+            final String[] dn = splitName(terminal.name);
+            destCn = dn[0];
+            destEn = dn.length > 1 ? dn[1] : "";
+        } else {
+            destCn = stops.get(0).cn();
+            destEn = stops.get(0).en();
+        }
 
         final boolean isTop = mtr.block.IBlock.getStatePropertySafe(state, mtr.block.IBlock.HALF) == DoubleBlockHalf.UPPER;
         matrices.pushPose();
@@ -167,8 +177,12 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
     }
 
     /**
-     * 按运行方向排列站点，当前站固定在索引 3（与美术基准一致）：前面 3 站为开往方向，
-     * 后面为已驶过段。超过 8 站时前后各裁到能放下为止。
+     * 按牌面显示方向排列站点（牌面上方 = 行进方向前方，终点在顶；下方 = 已驶过段）。
+     *
+     * <p>线路不超过 8 站时整条线路全部显示，与 MTR 线路详情站表一一对应；
+     * 超过 8 站才以当前站为中心截 8 站窗口。此前无论线路长短都固定取
+     * center-3..center+5，6 站线路在当前站靠后时会丢掉前两站，表现为牌面
+     * 少站、终点错成中间站。</p>
      */
     private static List<RouteSignCanvas.Stop> buildStops(Route route, int currentIndex, boolean forward) {
         final List<Route.RoutePlatform> platforms = route.platformIds;
@@ -186,9 +200,21 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
         if (center < 0) {
             center = Math.min(3, order.size() - 1);
         }
-        // 取窗口：中心前最多 3 站、后最多 4 站（共 8 站）
-        final int from = Math.max(0, center - 3);
-        final int to = Math.min(order.size(), center + 5);
+        final int maxStops = 8;
+        final int from;
+        final int to;
+        if (order.size() <= maxStops) {
+            from = 0;
+            to = order.size();
+        } else {
+            from = Math.max(0, Math.min(center - 3, order.size() - maxStops));
+            to = from + maxStops;
+        }
+
+        final String[] routeParts = route.name == null ? new String[]{""} : route.name.split("\\|", 2);
+        final String routeRaw = routeParts.length > 0 ? routeParts[0] : "";
+        final String routeNumber = routeRaw.replaceAll("[^0-9A-Za-z]", "");
+
         final List<RouteSignCanvas.Stop> result = new ArrayList<>();
         long lastStationId = -1;
         for (int i = from; i < to; i++) {
@@ -211,45 +237,60 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
             final String[] name = splitName(station.name);
             final List<String> transferCn = new ArrayList<>();
             final List<String> transferEn = new ArrayList<>();
+            final List<Integer> transferColor = new ArrayList<>();
             final Map<Integer, mtr.client.ClientCache.ColorNameTuple> routesAtStation =
                     ClientData.DATA_CACHE.stationIdToRoutes.get(station.id);
             if (routesAtStation != null) {
                 for (final mtr.client.ClientCache.ColorNameTuple tuple : routesAtStation.values()) {
-                    if (tuple == null) {
+                    if (tuple == null || tuple.name == null) {
                         continue;
                     }
                     // 排除本线路自身：MTR 的 route.color 可能带 alpha 高字节，
-                    // ColorNameTuple.color 是纯 RGB，必须只比较低 24 位；同时按
-                    // 线路号（去前缀数字）比对名称，双保险避免「换乘 X 号线」显示自己。
+                    // ColorNameTuple.color 是纯 RGB，只比较低 24 位；同时比对线路名与
+                    // 线路编号，避免「换乘 X 号线」显示自己。
                     if ((tuple.color & 0x00FFFFFF) == (route.color & 0x00FFFFFF)) {
                         continue;
                     }
-                    final String[] currentParts = route.name.split("\\|");
-                    final String currentNumber = currentParts.length > 0
-                            ? currentParts[0].replaceAll("[^0-9A-Za-z]", "") : "";
-                    final String[] selfParts = tuple.name.split("\\|");
-                    final String selfNumber = selfParts.length > 0
-                            ? selfParts[0].replaceAll("[^0-9A-Za-z]", "") : "";
-                    if (tuple.name.equals(route.name)
-                            || (!currentNumber.isEmpty() && currentNumber.equals(selfNumber))) {
+                    final String[] selfParts = tuple.name.split("\\|", 2);
+                    final String selfRaw = selfParts.length > 0 ? selfParts[0] : "";
+                    final String selfNumber = selfRaw.replaceAll("[^0-9A-Za-z]", "");
+                    if (tuple.name.equals(route.name) || selfRaw.equals(routeRaw)) {
                         continue;
                     }
-                    final String[] parts = tuple.name.split("\\|");
-                    final String raw = parts.length > 0 ? parts[0] : "";
-                    final String number = raw.replaceAll("[^0-9A-Za-z]", "");
-                    final String cn = number.isEmpty() ? raw : number + "号线";
-                    final String en = parts.length > 1 ? parts[1] : ("Line " + number);
+                    if (!routeNumber.isEmpty() && routeNumber.equals(selfNumber)) {
+                        continue;
+                    }
+                    // 显示名：纯编号命名（「1」「1号线」）统一成「N号线」；
+                    // 非编号名称（「未命名」等）原样显示，不能硬拼「号线」变成「未命名号线」。
+                    final String cn = selfNumber.isEmpty() || selfRaw.length() != selfNumber.length()
+                            ? selfRaw : selfNumber + "号线";
+                    final String en = selfParts.length > 1 && !selfParts[1].isEmpty()
+                            ? selfParts[1] : (selfNumber.isEmpty() ? "" : "Line " + selfNumber);
                     if (!transferCn.contains(cn)) {
                         transferCn.add(cn);
                         transferEn.add(en);
+                        // 换乘圆标按被换乘线路的颜色染色，避免所有圆标都染成本线红色
+                        // 而被误认为「换乘自己」。
+                        transferColor.add(tuple.color & 0x00FFFFFF);
                     }
                 }
             }
             result.add(new RouteSignCanvas.Stop(name[0], name.length > 1 ? name[1] : "",
-                    transferCn, transferEn, index == currentIndex));
+                    transferCn, transferEn, transferColor, index == currentIndex));
             lastStationId = station.id;
         }
         return result;
+    }
+
+    /** 行进方向的终点站：牌面方向 forward 时终点在牌面顶部（线路序首站），反向时取线路末站。 */
+    private static Station terminalStation(Route route, boolean forward) {
+        if (route.platformIds.isEmpty()) {
+            return null;
+        }
+        final long platformId = forward
+                ? route.platformIds.get(0).platformId
+                : route.platformIds.get(route.platformIds.size() - 1).platformId;
+        return ClientData.DATA_CACHE.platformIdToStation.get(platformId);
     }
 
     /** 找经过该站台的第一条可见线路。 */
