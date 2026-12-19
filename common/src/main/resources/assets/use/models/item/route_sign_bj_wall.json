@@ -1,3 +1,6 @@
 {
-  "parent": "mtr:item/route_sign_wall_metal"
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "use:item/route_sign_bj_wall"
+  }
 }

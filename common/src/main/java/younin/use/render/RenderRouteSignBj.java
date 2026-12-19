@@ -56,6 +56,9 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
      */
     private static final float DRAW_Z = 0.43125F;
 
+    /** 已提示过 platform_id 缺失的方块坐标，避免每帧刷日志。 */
+    private static final java.util.Set<BlockPos> WARNED_MISSING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     public RenderRouteSignBj(BlockEntityRendererProvider.Context context) {
         super(context.getBlockEntityRenderDispatcher());
     }
@@ -76,9 +79,18 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
             return;
         }
 
-        // 站台：优先用 BE 里刷子选中的 platformId；未选（0）或选中站台找不到线路时，
-        // 回退到方块所在站台——牌挂墙上时位置查找可能为空，故两者都试。
-        final long selectedId = entity.getPlatformId();
+        // 站台：优先用 BE 里刷子选中的 platformId；未选（0）时先看同一方块另一半格是否存了
+        // platformId（上下半格数据可能只有一格被写入），仍为空再回退到方块所在站台。
+        long selectedId = entity.getPlatformId();
+        if (selectedId == 0 && entity instanceof younin.use.block.BlockRouteSignBj.TileBase tileBase) {
+            final BlockPos otherPos = tileBase.siblingPos();
+            if (world.getBlockEntity(otherPos) instanceof younin.use.block.BlockRouteSignBj.TileBase otherTile) {
+                selectedId = otherTile.getPlatformId();
+            }
+        }
+        if (selectedId == 0 && WARNED_MISSING.add(pos)) {
+            System.out.println("[USE-RS] render " + pos + ": platform_id=0, fallback to station route");
+        }
         Platform platform = selectedId == 0 ? null : ClientData.DATA_CACHE.platformIdMap.get(selectedId);
         Station station = platform == null ? null : ClientData.DATA_CACHE.platformIdToStation.get(selectedId);
 
@@ -180,9 +192,8 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
      * 按牌面显示方向排列站点（牌面上方 = 行进方向前方，终点在顶；下方 = 已驶过段）。
      *
      * <p>线路不超过 8 站时整条线路全部显示，与 MTR 线路详情站表一一对应；
-     * 超过 8 站才以当前站为中心截 8 站窗口。此前无论线路长短都固定取
-     * center-3..center+5，6 站线路在当前站靠后时会丢掉前两站，表现为牌面
-     * 少站、终点错成中间站。</p>
+     * 超过 8 站时以当前站为中心取最多 8 行，被省略的区段在牌面上用一行「……」
+     * 占位（美术示意图的省略站样式），上方省略行位于最顶、下方省略行位于最底。</p>
      */
     private static List<RouteSignCanvas.Stop> buildStops(Route route, int currentIndex, boolean forward) {
         final List<Route.RoutePlatform> platforms = route.platformIds;
@@ -200,20 +211,46 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
         if (center < 0) {
             center = Math.min(3, order.size() - 1);
         }
-        final int maxStops = 8;
-        final int from;
-        final int to;
-        if (order.size() <= maxStops) {
-            from = 0;
-            to = order.size();
+        final int n = order.size();
+        final int maxRows = 8;
+        final int aboveAvail = center;
+        final int belowAvail = n - 1 - center;
+        int keepAbove;
+        int keepBelow;
+        if (n <= maxRows) {
+            keepAbove = aboveAvail;
+            keepBelow = belowAvail;
         } else {
-            from = Math.max(0, Math.min(center - 3, order.size() - maxStops));
-            to = from + maxStops;
+            // 开局：当前站上方（行进前方）优先保留 3 行、下方保留 4 行；省略区段各占 1 行
+            keepAbove = Math.min(3, aboveAvail);
+            keepBelow = Math.min(4, belowAvail);
+            while (rowsNeeded(aboveAvail, belowAvail, keepAbove, keepBelow) > maxRows) {
+                if (keepBelow > keepAbove) {
+                    keepBelow--;
+                } else {
+                    keepAbove--;
+                }
+            }
+            // 行数有余量时尽量多显示真实站点（先补上方，再补下方；补满靠近省略行的站点会替换掉省略行）
+            while (rowsNeeded(aboveAvail, belowAvail, keepAbove, keepBelow) < maxRows) {
+                if (keepAbove < aboveAvail) {
+                    keepAbove++;
+                } else if (keepBelow < belowAvail) {
+                    keepBelow++;
+                } else {
+                    break;
+                }
+            }
         }
+        final boolean omittedAbove = keepAbove < aboveAvail;
+        final boolean omittedBelow = keepBelow < belowAvail;
 
         final List<RouteSignCanvas.Stop> result = new ArrayList<>();
+        if (omittedAbove) {
+            result.add(RouteSignCanvas.Stop.omitted());
+        }
         long lastStationId = -1;
-        for (int i = from; i < to; i++) {
+        for (int i = center - keepAbove; i <= center + keepBelow; i++) {
             final int index = order.get(i);
             final long platformId = platforms.get(index).platformId;
             final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
@@ -260,7 +297,17 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
                     transferCn, transferEn, transferColor, index == currentIndex));
             lastStationId = station.id;
         }
+        if (omittedBelow) {
+            result.add(RouteSignCanvas.Stop.omitted());
+        }
         return result;
+    }
+
+    /** 当前分配下的总行数：保留站点 + 当前站 1 行 + 上/下方省略占位行。 */
+    private static int rowsNeeded(int aboveAvail, int belowAvail, int keepAbove, int keepBelow) {
+        return keepAbove + keepBelow + 1
+                + (keepAbove < aboveAvail ? 1 : 0)
+                + (keepBelow < belowAvail ? 1 : 0);
     }
 
     /**

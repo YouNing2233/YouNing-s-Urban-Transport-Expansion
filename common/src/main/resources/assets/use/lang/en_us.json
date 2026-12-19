@@ -60,8 +60,8 @@
   "gui.use.timetable.run_minutes_placeholder": "0",
   "gui.use.timetable.run_minutes_hint": "Departure time + this = arrival time",
   "gui.use.timetable.hint": "Right-click with brush to configure; auto-detects nearest station if no route is set",
-  "block.use.route_sign_bj_wall": "Route Sign (Beijing, Wall)",
-  "block.use.route_sign_bj_standing": "Route Sign (Beijing, Standing)",
-  "item.use.route_sign_bj_wall": "Route Sign (Beijing, Wall)",
-  "item.use.route_sign_bj_standing": "Route Sign (Beijing, Standing)"
+  "block.use.route_sign_bj_wall": "Route Sign (Beijing, Line S1, Wall)",
+  "block.use.route_sign_bj_standing": "Route Sign (Beijing, Line S1, Standing)",
+  "item.use.route_sign_bj_wall": "Route Sign (Beijing, Line S1, Wall)",
+  "item.use.route_sign_bj_standing": "Route Sign (Beijing, Line S1, Standing)"
 }

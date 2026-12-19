@@ -59,9 +59,18 @@ public final class RouteSignCanvas {
      * @param transfersCn    换乘线路显示名（已带「号线」或原样名称，如「1号线」「未命名」）
      * @param transfersEn    换乘线路英文名（可为空）
      * @param transfersColor 换乘线路颜色（RGB，不含 alpha），取自 MTR Route.color，与上面两个列表一一对应
+     * @param ellipsis       省略站占位行：线路超过 8 站被截掉的区段，牌面该行只画「……」，不画站名与圆点
      */
     public record Stop(String cn, String en, List<String> transfersCn, List<String> transfersEn,
-                       List<Integer> transfersColor, boolean current) {
+                       List<Integer> transfersColor, boolean current, boolean ellipsis) {
+        public Stop(String cn, String en, List<String> transfersCn, List<String> transfersEn,
+                    List<Integer> transfersColor, boolean current) {
+            this(cn, en, transfersCn, transfersEn, transfersColor, current, false);
+        }
+        /** 省略站占位行工厂。 */
+        public static Stop omitted() {
+            return new Stop("", "", List.of(), List.of(), List.of(), false, true);
+        }
     }
 
     // ── 顶栏 ────────────────────────────────────────────────
@@ -202,6 +211,12 @@ public final class RouteSignCanvas {
             final Stop stop = stops.get(i);
             final float y = ys[i];
             final boolean passed = y > cy;
+            if (stop.ellipsis()) {
+                // 省略站占位行：线路被截掉的区段，该行只画六个圆点「……」（参照美术示意图），
+                // 不画站点圆点/换乘装饰/站名；已驶过区段（当前站下方）随灰段一起置灰。
+                drawEllipsis(g, y, passed);
+                continue;
+            }
             final boolean hasTransfer = !stop.transfersCn().isEmpty();
             if (stop.current()) {
                 drawCurrent(g, stop, y, dark, hasTransfer);
@@ -347,6 +362,18 @@ public final class RouteSignCanvas {
         g.drawString(stop.cn(), 273, y - 1);
         g.setFont(enF);
         g.drawString(stop.en(), 273, y + 20);
+    }
+
+    /** 省略站占位：站名栏位置画六个实心圆点「……」，垂直居中于站心。 */
+    private static void drawEllipsis(Graphics2D g, float y, boolean passed) {
+        g.setColor(passed ? PASSED_GRAY : BLACK);
+        final float r = 3.2F;
+        final float startX = 284F;
+        final float step = 10F;
+        for (int k = 0; k < 6; k++) {
+            final float cx = startX + k * step;
+            g.fill(new Ellipse2D.Float(cx - r, y + 2F - r, r * 2F, r * 2F));
+        }
     }
 
     private static void drawNames(Graphics2D g, Stop stop, float y, Color color) {

@@ -59,7 +59,7 @@ public final class RouteSignTextures {
                 key.append(stop.cn()).append('/').append(stop.en()).append('/')
                         .append(stop.transfersCn()).append('/').append(stop.transfersEn()).append('/')
                         .append(stop.transfersColor()).append('/')
-                        .append(stop.current() ? '1' : '0').append(';');
+                        .append(stop.current() ? '1' : '0').append(stop.ellipsis() ? 'E' : 'S').append(';');
             }
         }
         key.append('|').append(line == null ? "" : line.number() + line.suffix() + line.latin() + line.color());
