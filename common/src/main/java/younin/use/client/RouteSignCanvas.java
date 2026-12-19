@@ -204,7 +204,7 @@ public final class RouteSignCanvas {
             final boolean passed = y > cy;
             final boolean hasTransfer = !stop.transfersCn().isEmpty();
             if (stop.current()) {
-                drawCurrent(g, stop, y, dark);
+                drawCurrent(g, stop, y, dark, hasTransfer);
                 if (hasTransfer) {
                     drawTransferDecor(g, stop, y, passed, dark);
                 }
@@ -316,14 +316,20 @@ public final class RouteSignCanvas {
         }
     }
 
-    /** 当前站圆点：更大的线路色圆环（外径≈38、环厚 4）+ 直径 16 的线路色实心圆点（参考图实测）。 */
-    private static void drawCurrent(Graphics2D g, Stop stop, float y, Color lineColor) {
-        g.setColor(Color.WHITE);
-        g.fillOval(218, (int) (y - 19), 38, 38);
-        g.setColor(lineColor);
-        g.setStroke(new BasicStroke(4F));
-        g.draw(new Ellipse2D.Float(237F - 17F, y - 17F, 34F, 34F));
-        g.fill(new Ellipse2D.Float(237F - 8F, y - 8F, 16F, 16F));
+    /**
+     * 当前站：线路色圆环 + 中心实心圆点（本线 Route.color，参考图实测）仅在该站无可换乘线路时绘制；
+     * 当前站有换乘线路时节点由换乘循环圆标替代，不再画中心圆点（用户要求）。
+     * 站名红框始终绘制。
+     */
+    private static void drawCurrent(Graphics2D g, Stop stop, float y, Color lineColor, boolean hasTransfer) {
+        if (!hasTransfer) {
+            g.setColor(Color.WHITE);
+            g.fillOval(218, (int) (y - 19), 38, 38);
+            g.setColor(lineColor);
+            g.setStroke(new BasicStroke(4F));
+            g.draw(new Ellipse2D.Float(237F - 17F, y - 17F, 34F, 34F));
+            g.fill(new Ellipse2D.Float(237F - 8F, y - 8F, 16F, 16F));
+        }
 
         // 当前站高亮框：字号与普通站名完全一致（中文 BOLD 30F / 英文 14F，
         // 已含 dengxian 字体的 1.25 倍补偿）。此前用 24F+fit 到 60 宽会被压到
