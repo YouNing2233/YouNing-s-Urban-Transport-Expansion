@@ -107,15 +107,16 @@ public final class RouteSignCanvas {
         g.setFont(fitFont(g, enFont(), 22F, en, 160F, 12F));
         g.drawString(en, textX, 83F);
 
-        // 线路徽章 (345,19)-(444,71)，右版镜像到 (7,19)-(106,71)：整体上移 5px（用户反馈徽章偏低）
+        // 线路徽章 (345,24)-(444,77)，右版镜像到 (7,24)-(106,77)（与参考图一致）；
+        // 「往上挪一点」针对的是徽章内文字偏低：中文基线 59→56、英文 73→68（参考图实测）。
         final float bx = left ? 345F : 7F;
         g.setColor(lc);
-        g.fill(new RoundRectangle2D.Float(bx, 19, 100, 53, 12, 12));
+        g.fill(new RoundRectangle2D.Float(bx, 24, 100, 53, 12, 12));
         g.setColor(Color.WHITE);
         final String badgeCn = line == null ? "XX线" : (line.number().isEmpty() ? line.suffix() : line.number() + line.suffix());
         final String badgeEn = line == null ? "Line XX" : line.latin();
         g.setFont(fitFont(g, cnFont(), 32F, badgeCn, 78F, 16F));
-        g.drawString(badgeCn, bx + 13F, 54F);
+        g.drawString(badgeCn, bx + 13F, 56F);
         g.setFont(fitFont(g, enFont(), 15F, badgeEn, 64F, 9F));
         g.drawString(badgeEn, bx + 26F, 68F);
 
@@ -158,8 +159,9 @@ public final class RouteSignCanvas {
         final float[] ys = stationYs(n);
         final float cy = ys[ci];
 
-        // 红段 x203-244 y142..(当前站下方斜切末端)
-        final float redBottom = cy + 31F;
+        // 当前站上方色段：底边斜切，参考图实测左下角到站心 +35.5（原 +31 色段偏短、
+        // 与下方灰段断口偏窄），右侧斜边角度不变（0.964）。
+        final float redBottom = cy + 35.5F;
         final Area red = new Area(new Rectangle2D.Float(203, 142, 41, redBottom - 142));
         final Path2D redClip = new Path2D.Float();
         redClip.moveTo(203, 142); redClip.lineTo(244, 142);
@@ -175,15 +177,15 @@ public final class RouteSignCanvas {
         g.setPaint(new GradientPaint(203, 142, lc, 244, redBottom, dark));
         g.fill(red);
 
-        // 灰段 x203-244，顶端紧接红段底部（右高左低斜切），底端固定在牌面下缘 934。
-        // 长度随当前站位置自适应：只有 6 站时当前站可能落在第 6 格，灰段相应变短；
-        // 此前固定 398 高，当前站靠下时会画出牌面底部被截断。
-        final float grayTop = redBottom + 2F;
+        // 灰段 x203-244，顶端斜切：参考图实测右端站心 +34.7、左端站心 +51.4（斜边落差 16.7），
+        // 与上方色段底边之间留出约 16~21px 的斜向白缝（用户截图强调的断口样式）。
+        // 底端固定在牌面下缘 934，长度随当前站位置自适应。
+        final float grayTop = cy + 34.7F;
         final float grayBottom = 934F;
         if (grayBottom - grayTop > 12F) {
             final float len = grayBottom - grayTop;
             final Path2D gray = new Path2D.Float();
-            gray.moveTo(203, grayTop + len * 0.045F); gray.lineTo(244, grayTop);
+            gray.moveTo(203, grayTop + 16.7F); gray.lineTo(244, grayTop);
             gray.lineTo(244, grayBottom); gray.lineTo(203 + 41 * 0.49F, grayBottom);
             gray.lineTo(203, grayBottom - len * 0.035F); gray.closePath();
             g.setPaint(new GradientPaint(203, grayTop, new Color(0x5C5C5C), 244, grayBottom, new Color(0x404040)));
@@ -234,8 +236,9 @@ public final class RouteSignCanvas {
         g.setColor(Color.WHITE);
         g.fillOval(218, (int) (y - 19), 38, 38);
         g.setColor(ring);
-        g.setStroke(new BasicStroke(4.5F));
-        g.drawOval(222, (int) (y - 15), 30, 30);
+        g.setStroke(new BasicStroke(3.6F));
+        // 参考图实测：外径≈34.4、环厚≈3.6，内侧白芯≈27；外侧保留约 1.8px 白边
+        g.draw(new Ellipse2D.Float(237F - 15.4F, y - 15.4F, 30.8F, 30.8F));
     }
 
     private static void drawPlain(Graphics2D g, Stop stop, float y, boolean passed, Color lineColor) {
@@ -291,8 +294,9 @@ public final class RouteSignCanvas {
         // 1~2 条换乘线沿用基准间距 39；3 条时压缩到 31 并整体上移 4px，
         // 三组「中文+英文」落在站距 102px 之内，不压下一站站名。
         final float spacing = count >= 3 ? 31F : 39F;
-        // 换乘文字相对站心再下移 6px（y-24→y-18）：用户反馈上一版仍偏上（「往下挪一点」）。
-        final float startY = count >= 3 ? y - 22F : y - 18F;
+        // 换乘文字边线按参考图实测：中文基线 = 站心 -21.5，英文基线 = 站心 -8.5（间隔 13）。
+        // 上一版 y-24 偏上，中途 y-18 又偏低，-21.5 与参考一致。
+        final float startY = count >= 3 ? y - 25F : y - 21.5F;
         final float textX = cur ? 52F : 85F;
         final float maxW = cur ? 100F : 104F;
         final Font cnBold = cnFont().deriveFont(Font.BOLD);
@@ -312,11 +316,14 @@ public final class RouteSignCanvas {
         }
     }
 
-    /** 当前站圆点：与普通站同样的白底线路色圆环，圆心加一个线路色实点以示当前站。 */
+    /** 当前站圆点：更大的线路色圆环（外径≈38、环厚 4）+ 直径 16 的线路色实心圆点（参考图实测）。 */
     private static void drawCurrent(Graphics2D g, Stop stop, float y, Color lineColor) {
-        drawStationRing(g, y, lineColor);
+        g.setColor(Color.WHITE);
+        g.fillOval(218, (int) (y - 19), 38, 38);
         g.setColor(lineColor);
-        g.fillOval(232, (int) (y - 5), 10, 10);
+        g.setStroke(new BasicStroke(4F));
+        g.draw(new Ellipse2D.Float(237F - 17F, y - 17F, 34F, 34F));
+        g.fill(new Ellipse2D.Float(237F - 8F, y - 8F, 16F, 16F));
 
         // 当前站高亮框：字号与普通站名完全一致（中文 BOLD 30F / 英文 14F，
         // 已含 dengxian 字体的 1.25 倍补偿）。此前用 24F+fit 到 60 宽会被压到
