@@ -227,15 +227,19 @@ public final class RouteSignCanvas {
     }
 
     /**
-     * 普通站圆点：线路色实心圆 + 外侧一圈细白环（用户要求，替换此前写死的白底红环）。
-     * 已驶过站圆点置灰，白环保留。
+     * 站点点位：白底 + 线路色圆环，圆环外侧保留一圈细白边、圆心仍为白色
+     * （用户示意图：细白外圈 → 较粗线路色环 → 白色内芯）。已驶过站圆环置灰。
      */
-    private static void drawPlain(Graphics2D g, Stop stop, float y, boolean passed, Color lineColor) {
-        final Color disc = passed ? PASSED_GRAY : lineColor;
+    private static void drawStationRing(Graphics2D g, float y, Color ring) {
         g.setColor(Color.WHITE);
         g.fillOval(218, (int) (y - 19), 38, 38);
-        g.setColor(disc);
-        g.fillOval(221, (int) (y - 16), 32, 32);
+        g.setColor(ring);
+        g.setStroke(new BasicStroke(4.5F));
+        g.drawOval(222, (int) (y - 15), 30, 30);
+    }
+
+    private static void drawPlain(Graphics2D g, Stop stop, float y, boolean passed, Color lineColor) {
+        drawStationRing(g, y, passed ? PASSED_GRAY : lineColor);
         drawNames(g, stop, y, passed ? PASSED_GRAY : BLACK);
     }
 
@@ -308,13 +312,10 @@ public final class RouteSignCanvas {
         }
     }
 
-    /** 当前站圆点：线路色实心圆 + 外侧细白环 + 中心白点（与旧版反色但保留当前站辨识度）。 */
+    /** 当前站圆点：与普通站同样的白底线路色圆环，圆心加一个线路色实点以示当前站。 */
     private static void drawCurrent(Graphics2D g, Stop stop, float y, Color lineColor) {
-        g.setColor(Color.WHITE);
-        g.fillOval(218, (int) (y - 19), 38, 38);
+        drawStationRing(g, y, lineColor);
         g.setColor(lineColor);
-        g.fillOval(221, (int) (y - 16), 32, 32);
-        g.setColor(Color.WHITE);
         g.fillOval(232, (int) (y - 5), 10, 10);
 
         // 当前站高亮框：字号与普通站名完全一致（中文 BOLD 30F / 英文 14F，
