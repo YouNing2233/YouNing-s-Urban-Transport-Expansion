@@ -19,3 +19,13 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+---
+
+Scope note: This MIT License applies to the source code of this project only.
+Image files under assets/use/ that are self-made by the project authors are not
+licensed under this License; they are licensed under Creative Commons
+Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0), as set
+out in LICENSE-ART.md. Third-party models, textures, icons and fonts are governed
+by their respective rights holders' licenses.
