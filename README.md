@@ -19,4 +19,12 @@
 
 ## 许可证
 
-MIT
+本项目按内容类型分别适用许可：
+
+| 内容 | 许可 | 许可文本 |
+| --- | --- | --- |
+| 源代码（Java、Gradle 脚本等） | MIT License | [LICENSE](LICENSE) |
+| 自制美术资源（`assets/use/` 下的图像类文件） | CC BY-NC-SA 4.0 | [LICENSE-ART.md](LICENSE-ART.md) |
+| 第三方组件与资源（MTR 等） | 各自许可证 | 见 [LICENSE-ART.md](LICENSE-ART.md) 与项目内声明 |
+
+> 根目录 `LICENSE` 中的 MIT 许可证仅适用于源代码，不适用于 `assets/use/` 下自制的美术资源。
