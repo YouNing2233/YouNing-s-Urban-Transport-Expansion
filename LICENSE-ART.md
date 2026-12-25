@@ -28,7 +28,7 @@ Copyright (c) 2026 __YouNing__、厦航在拍车的无名机长（kigurumiLTY）
 
 ## 4. 与用户协议的关系
 
-本模组《用户协议》与本文件不一致的，就美术资源而言以本文件为准。《用户协议》：https://youning2233.github.io/legal/use.html
+本模组《用户协议》与本文件不一致的，就美术资源而言以本文件为准。《用户协议》：https://youning2233.github.io/use.html
 
 ---
 
