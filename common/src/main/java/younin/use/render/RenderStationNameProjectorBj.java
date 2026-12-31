@@ -27,12 +27,23 @@ import static mtr.data.IGui.ARGB_BLACK;
 import static mtr.data.IGui.MAX_LIGHT_GLOWING;
 
 /**
- * 站名投影仪（北京）：从 TJM 移植，纯黑文字、不显示英文，读 MTR 站点数据「XXX站」。
+ * 站名投影仪（北京）：从 TJM 移植，纯黑文字、不显示英文，读 MTR 站点数据站名；
+ * 牌面只显示站名本身（去掉末尾的「站」字）。
+ *
+ * <p>两个版本共用本渲染器：{@code line22=false} 用钟齐志莽行书（原版）；
+ * {@code line22=true} 用演示春风楷加粗（22 号线版）。</p>
  */
 public class RenderStationNameProjectorBj<T extends BlockEntityMapper> extends BlockEntityRendererMapper<T> {
 
+    private final boolean line22;
+
     public RenderStationNameProjectorBj(BlockEntityRendererProvider.Context context) {
+        this(context, false);
+    }
+
+    public RenderStationNameProjectorBj(BlockEntityRendererProvider.Context context, boolean line22) {
         super(context.getBlockEntityRenderDispatcher());
+        this.line22 = line22;
     }
 
     @Override
@@ -58,7 +69,7 @@ public class RenderStationNameProjectorBj<T extends BlockEntityMapper> extends B
 
         final Station station = RailwayData.getStation(ClientData.STATIONS, ClientData.DATA_CACHE, pos);
         final String name = stationName(station);
-        RenderTrains.scheduleRender(BjProjectorTextures.of(name), false, RenderTrains.QueuedRenderLayer.EXTERIOR, (matricesNew, vertexConsumer) -> {
+        RenderTrains.scheduleRender(line22 ? BjProjectorTextures.of22(name) : BjProjectorTextures.of(name), false, RenderTrains.QueuedRenderLayer.EXTERIOR, (matricesNew, vertexConsumer) -> {
             storedMatrixTransformations.transform(matricesNew);
             // 用 ARGB_BLACK 作为顶点色：MTR 会把贴图 RGB 与该颜色相乘，
             // 这样即使白字贴图在天空光下也不会被染成浅蓝，强制输出纯黑。
@@ -69,13 +80,14 @@ public class RenderStationNameProjectorBj<T extends BlockEntityMapper> extends B
         });
     }
 
-    /** 取 MTR 站名中文部分（去掉「|英文」），统一补「站」字；无数据时用「未命名站」。 */
+    /** 取 MTR 站名中文部分（去掉「|英文」），并去掉末尾的「站」字只留站名；无数据时用「未命名」。 */
     private static String stationName(Station station) {
         final String raw = station == null ? Text.translatable("gui.mtr.untitled").getString() : station.name;
         final String cn = raw.split("\\|", -1)[0].trim();
-        if (cn.isEmpty()) {
-            return Text.translatable("gui.mtr.untitled").getString() + "站";
+        String name = cn.isEmpty() ? Text.translatable("gui.mtr.untitled").getString() : cn;
+        while (name.endsWith("站") && name.length() > 1) {
+            name = name.substring(0, name.length() - 1).trim();
         }
-        return cn.endsWith("站") ? cn : cn + "站";
+        return name;
     }
 }

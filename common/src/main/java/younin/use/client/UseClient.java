@@ -22,6 +22,9 @@ public final class UseClient {
                 younin.use.render.RenderStationNameBj::new);
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.STATION_NAME_PROJECTOR_BJ.get(),
                 younin.use.render.RenderStationNameProjectorBj::new);
+        // 22 号线版站名投影仪：同一渲染器，true = 演示春风楷加粗
+        BlockEntityRendererRegistry.register(UseBlockEntityTypes.STATION_NAME_PROJECTOR_BJ_22.get(),
+                context -> new younin.use.render.RenderStationNameProjectorBj<>(context, true));
 
         RenderTypeRegistry.register(RenderType.cutout(), UseItems.LOGO.get());
         // 贴片式北京地铁标志：透明底靠 cutout 生效

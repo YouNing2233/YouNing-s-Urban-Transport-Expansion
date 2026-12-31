@@ -49,7 +49,7 @@
   "item.use.psd_glass_end_beijing": "PSD Glass End (Beijing)",
   "item.use.psd_top_beijing": "PSD Sign Panel (Beijing)",
   "block.use.station_name_projector_bj": "Station Name Projector (Beijing)",
-  "tooltip.use.station_name_projector_bj": "Small station name projector showing black Chinese station name; right-click with brush to change scale.",
+  "tooltip.use.station_name_projector_bj": "Small station name projector showing black Chinese station name (without the word \"Station\"); right-click with brush to change scale.",
   "block.use.timetable_bj": "Train Timetable (Beijing)",
   "item.use.timetable_bj": "Train Timetable (Beijing)",
   "block.use.timetable_bj_22": "Train Timetable (Beijing, Line 22)",
@@ -77,5 +77,7 @@
   "gui.use.entrance_sign.exit_title": "Edit Exit Code",
   "gui.use.entrance_sign.exit_hint": "Letters A-Z or digits 0-9 only, up to 3 characters",
   "gui.use.entrance_sign.done": "Done",
-  "gui.use.entrance_sign.cancel": "Cancel"
+  "gui.use.entrance_sign.cancel": "Cancel",
+  "block.use.station_name_projector_bj_22": "Station Name Projector (Beijing, Line 22)",
+  "tooltip.use.station_name_projector_bj_22": "Small station name projector using bold Slide Chunfeng script; right-click with brush to change scale."
 }

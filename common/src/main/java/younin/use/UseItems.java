@@ -83,6 +83,13 @@ public final class UseItems {
     public static final RegistrySupplier<Item> STATION_NAME_PROJECTOR_BJ_ITEM = ITEMS.register("station_name_projector_bj",
             () -> new BlockItem(STATION_NAME_PROJECTOR_BJ.get(), new Item.Properties()));
 
+    // ── 站名投影仪（北京、22号线）：同原版，改用演示春风楷加粗渲染 ──
+    public static final RegistrySupplier<Block> STATION_NAME_PROJECTOR_BJ_22 = BLOCKS.register("station_name_projector_bj_22",
+            () -> new younin.use.block.BlockStationNameProjectorBj22());
+
+    public static final RegistrySupplier<Item> STATION_NAME_PROJECTOR_BJ_22_ITEM = ITEMS.register("station_name_projector_bj_22",
+            () -> new BlockItem(STATION_NAME_PROJECTOR_BJ_22.get(), new Item.Properties()));
+
     public static final RegistrySupplier<Block> PIDS_BJ = BLOCKS.register("pids_bj",
             () -> new BlockPidsBj());
 
@@ -206,7 +213,7 @@ public final class UseItems {
         ITEMS.register();
         TABS.register();
         UseBlockEntityTypes.register();
-        CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), LOGO_BJ_FLAT_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get(), STATION_NAME_ENTRANCE_BJ_ITEM.get(), STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM.get(), STATION_NAME_PROJECTOR_BJ_ITEM.get(), PIDS_BJ_POLE_ITEM.get(), TIMETABLE_BJ_ITEM.get(), TIMETABLE_BJ_22_ITEM.get(), AED_CABINET_ITEM.get(), SEAT_STEEL_BJ_ITEM.get(), STATION_NAME_BJ_22_ITEM.get(), ENTRANCE_SIGN_BJ_ITEM.get(), ROUTE_SIGN_BJ_WALL_ITEM.get(), ROUTE_SIGN_BJ_STANDING_ITEM.get(), PSD_DOOR_BEIJING_ITEM.get(), PSD_GLASS_BEIJING_ITEM.get(), PSD_GLASS_END_BEIJING_ITEM.get(), PSD_DOOR_BEIJING_8_ITEM.get());
+        CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), LOGO_BJ_FLAT_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get(), STATION_NAME_ENTRANCE_BJ_ITEM.get(), STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM.get(), STATION_NAME_PROJECTOR_BJ_ITEM.get(), STATION_NAME_PROJECTOR_BJ_22_ITEM.get(), PIDS_BJ_POLE_ITEM.get(), TIMETABLE_BJ_ITEM.get(), TIMETABLE_BJ_22_ITEM.get(), AED_CABINET_ITEM.get(), SEAT_STEEL_BJ_ITEM.get(), STATION_NAME_BJ_22_ITEM.get(), ENTRANCE_SIGN_BJ_ITEM.get(), ROUTE_SIGN_BJ_WALL_ITEM.get(), ROUTE_SIGN_BJ_STANDING_ITEM.get(), PSD_DOOR_BEIJING_ITEM.get(), PSD_GLASS_BEIJING_ITEM.get(), PSD_GLASS_END_BEIJING_ITEM.get(), PSD_DOOR_BEIJING_8_ITEM.get());
 
         // CreativeTabRegistry.append(BEIJING_TAB, PSD_DOOR_WIDE_ITEM.get(), APG_DOOR_WIDE_ITEM.get());
     }

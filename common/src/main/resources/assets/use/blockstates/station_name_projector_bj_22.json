@@ -1,0 +1,79 @@
+{
+  "variants": {
+    "facing=north,scale=1": {
+      "model": "use:block/station_name_projector_bj_22"
+    },
+    "facing=east,scale=1": {
+      "model": "use:block/station_name_projector_bj_22",
+      "y": 90
+    },
+    "facing=south,scale=1": {
+      "model": "use:block/station_name_projector_bj_22",
+      "y": 180
+    },
+    "facing=west,scale=1": {
+      "model": "use:block/station_name_projector_bj_22",
+      "y": 270
+    },
+    "facing=north,scale=2": {
+      "model": "use:block/station_name_projector_bj_22"
+    },
+    "facing=east,scale=2": {
+      "model": "use:block/station_name_projector_bj_22",
+      "y": 90
+    },
+    "facing=south,scale=2": {
+      "model": "use:block/station_name_projector_bj_22",
+      "y": 180
+    },
+    "facing=west,scale=2": {
+      "model": "use:block/station_name_projector_bj_22",
+      "y": 270
+    },
+    "facing=north,scale=3": {
+      "model": "use:block/station_name_projector_bj_22"
+    },
+    "facing=east,scale=3": {
+      "model": "use:block/station_name_projector_bj_22",
+      "y": 90
+    },
+    "facing=south,scale=3": {
+      "model": "use:block/station_name_projector_bj_22",
+      "y": 180
+    },
+    "facing=west,scale=3": {
+      "model": "use:block/station_name_projector_bj_22",
+      "y": 270
+    },
+    "facing=north,scale=4": {
+      "model": "use:block/station_name_projector_bj_22"
+    },
+    "facing=east,scale=4": {
+      "model": "use:block/station_name_projector_bj_22",
+      "y": 90
+    },
+    "facing=south,scale=4": {
+      "model": "use:block/station_name_projector_bj_22",
+      "y": 180
+    },
+    "facing=west,scale=4": {
+      "model": "use:block/station_name_projector_bj_22",
+      "y": 270
+    },
+    "facing=north,scale=5": {
+      "model": "use:block/station_name_projector_bj_22"
+    },
+    "facing=east,scale=5": {
+      "model": "use:block/station_name_projector_bj_22",
+      "y": 90
+    },
+    "facing=south,scale=5": {
+      "model": "use:block/station_name_projector_bj_22",
+      "y": 180
+    },
+    "facing=west,scale=5": {
+      "model": "use:block/station_name_projector_bj_22",
+      "y": 270
+    }
+  }
+}
