@@ -65,5 +65,7 @@
   "block.use.route_sign_bj_wall": "Route Sign (Beijing, Line S1, Wall)",
   "block.use.route_sign_bj_standing": "Route Sign (Beijing, Line S1, Standing)",
   "item.use.route_sign_bj_wall": "Route Sign (Beijing, Line S1, Wall)",
-  "item.use.route_sign_bj_standing": "Route Sign (Beijing, Line S1, Standing)"
+  "item.use.route_sign_bj_standing": "Route Sign (Beijing, Line S1, Standing)",
+  "block.use.aed_cabinet": "AED Defibrillator (Beijing)",
+  "item.use.aed_cabinet": "AED Defibrillator (Beijing)"
 }

@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=south": { "model": "use:block/aed_cabinet" },
+    "facing=west": { "model": "use:block/aed_cabinet", "y": 90 },
+    "facing=north": { "model": "use:block/aed_cabinet", "y": 180 },
+    "facing=east": { "model": "use:block/aed_cabinet", "y": 270 }
+  }
+}

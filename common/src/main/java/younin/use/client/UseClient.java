@@ -34,6 +34,9 @@ public final class UseClient {
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.TIMETABLE_BJ.get(),
                 younin.use.render.RenderTimetableBj::new);
 
+        // ── AED 自动体外除颤器（北京）：玻璃半透明，整块走 translucent ──
+        RenderTypeRegistry.register(RenderType.translucent(), UseItems.AED_CABINET.get());
+
         // ── 北京路线牌（墙上 / 立柱，无灯）：自绘渲染器 ──
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.ROUTE_SIGN_BJ_WALL.get(),
                 dispatcher -> new younin.use.render.RenderRouteSignBj(dispatcher));
