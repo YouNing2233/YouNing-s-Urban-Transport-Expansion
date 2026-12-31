@@ -67,5 +67,7 @@
   "item.use.route_sign_bj_wall": "路线牌（北京、S1线、墙上）",
   "item.use.route_sign_bj_standing": "路线牌（北京、S1线、立柱）",
   "block.use.aed_cabinet": "AED 自动体外除颤器（北京）",
-  "item.use.aed_cabinet": "AED 自动体外除颤器（北京）"
+  "item.use.aed_cabinet": "AED 自动体外除颤器（北京）",
+  "block.use.seat_steel_bj": "不锈钢座椅（北京）",
+  "item.use.seat_steel_bj": "不锈钢座椅（北京）"
 }
