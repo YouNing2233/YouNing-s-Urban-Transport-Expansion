@@ -22,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import younin.use.block.BlockTimetableBj;
+import younin.use.block.BlockTimetableBj22;
 import younin.use.client.TimetableCanvas;
 import younin.use.client.TimetableTextures;
 
@@ -57,6 +58,11 @@ public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableB
     private static final int FIRST_HOUR = 5;
     private static final int ROW_COUNT = 19;
 
+    /** 22 号线版式（1024×1024）：6–22 点 17 行，参考海报列距下最多 10 列。 */
+    private static final int FIRST_HOUR_22 = 6;
+    private static final int ROW_COUNT_22 = 17;
+    private static final int MAX_COLUMNS_22 = 10;
+
     public RenderTimetableBj(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context context) {
         super(context.getBlockEntityRenderDispatcher());
     }
@@ -89,12 +95,17 @@ public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableB
         final long platformId = platformForRoute(route, nearestPlatformId, station, pos);
         final int platformIndex = platformIndex(route, platformId);
 
+        final boolean layout22 = state.getBlock() instanceof BlockTimetableBj22;
         final TimetableCanvas.LineInfo line = toLineInfo(route);
         final String[] dest = destinationOf(route, platformIndex);
         final int offsetSeconds = Math.max(0, entity.getRunMinutes()) * 60;
-        final List<List<String>> minutes = departureRows(route, platformId, offsetSeconds);
+        final List<List<String>> minutes = layout22
+                ? departureRows(route, platformId, offsetSeconds, FIRST_HOUR_22, ROW_COUNT_22, MAX_COLUMNS_22)
+                : departureRows(route, platformId, offsetSeconds, FIRST_HOUR, ROW_COUNT, MAX_COLUMNS);
 
-        final ResourceLocation texture = TimetableTextures.of(stationName[0], stationName[1], dest[0], dest[1], line, minutes);
+        final ResourceLocation texture = layout22
+                ? TimetableTextures.of22(stationName[0], stationName[1], dest[0], dest[1], line, minutes)
+                : TimetableTextures.of(stationName[0], stationName[1], dest[0], dest[1], line, minutes);
 
         matrices.pushPose();
         matrices.translate(0.5, 0.5, 0.5);
@@ -267,15 +278,19 @@ public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableB
     // ── 全天时刻：车辆段发车表 + 手填到站偏移 ─────────────────────
 
     /**
-     * 5–23 点每小时的到站分钟数；行内已排序去重，最多 12 列。
+     * 指定小时区间内每小时的到站分钟数；行内已排序去重，每行最多 maxColumns 列。
+     *
+     * <p>北京款取 5–23 点 19 行、最多 12 列；22 号线款取 6–22 点 17 行、最多 10 列。</p>
      *
      * <p>发车表来自 {@code Depot.departures}（当天 0 点起的毫秒数，随 Depot 同步到客户端，
      * 是唯一覆盖全天的时刻数据）；到站时刻 = 发车时刻 + 配置界面手填的运行分钟数。
      * 手填为 0 时表面就是车辆段发车时刻本身。</p>
      */
-    private static List<List<String>> departureRows(Route route, long platformId, int offsetSeconds) {
+    private static List<List<String>> departureRows(Route route, long platformId, int offsetSeconds,
+                                                    int firstHour, int rowCount, int maxColumns) {
+        final int lastHour = firstHour + rowCount - 1;
         final List<List<String>> rows = new ArrayList<>();
-        for (int i = 0; i < ROW_COUNT; i++) {
+        for (int i = 0; i < rowCount; i++) {
             rows.add(new ArrayList<>());
         }
         if (route == null) {
@@ -292,7 +307,7 @@ public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableB
                     millisOfDay = Math.floorMod(millisOfDay + offsetSeconds * 1000L, 86_400_000L);
                 }
                 final int hour = (int) (millisOfDay / 3_600_000L);
-                if (hour < FIRST_HOUR || hour > 23) {
+                if (hour < firstHour || hour > lastHour) {
                     continue;
                 }
                 minutesOfDay.add(hour * 60 + (int) (millisOfDay / 60_000L) % 60);
@@ -307,7 +322,7 @@ public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableB
                         continue;
                     }
                     final LocalDateTime time = LocalDateTime.ofInstant(Instant.ofEpochMilli(entry.arrivalMillis), ZoneId.systemDefault());
-                    if (time.getHour() >= FIRST_HOUR && time.getHour() <= 23) {
+                    if (time.getHour() >= firstHour && time.getHour() <= lastHour) {
                         minutesOfDay.add(time.getHour() * 60 + time.getMinute());
                     }
                 }
@@ -316,8 +331,8 @@ public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableB
         final List<Integer> sorted = new ArrayList<>(minutesOfDay);
         Collections.sort(sorted);
         for (final int minuteOfDay : sorted) {
-            final List<String> row = rows.get(minuteOfDay / 60 - FIRST_HOUR);
-            if (row.size() < MAX_COLUMNS) {
+            final List<String> row = rows.get(minuteOfDay / 60 - firstHour);
+            if (row.size() < maxColumns) {
                 row.add(String.format(Locale.ROOT, "%02d", minuteOfDay % 60));
             }
         }

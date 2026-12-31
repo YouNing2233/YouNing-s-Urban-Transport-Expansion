@@ -52,6 +52,8 @@
   "tooltip.use.station_name_projector_bj": "小型站名投影仪，显示纯黑中文站名；用刷子右键切换缩放大小。",
   "block.use.timetable_bj": "列车时刻表（北京）",
   "item.use.timetable_bj": "列车时刻表（北京）",
+  "block.use.timetable_bj_22": "列车时刻表（北京、22号线）",
+  "item.use.timetable_bj_22": "列车时刻表（北京、22号线）",
   "gui.use.timetable.select_route": "选择线路",
   "gui.use.timetable.route_auto": "自动检测（不指定线路）",
   "gui.use.timetable.current_route": "当前线路：%s",

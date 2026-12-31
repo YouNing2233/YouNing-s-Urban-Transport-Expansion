@@ -73,10 +73,10 @@ public final class UseBlockEntityTypes {
                     .of(BlockPidsBjSingle.TileEntityBlockPidsBjSingle::new, UseItems.PIDS_BJ_SINGLE.get())
                     .build(null));
 
-    /** 列车时刻表（北京）的方块实体。 */
+    /** 列车时刻表（北京）的方块实体：北京款与 22 号线款共用同一类型。 */
     public static final RegistrySupplier<BlockEntityType<younin.use.block.BlockTimetableBj.Tile>> TIMETABLE_BJ =
             BLOCK_ENTITY_TYPES.register("timetable_bj", () -> BlockEntityType.Builder
-                    .of(younin.use.block.BlockTimetableBj.Tile::new, UseItems.TIMETABLE_BJ.get())
+                    .of(younin.use.block.BlockTimetableBj.Tile::new, UseItems.TIMETABLE_BJ.get(), UseItems.TIMETABLE_BJ_22.get())
                     .build(null));
 
     /** 北京路线牌（墙上 / 立柱，无灯）：BE 继承 MTR 原版，绑定 USE 自己的方块。 */

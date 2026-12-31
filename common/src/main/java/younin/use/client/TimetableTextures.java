@@ -31,6 +31,19 @@ public final class TimetableTextures {
                     return false;
                 }
             };
+
+    /** 22 号线版式（1024×1024）单独一份缓存，避免与北京款互相顶掉。 */
+    private static final Map<String, ResourceLocation> CACHE22 =
+            new LinkedHashMap<>(16, 0.75F, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, ResourceLocation> eldest) {
+                    if (size() > MAX_TEXTURES) {
+                        release(eldest.getValue());
+                        return true;
+                    }
+                    return false;
+                }
+            };
     private static int counter = 0;
 
     private TimetableTextures() {
@@ -38,6 +51,33 @@ public final class TimetableTextures {
 
     public static ResourceLocation of(String stationCn, String stationEn, String destCn, String destEn,
                                       TimetableCanvas.LineInfo line, List<List<String>> minutes) {
+        final String cacheKey = buildKey(stationCn, stationEn, destCn, destEn, line, minutes);
+        final ResourceLocation cached = CACHE.get(cacheKey);
+        if (cached != null) {
+            return cached;
+        }
+        final BufferedImage image = TimetableCanvas.render(stationCn, stationEn, destCn, destEn, line, minutes);
+        final ResourceLocation id = register(image);
+        CACHE.put(cacheKey, id);
+        return id;
+    }
+
+    /** 22 号线版式（1024×1024、6–22 点 17 行）：与北京款同参数，仅画布不同。 */
+    public static ResourceLocation of22(String stationCn, String stationEn, String destCn, String destEn,
+                                        TimetableCanvas.LineInfo line, List<List<String>> minutes) {
+        final String cacheKey = "22|" + buildKey(stationCn, stationEn, destCn, destEn, line, minutes);
+        final ResourceLocation cached = CACHE22.get(cacheKey);
+        if (cached != null) {
+            return cached;
+        }
+        final BufferedImage image = TimetableCanvas22.render(stationCn, stationEn, destCn, destEn, line, minutes);
+        final ResourceLocation id = register(image);
+        CACHE22.put(cacheKey, id);
+        return id;
+    }
+
+    private static String buildKey(String stationCn, String stationEn, String destCn, String destEn,
+                                   TimetableCanvas.LineInfo line, List<List<String>> minutes) {
         final StringBuilder key = new StringBuilder();
         key.append(stationCn).append('|').append(stationEn).append('|')
                 .append(destCn).append('|').append(destEn).append('|')
@@ -50,13 +90,10 @@ public final class TimetableTextures {
                 key.append(';');
             }
         }
-        final String cacheKey = key.toString();
-        final ResourceLocation cached = CACHE.get(cacheKey);
-        if (cached != null) {
-            return cached;
-        }
+        return key.toString();
+    }
 
-        final BufferedImage image = TimetableCanvas.render(stationCn, stationEn, destCn, destEn, line, minutes);
+    private static ResourceLocation register(BufferedImage image) {
         final NativeImage nativeImage = new NativeImage(NativeImage.Format.RGBA, image.getWidth(), image.getHeight(), false);
         for (int y = 0; y < image.getHeight(); y++) {
             for (int x = 0; x < image.getWidth(); x++) {
@@ -68,7 +105,6 @@ public final class TimetableTextures {
         texture.setFilter(false, false);
         final ResourceLocation id = new ResourceLocation(Use.MOD_ID, "dynamic/timetable_" + (counter++));
         Minecraft.getInstance().getTextureManager().register(id, texture);
-        CACHE.put(cacheKey, id);
         return id;
     }
 
@@ -77,6 +113,10 @@ public final class TimetableTextures {
             release(id);
         }
         CACHE.clear();
+        for (final ResourceLocation id : CACHE22.values()) {
+            release(id);
+        }
+        CACHE22.clear();
     }
 
     private static void release(ResourceLocation id) {

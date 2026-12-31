@@ -52,6 +52,8 @@
   "tooltip.use.station_name_projector_bj": "Small station name projector showing black Chinese station name; right-click with brush to change scale.",
   "block.use.timetable_bj": "Train Timetable (Beijing)",
   "item.use.timetable_bj": "Train Timetable (Beijing)",
+  "block.use.timetable_bj_22": "Train Timetable (Beijing, Line 22)",
+  "item.use.timetable_bj_22": "Train Timetable (Beijing, Line 22)",
   "gui.use.timetable.select_route": "Select Route",
   "gui.use.timetable.route_auto": "Auto-detect (no fixed route)",
   "gui.use.timetable.current_route": "Current route: %s",
