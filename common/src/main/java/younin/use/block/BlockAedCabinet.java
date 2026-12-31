@@ -26,8 +26,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class BlockAedCabinet extends HorizontalDirectionalBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
-    /** 模型 x/z 对称，4 向共用同一碰撞箱：x/z 0.22..0.78，高 1.72 格。 */
-    private static final VoxelShape SHAPE = Block.box(3.52, 0, 3.52, 12.48, 27.52, 12.48);
+    /** 模型 x/z 对称，4 向共用同一碰撞箱：x 3.52..12.48（宽 0.56）、z 4.96..11.04（深 0.38）、高 1.72 格。 */
+    private static final VoxelShape SHAPE = Block.box(3.52, 0, 4.96, 12.48, 27.52, 11.04);
 
     public BlockAedCabinet() {
         super(Properties.of().strength(1.0F).sound(SoundType.METAL).noOcclusion());
