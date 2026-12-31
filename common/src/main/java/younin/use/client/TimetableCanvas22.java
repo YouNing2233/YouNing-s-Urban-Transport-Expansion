@@ -127,43 +127,60 @@ public final class TimetableCanvas22 {
         g.fill(new RoundRectangle2D.Float(bx0, BADGE_TOP, bx1 - bx0, bh, 16F, 16F));
 
         final boolean numbered = line != null && line.number() != null && !line.number().isEmpty();
-        final String num = line == null ? "22" : (numbered ? line.number() : line.name());
-        final String suffix = line == null ? "号线" : (numbered ? line.name() : "");
-        final String latin = line == null ? "Line 22" : line.latin();
+        final String badgeCn = line == null ? "22号线"
+                : (numbered ? line.number() + (line.name() == null ? "" : line.name()) : line.name());
+        final String badgeEn = line == null ? "Line 22" : line.latin();
+        final float cx = (bx0 + bx1) / 2F;
+        final float maxW = bx1 - bx0 - 36F;
+
+        // 与北京款时刻表徽章一致：「X号线」整段同一字号、整体水平居中，「Line X」在下方同样居中。
+        // 不再用参考海报里「大数字 + 右上小号线」的版式（字号不一、两者的居中位置也不一致）。
+        final float mainInk = 40F;
+        final float enInk = 16F;
+        final float gap = 14F;
+        final float top = BADGE_TOP + (bh - (mainInk + gap + enInk)) / 2F;
+        final float mainBaseline = top + mainInk;
+        final float enBaseline = mainBaseline + gap + enInk;
 
         g.setColor(NAVY);
-        if (num != null && !num.isEmpty()) {
-            final Font fNum = fitWidth(g, inkFont(cnFont(), "2", 63F * BADGE_K), num, 124F, 18F);
-            g.setFont(fNum);
-            g.drawString(num, fx(99F), base(123F));
+        if (badgeCn != null && !badgeCn.isEmpty()) {
+            final Font fMain = fitWidth(g, inkFont(cnFont(), "号", mainInk), badgeCn, maxW, 14F);
+            g.setFont(fMain);
+            g.drawString(badgeCn, cx - g.getFontMetrics(fMain).stringWidth(badgeCn) / 2F, mainBaseline);
         }
-        if (suffix != null && !suffix.isEmpty()) {
-            g.setFont(inkFont(cnFont(), "号", 24F * BADGE_K));
-            g.drawString(suffix, fx(216F), base(86F));
-        }
-        if (latin != null && !latin.isEmpty()) {
-            final Font fLine = fitWidth(g, inkFont(cnFont(), "L", 15F * BADGE_K), latin, 124F, 8F);
-            g.setFont(fLine);
-            g.drawString(latin, fx(217F), base(123F));
+        if (badgeEn != null && !badgeEn.isEmpty()) {
+            final Font fEn = fitWidth(g, inkFont(cnFont(), "L", enInk), badgeEn, maxW, 8F);
+            g.setFont(fEn);
+            g.drawString(badgeEn, cx - g.getFontMetrics(fEn).stringWidth(badgeEn) / 2F, enBaseline);
         }
     }
 
     private static void drawTitles(Graphics2D g, String stationCn, String stationEn) {
         final String station = stationCn == null ? "" : stationCn.trim();
-        g.setColor(NAVY);
-        final Font heavy = heavyFont();
-
-        final Font fStation = fitWidth(g, inkFont(heavy, "国", 50F * S * 0.90F), station, 126F, 20F);
-        g.setFont(fStation);
-        g.drawString(station, fx(416F), 118F);
-
         final String title = "列车时刻表";
-        final Font fTitle = fitWidth(g, inkFont(heavy, "列", 35F * S * 0.90F), title, 935F - fx(540F), 16F);
+        final Font heavy = heavyFont();
+        final float x0 = fx(416F);
+        final float titleGap = 22F;
+        final float maxWidth = 948F - x0;
+
+        // 站名与「列车时刻表」同一字号、同一基线，整体垂直居中一致（与北京款整行标题同风格）；
+        // 站名较长时两者一起逐级缩字号，保证不越过右边界。
+        Font fTitle = inkFont(heavy, "国", 40F);
+        float total = g.getFontMetrics(fTitle).stringWidth(station) + titleGap
+                + g.getFontMetrics(fTitle).stringWidth(title);
+        while (fTitle.getSize2D() > 16F && total > maxWidth) {
+            fTitle = heavy.deriveFont(Math.max(16F, fTitle.getSize2D() - 1F));
+            total = g.getFontMetrics(fTitle).stringWidth(station) + titleGap
+                    + g.getFontMetrics(fTitle).stringWidth(title);
+        }
+        g.setColor(NAVY);
         g.setFont(fTitle);
-        g.drawString(title, fx(540F), 116F);
+        final float baseline = 118F;
+        g.drawString(station, x0, baseline);
+        g.drawString(title, x0 + g.getFontMetrics(fTitle).stringWidth(station) + titleGap, baseline);
 
         final String subtitle = (stationEn == null || stationEn.trim().isEmpty() ? "" : stationEn.trim() + " ") + "Timetable";
-        final Font fSub = fitWidth(g, inkFont(cnFont(), "H", 18F * S * 0.76F), subtitle, 935F - fx(457F), 9F);
+        final Font fSub = fitWidth(g, inkFont(cnFont(), "H", 18F * S * 0.76F), subtitle, 948F - fx(457F), 9F);
         g.setFont(fSub);
         g.drawString(subtitle, fx(457F), 147F);
     }
@@ -287,10 +304,6 @@ public final class TimetableCanvas22 {
 
     private static float fy(float y) {
         return (y - 202F) * WAVE_K + BLUE_TOP;
-    }
-
-    private static float base(float refY) {
-        return BADGE_TOP + (refY - 43F) * BADGE_K;
     }
 
     private static void fillPoly(Graphics2D g, List<float[]> pts, Color color) {
