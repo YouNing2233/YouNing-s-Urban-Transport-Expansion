@@ -71,10 +71,5 @@
   "block.use.seat_steel_bj": "Stainless Steel Seat (Beijing)",
   "item.use.seat_steel_bj": "Stainless Steel Seat (Beijing)",
   "block.use.station_name_bj_22": "Station Name Sign (Beijing, Line 22)",
-  "item.use.station_name_bj_22": "Station Name Sign (Beijing, Line 22)",
-  "gui.use.station_name.select_platform": "Select Platform",
-  "gui.use.station_name.clear": "Clear Selection",
-  "gui.use.station_name.no_platforms": "No platforms available; create platforms in the MTR dashboard first",
-  "gui.use.station_name.next_station": "Next Station %s",
-  "gui.use.station_name.terminus": "Terminus"
+  "item.use.station_name_bj_22": "Station Name Sign (Beijing, Line 22)"
 }

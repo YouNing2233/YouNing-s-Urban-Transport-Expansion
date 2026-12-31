@@ -4,6 +4,7 @@ import mtr.block.BlockRouteSignBase;
 import mtr.block.BlockStationNameBase;
 import mtr.block.IBlock;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
@@ -24,7 +25,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import younin.use.UseBlockEntityTypes;
-import younin.use.screen.StationNameSelectScreen;
+import younin.use.packet.UsePackets;
 
 /**
  * 站名牌（北京、22号线）：照搬天津地铁「站名牌（天津）」的左右双格贴墙薄板。
@@ -84,8 +85,13 @@ public class BlockStationNameBj22 extends Block implements EntityBlock {
         if (!player.getItemInHand(hand).is(mtr.Items.BRUSH.get())) {
             return InteractionResult.PASS;
         }
-        if (world.isClientSide) {
-            net.minecraft.client.Minecraft.getInstance().setScreen(new StationNameSelectScreen(pos));
+        // 同天津原版：服务端校验刷子并下发「打开选择界面」包，客户端收到后再开界面
+        if (player instanceof ServerPlayer serverPlayer) {
+            final BlockEntity entity = world.getBlockEntity(pos);
+            if (entity instanceof Tile tile) {
+                tile.syncData();
+                UsePackets.openStationNameScreen(serverPlayer, pos, tile.getPlatformId());
+            }
         }
         return InteractionResult.SUCCESS;
     }
@@ -123,12 +129,14 @@ public class BlockStationNameBj22 extends Block implements EntityBlock {
             ownPlatformId = platformId;
             super.setPlatformId(platformId);
             if (level != null) {
+                syncData();
                 final BlockEntity other = level.getBlockEntity(partnerPos());
                 if (other instanceof Tile otherTile && otherTile != this) {
                     if (otherTile.getPlatformId() != platformId) {
                         otherTile.setPlatformId(platformId);
                     } else {
                         otherTile.ownPlatformId = platformId;
+                        otherTile.syncData();
                     }
                 }
             }

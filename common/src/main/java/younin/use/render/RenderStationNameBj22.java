@@ -19,7 +19,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -82,9 +81,10 @@ public class RenderStationNameBj22 extends BlockEntityRendererMapper<BlockRouteS
             final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
             final Platform platform = ClientData.DATA_CACHE.platformIdMap.get(platformId);
             if (station != null || platform != null) {
-                final String stationName = cn(station != null ? station.name : platform.name);
+                final String[] namePair = bilingual(station != null ? station.name : platform.name);
 
-                final List<String> nextStations = new ArrayList<>();
+                final List<String> nextCn = new ArrayList<>();
+                final List<String> nextEn = new ArrayList<>();
                 final List<Integer> colors = new ArrayList<>();
                 if (ClientData.ROUTES != null) {
                     final List<Route> routes = new ArrayList<>();
@@ -102,18 +102,32 @@ public class RenderStationNameBj22 extends BlockEntityRendererMapper<BlockRouteS
                         colors.add(route.color);
                         final Station next = ClientData.DATA_CACHE.platformIdToStation.get(route.platformIds.get(index + 1).platformId);
                         if (next != null && !next.name.isEmpty()) {
-                            final String nextName = cn(next.name);
-                            if (!nextStations.contains(nextName)) {
-                                nextStations.add(nextName);
+                            final String[] nextPair = bilingual(next.name);
+                            if (!nextPair[0].isEmpty()) {
+                                if (!nextCn.contains(nextPair[0])) {
+                                    nextCn.add(nextPair[0]);
+                                    if (!nextPair[1].isEmpty() && !nextEn.contains(nextPair[1])) {
+                                        nextEn.add(nextPair[1]);
+                                    }
+                                }
+                            } else if (!nextPair[1].isEmpty() && !nextEn.contains(nextPair[1])) {
+                                nextEn.add(nextPair[1]);
                             }
                         }
                     }
                 }
-                final String sub = colors.isEmpty()
-                        ? Component.translatable("gui.use.station_name.terminus").getString()
-                        : Component.translatable("gui.use.station_name.next_station", String.join(" / ", nextStations)).getString();
+                // 中英双语与天津原版一致：中文大题 + 英文小题（由画布分行绘制）
+                final String subCn;
+                final String subEn;
+                if (colors.isEmpty()) {
+                    subCn = TERMINUS_CN;
+                    subEn = TERMINUS_EN;
+                } else {
+                    subCn = nextCn.isEmpty() ? "" : NEXT_CN + String.join(" / ", nextCn);
+                    subEn = nextEn.isEmpty() ? "" : NEXT_EN + String.join(" / ", nextEn);
+                }
 
-                texture = StationNameTextures.get(platformId, stationName, sub, colors);
+                texture = StationNameTextures.get(platformId, namePair[0], namePair[1], subCn, subEn, colors);
             }
         }
         if (texture == null) {
@@ -130,16 +144,33 @@ public class RenderStationNameBj22 extends BlockEntityRendererMapper<BlockRouteS
         matrices.popPose();
     }
 
-    /** MTR 站名/线路名是「中文||English」双语串，牌面只显示中文段。 */
-    private static String cn(String raw) {
+    /** 说明文字固定双语（不随客户端语言变化）：中文大题在上、英文小题在下。 */
+    private static final String NEXT_CN = "下一站 ";
+    private static final String NEXT_EN = "Next Station ";
+    private static final String TERMINUS_CN = "终点站";
+    private static final String TERMINUS_EN = "Terminal Station";
+
+    /** MTR 站名/线路名是「中文|English」双语串，拆成 {中文, 英文}；没有英文段时英文为空。 */
+    private static String[] bilingual(String raw) {
         if (raw == null) {
-            return "";
+            return new String[]{"", ""};
         }
-        final int bar = raw.indexOf("||");
-        if (bar >= 0) {
-            return raw.substring(0, bar);
+        String cn = "";
+        String en = "";
+        for (final String part : raw.split("\\|")) {
+            final String piece = part.trim();
+            if (piece.isEmpty()) {
+                continue;
+            }
+            if (cn.isEmpty()) {
+                cn = piece;
+            } else if (en.isEmpty()) {
+                en = piece;
+            }
         }
-        final int single = raw.indexOf('|');
-        return single >= 0 ? raw.substring(0, single) : raw;
+        if (en.equals("上行") || en.equals("下行")) {
+            en = "";
+        }
+        return new String[]{cn, en};
     }
 }

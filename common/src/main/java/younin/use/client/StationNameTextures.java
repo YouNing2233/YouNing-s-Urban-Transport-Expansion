@@ -33,13 +33,14 @@ public final class StationNameTextures {
     private StationNameTextures() {
     }
 
-    public static ResourceLocation get(long platformId, String station, String sub, List<Integer> colors) {
-        final String key = platformId + '|' + station + '|' + sub + '|' + colors;
+    public static ResourceLocation get(long platformId, String stationCn, String stationEn,
+                                       String subCn, String subEn, List<Integer> colors) {
+        final String key = platformId + '|' + stationCn + '|' + stationEn + '|' + subCn + '|' + subEn + '|' + colors;
         final ResourceLocation cached = CACHE.get(key);
         if (cached != null) {
             return cached;
         }
-        final ResourceLocation id = bake(StationNameCanvas.render(station, sub, colors));
+        final ResourceLocation id = bake(StationNameCanvas.render(stationCn, stationEn, subCn, subEn, colors));
         CACHE.put(key, id);
         return id;
     }
