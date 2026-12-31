@@ -3,6 +3,7 @@ package younin.use.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import mtr.block.BlockRouteSignBase;
 import mtr.block.BlockStationNameBase;
 import mtr.block.IBlock;
 import mtr.client.ClientData;
@@ -35,7 +36,7 @@ import java.util.List;
  * <p>数据：platformId（刷子选站台）→ 经过该站台的非隐藏线路（按颜色排序、非终点方向）→
  * 站名 = 站台所属站；色条 = 各线路色；下方文字 = 「下一站 XXX」/「终点站」。</p>
  */
-public class RenderStationNameBj22 extends BlockEntityRendererMapper<BlockStationNameBj22.Tile> implements IGui {
+public class RenderStationNameBj22 extends BlockEntityRendererMapper<BlockRouteSignBase.TileEntityRouteSignBase> implements IGui {
 
     private static final float SMALL_OFFSET = 0.001F;
     private static final String CIRCULAR_MARKER = "temp_circular_marker";
@@ -45,8 +46,11 @@ public class RenderStationNameBj22 extends BlockEntityRendererMapper<BlockStatio
     }
 
     @Override
-    public void render(BlockStationNameBj22.Tile entity, float tickDelta, PoseStack matrices,
+    public void render(BlockRouteSignBase.TileEntityRouteSignBase entity, float tickDelta, PoseStack matrices,
                        MultiBufferSource vertexConsumers, int light, int overlay) {
+        if (!(entity instanceof BlockStationNameBj22.Tile tile)) {
+            return;
+        }
         final Level level = entity.getLevel();
         if (level == null) {
             return;
@@ -64,9 +68,9 @@ public class RenderStationNameBj22 extends BlockEntityRendererMapper<BlockStatio
         }
         final Direction facing = IBlock.getStatePropertySafe(state, BlockStationNameBase.FACING);
 
-        long platformId = entity.getPlatformId();
+        long platformId = tile.getPlatformId();
         if (platformId == 0) {
-            final var other = level.getBlockEntity(entity.partnerPos());
+            final var other = level.getBlockEntity(tile.partnerPos());
             if (other instanceof BlockStationNameBj22.Tile otherTile) {
                 platformId = otherTile.getPlatformId();
             }
