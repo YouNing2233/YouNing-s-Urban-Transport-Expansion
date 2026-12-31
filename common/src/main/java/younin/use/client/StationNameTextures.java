@@ -44,6 +44,19 @@ public final class StationNameTextures {
         return id;
     }
 
+    private static final String PLACEHOLDER_KEY = "\u0000placeholder";
+
+    /** 未选择站台（或站台已被删除）时的占位牌面：白底圆角 + 提示文字，保证方块放下来就看得见。 */
+    public static ResourceLocation placeholder() {
+        final ResourceLocation cached = CACHE.get(PLACEHOLDER_KEY);
+        if (cached != null) {
+            return cached;
+        }
+        final ResourceLocation id = bake(StationNameCanvas.renderPlaceholder());
+        CACHE.put(PLACEHOLDER_KEY, id);
+        return id;
+    }
+
     private static ResourceLocation bake(BufferedImage image) {
         final NativeImage nativeImage = new NativeImage(NativeImage.Format.RGBA, image.getWidth(), image.getHeight(), false);
         for (int y = 0; y < image.getHeight(); y++) {

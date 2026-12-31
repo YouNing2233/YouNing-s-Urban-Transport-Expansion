@@ -75,44 +75,50 @@ public class RenderStationNameBj22 extends BlockEntityRendererMapper<BlockRouteS
                 platformId = otherTile.getPlatformId();
             }
         }
-        if (platformId == 0 || ClientData.DATA_CACHE == null) {
-            return;
-        }
+        // 未选择站台 / 数据未就绪时不能直接 return：方块模型是 air，什么都不画就会变成
+        // 「有碰撞箱但透明」的隐形方块。这里改为画一张占位牌面，选好站台后再换成真实内容。
+        ResourceLocation texture = null;
+        if (platformId != 0 && ClientData.DATA_CACHE != null) {
+            final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
+            final Platform platform = ClientData.DATA_CACHE.platformIdMap.get(platformId);
+            if (station != null || platform != null) {
+                final String stationName = cn(station != null ? station.name : platform.name);
 
-        final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
-        final Platform platform = ClientData.DATA_CACHE.platformIdMap.get(platformId);
-        final String stationName = cn(station != null ? station.name : (platform != null ? platform.name : ""));
-
-        final List<String> nextStations = new ArrayList<>();
-        final List<Integer> colors = new ArrayList<>();
-        if (ClientData.ROUTES != null) {
-            final List<Route> routes = new ArrayList<>();
-            for (final Route route : ClientData.ROUTES) {
-                if (route != null && !route.isHidden && route.containsPlatformId(platformId)) {
-                    routes.add(route);
-                }
-            }
-            routes.sort((a, b) -> a.color == b.color ? a.compareTo(b) : a.color - b.color);
-            for (final Route route : routes) {
-                final int index = route.getPlatformIdIndex(platformId);
-                if (index < 0 || index >= route.platformIds.size() - 1) {
-                    continue;
-                }
-                colors.add(route.color);
-                final Station next = ClientData.DATA_CACHE.platformIdToStation.get(route.platformIds.get(index + 1).platformId);
-                if (next != null && !next.name.isEmpty()) {
-                    final String nextName = cn(next.name);
-                    if (!nextStations.contains(nextName)) {
-                        nextStations.add(nextName);
+                final List<String> nextStations = new ArrayList<>();
+                final List<Integer> colors = new ArrayList<>();
+                if (ClientData.ROUTES != null) {
+                    final List<Route> routes = new ArrayList<>();
+                    for (final Route route : ClientData.ROUTES) {
+                        if (route != null && !route.isHidden && route.containsPlatformId(platformId)) {
+                            routes.add(route);
+                        }
+                    }
+                    routes.sort((a, b) -> a.color == b.color ? a.compareTo(b) : a.color - b.color);
+                    for (final Route route : routes) {
+                        final int index = route.getPlatformIdIndex(platformId);
+                        if (index < 0 || index >= route.platformIds.size() - 1) {
+                            continue;
+                        }
+                        colors.add(route.color);
+                        final Station next = ClientData.DATA_CACHE.platformIdToStation.get(route.platformIds.get(index + 1).platformId);
+                        if (next != null && !next.name.isEmpty()) {
+                            final String nextName = cn(next.name);
+                            if (!nextStations.contains(nextName)) {
+                                nextStations.add(nextName);
+                            }
+                        }
                     }
                 }
+                final String sub = colors.isEmpty()
+                        ? Component.translatable("gui.use.station_name.terminus").getString()
+                        : Component.translatable("gui.use.station_name.next_station", String.join(" / ", nextStations)).getString();
+
+                texture = StationNameTextures.get(platformId, stationName, sub, colors);
             }
         }
-        final String sub = colors.isEmpty()
-                ? Component.translatable("gui.use.station_name.terminus").getString()
-                : Component.translatable("gui.use.station_name.next_station", String.join(" / ", nextStations)).getString();
-
-        final ResourceLocation texture = StationNameTextures.get(platformId, stationName, sub, colors);
+        if (texture == null) {
+            texture = StationNameTextures.placeholder();
+        }
 
         matrices.pushPose();
         matrices.translate(0.5, 1.0, 0.5);

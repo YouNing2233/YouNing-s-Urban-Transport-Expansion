@@ -80,6 +80,11 @@ public final class StationNameCanvas {
         return img;
     }
 
+    /** 未选站台时的占位牌面。 */
+    public static BufferedImage renderPlaceholder() {
+        return render("未选择站台", "用刷子右键选择站台", java.util.Collections.emptyList());
+    }
+
     private static void drawCentered(Graphics2D g, String text, float cx, float y, int baseSize, float maxW, boolean centerY) {
         if (text == null || text.isEmpty()) {
             return;
