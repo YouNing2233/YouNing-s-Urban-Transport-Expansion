@@ -69,5 +69,12 @@
   "block.use.aed_cabinet": "AED 自动体外除颤器（北京）",
   "item.use.aed_cabinet": "AED 自动体外除颤器（北京）",
   "block.use.seat_steel_bj": "不锈钢座椅（北京）",
-  "item.use.seat_steel_bj": "不锈钢座椅（北京）"
+  "item.use.seat_steel_bj": "不锈钢座椅（北京）",
+  "block.use.station_name_bj_22": "站名牌（北京、22号线）",
+  "item.use.station_name_bj_22": "站名牌（北京、22号线）",
+  "gui.use.station_name.select_platform": "选择站台",
+  "gui.use.station_name.clear": "清除选择",
+  "gui.use.station_name.no_platforms": "当前没有可用站台，请先在 MTR 仪表盘创建站台",
+  "gui.use.station_name.next_station": "下一站 %s",
+  "gui.use.station_name.terminus": "终点站"
 }

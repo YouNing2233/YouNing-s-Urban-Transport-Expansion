@@ -33,6 +33,7 @@ public final class UsePackets {
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_UPDATE_PIDS_CONFIG, UsePackets::onPidsConfigC2S);
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, IPacket.PACKET_UPDATE_PIDS_CONFIG, UsePackets::onPidsConfigS2C);
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_UPDATE_TIMETABLE, UsePackets::onTimetableC2S);
+        NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_SET_STATION_NAME_PLATFORM, UsePackets::onStationNamePlatformC2S);
     }
 
     /** PIDS 配置的一份完整快照（客户端 → 服务端 → 所有客户端）。 */
@@ -145,6 +146,31 @@ public final class UsePackets {
                 tile.applyConfig(config.messages(), config.hideArrival(), config.platformIdSet(), config.displayPage(),
                         config.useRealTime(), config.onlyFirstLastTrain(), config.categoryIds(),
                         config.categoryIndex(), config.advertisementIndex(), false);
+            }
+        });
+    }
+
+    // ── 站名牌（北京、22号线）：选站台（pos + platformId，0=清除）──
+
+    public static void sendStationNamePlatform(BlockPos pos, long platformId) {
+        final FriendlyByteBuf buffer = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        buffer.writeBlockPos(pos);
+        buffer.writeLong(platformId);
+        NetworkManager.sendToServer(IPacket.PACKET_SET_STATION_NAME_PLATFORM, buffer);
+    }
+
+    private static void onStationNamePlatformC2S(FriendlyByteBuf buffer, NetworkManager.PacketContext context) {
+        final BlockPos pos = buffer.readBlockPos();
+        final long platformId = buffer.readLong();
+        final ServerPlayer player = (ServerPlayer) context.getPlayer();
+        player.server.execute(() -> {
+            final ServerLevel level = player.serverLevel();
+            final BlockEntity entity = level.getBlockEntity(pos);
+            if (entity instanceof younin.use.block.BlockStationNameBj22.Tile tile) {
+                tile.setPlatformId(platformId);
+                tile.syncData();
+            } else {
+                younin.use.Use.LOGGER.warn("[USE] station name platform failed: no tile at {} (entity={})", pos, entity);
             }
         });
     }

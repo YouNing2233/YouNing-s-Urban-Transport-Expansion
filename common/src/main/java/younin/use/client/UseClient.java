@@ -37,6 +37,10 @@ public final class UseClient {
         // ── AED 自动体外除颤器（北京）：玻璃半透明，整块走 translucent ──
         RenderTypeRegistry.register(RenderType.translucent(), UseItems.AED_CABINET.get());
 
+        // ── 站名牌（北京、22号线）：左右双格薄板，LEFT 半格渲染 1.5 格宽圆角动态贴图 ──
+        BlockEntityRendererRegistry.register(UseBlockEntityTypes.STATION_NAME_BJ_22.get(),
+                younin.use.render.RenderStationNameBj22::new);
+
         // ── 北京路线牌（墙上 / 立柱，无灯）：自绘渲染器 ──
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.ROUTE_SIGN_BJ_WALL.get(),
                 dispatcher -> new younin.use.render.RenderRouteSignBj(dispatcher));
