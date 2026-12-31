@@ -35,6 +35,7 @@ public final class UsePackets {
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_UPDATE_TIMETABLE, UsePackets::onTimetableC2S);
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_SET_STATION_NAME_PLATFORM, UsePackets::onStationNamePlatformC2S);
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, IPacket.PACKET_OPEN_STATION_NAME_SCREEN, UsePackets::onOpenStationNameScreenS2C);
+        NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_SET_ENTRANCE_EXIT, UsePackets::onEntranceExitC2S);
     }
 
     /** PIDS 配置的一份完整快照（客户端 → 服务端 → 所有客户端）。 */
@@ -186,6 +187,30 @@ public final class UsePackets {
                 tile.setPlatformId(platformId);
             } else {
                 younin.use.Use.LOGGER.warn("[USE] station name platform failed: no tile at {} (entity={})", pos, entity);
+            }
+        });
+    }
+
+    // ── 出入口站牌（北京）：设置出口字母/数字（只收 A-Z0-9，最多 3 位）──
+
+    public static void sendEntranceExit(BlockPos pos, String exit) {
+        final FriendlyByteBuf buffer = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        buffer.writeBlockPos(pos);
+        buffer.writeUtf(exit == null ? "" : exit, 8);
+        NetworkManager.sendToServer(IPacket.PACKET_SET_ENTRANCE_EXIT, buffer);
+    }
+
+    private static void onEntranceExitC2S(FriendlyByteBuf buffer, NetworkManager.PacketContext context) {
+        final BlockPos pos = buffer.readBlockPos();
+        final String exit = buffer.readUtf(8);
+        final ServerPlayer player = (ServerPlayer) context.getPlayer();
+        player.server.execute(() -> {
+            final ServerLevel level = player.serverLevel();
+            final BlockEntity entity = level.getBlockEntity(pos);
+            if (entity instanceof younin.use.block.BlockEntranceSignBj.Tile tile) {
+                tile.setExit(exit);
+            } else {
+                younin.use.Use.LOGGER.warn("[USE] entrance sign exit failed: no tile at {} (entity={})", pos, entity);
             }
         });
     }

@@ -71,5 +71,11 @@
   "block.use.seat_steel_bj": "不锈钢座椅（北京）",
   "item.use.seat_steel_bj": "不锈钢座椅（北京）",
   "block.use.station_name_bj_22": "站名牌（北京、22号线）",
-  "item.use.station_name_bj_22": "站名牌（北京、22号线）"
+  "item.use.station_name_bj_22": "站名牌（北京、22号线）",
+  "block.use.entrance_sign_bj": "出入口站牌（北京）",
+  "item.use.entrance_sign_bj": "出入口站牌（北京）",
+  "gui.use.entrance_sign.exit_title": "编辑出口编号",
+  "gui.use.entrance_sign.exit_hint": "仅可输入字母 A-Z 或数字 0-9，最多 3 位",
+  "gui.use.entrance_sign.done": "确定",
+  "gui.use.entrance_sign.cancel": "取消"
 }

@@ -10,5 +10,6 @@ public interface IPacket {
     ResourceLocation PACKET_UPDATE_PIDS_ADS_CONFIG = new ResourceLocation(Use.MOD_ID, "update_pids_ads_config");
     ResourceLocation PACKET_UPDATE_TIMETABLE = new ResourceLocation(Use.MOD_ID, "update_timetable");
     ResourceLocation PACKET_OPEN_STATION_NAME_SCREEN = new ResourceLocation(Use.MOD_ID, "open_station_name_screen");
+    ResourceLocation PACKET_SET_ENTRANCE_EXIT = new ResourceLocation(Use.MOD_ID, "set_entrance_exit");
     ResourceLocation PACKET_SET_STATION_NAME_PLATFORM = new ResourceLocation(Use.MOD_ID, "set_station_name_platform");
 }

@@ -79,6 +79,12 @@ public final class UseBlockEntityTypes {
                     .of(younin.use.block.BlockTimetableBj.Tile::new, UseItems.TIMETABLE_BJ.get(), UseItems.TIMETABLE_BJ_22.get())
                     .build(null));
 
+    /** 出入口站牌（北京）：单格贴墙方牌，存出口编号（字母/数字）。 */
+    public static final RegistrySupplier<BlockEntityType<younin.use.block.BlockEntranceSignBj.Tile>> ENTRANCE_SIGN_BJ =
+            BLOCK_ENTITY_TYPES.register("entrance_sign_bj", () -> BlockEntityType.Builder
+                    .of(younin.use.block.BlockEntranceSignBj.Tile::new, UseItems.ENTRANCE_SIGN_BJ.get())
+                    .build(null));
+
     /** 站名牌（北京、22号线）：BE 继承 MTR 路线牌基类（复用 platformId 存取），绑定 USE 自己的方块。 */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static final RegistrySupplier<BlockEntityType<mtr.block.BlockRouteSignBase.TileEntityRouteSignBase>> STATION_NAME_BJ_22 =

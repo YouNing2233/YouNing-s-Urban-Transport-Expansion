@@ -71,5 +71,11 @@
   "block.use.seat_steel_bj": "Stainless Steel Seat (Beijing)",
   "item.use.seat_steel_bj": "Stainless Steel Seat (Beijing)",
   "block.use.station_name_bj_22": "Station Name Sign (Beijing, Line 22)",
-  "item.use.station_name_bj_22": "Station Name Sign (Beijing, Line 22)"
+  "item.use.station_name_bj_22": "Station Name Sign (Beijing, Line 22)",
+  "block.use.entrance_sign_bj": "Entrance Sign (Beijing)",
+  "item.use.entrance_sign_bj": "Entrance Sign (Beijing)",
+  "gui.use.entrance_sign.exit_title": "Edit Exit Code",
+  "gui.use.entrance_sign.exit_hint": "Letters A-Z or digits 0-9 only, up to 3 characters",
+  "gui.use.entrance_sign.done": "Done",
+  "gui.use.entrance_sign.cancel": "Cancel"
 }
