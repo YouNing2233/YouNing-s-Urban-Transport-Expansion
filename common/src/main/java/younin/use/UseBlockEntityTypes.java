@@ -63,7 +63,7 @@ public final class UseBlockEntityTypes {
                     .of(younin.use.block.BlockStationNameProjectorBj.Tile::new, UseItems.STATION_NAME_PROJECTOR_BJ.get())
                     .build(null));
 
-    /** 站名投影仪（北京、22号线）：与原版同款方块，演示春风楷加粗渲染。 */
+    /** 站名投影仪（北京、22号线）：与原版同款方块，演示春风楷渲染。 */
     public static final RegistrySupplier<BlockEntityType<younin.use.block.BlockStationNameProjectorBj22.Tile>> STATION_NAME_PROJECTOR_BJ_22 =
             BLOCK_ENTITY_TYPES.register("station_name_projector_bj_22", () -> BlockEntityType.Builder
                     .of(younin.use.block.BlockStationNameProjectorBj22.Tile::new, UseItems.STATION_NAME_PROJECTOR_BJ_22.get())

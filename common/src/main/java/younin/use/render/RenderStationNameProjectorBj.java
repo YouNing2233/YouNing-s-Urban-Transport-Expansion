@@ -31,7 +31,7 @@ import static mtr.data.IGui.MAX_LIGHT_GLOWING;
  * 牌面只显示站名本身（去掉末尾的「站」字）。
  *
  * <p>两个版本共用本渲染器：{@code line22=false} 用钟齐志莽行书（原版）；
- * {@code line22=true} 用演示春风楷加粗（22 号线版）。</p>
+ * {@code line22=true} 用演示春风楷（22 号线版）。</p>
  */
 public class RenderStationNameProjectorBj<T extends BlockEntityMapper> extends BlockEntityRendererMapper<T> {
 

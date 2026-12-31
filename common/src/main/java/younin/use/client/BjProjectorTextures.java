@@ -24,7 +24,7 @@ public final class BjProjectorTextures {
         return get(CACHE, stationName, false);
     }
 
-    /** 22 号线版：演示春风楷加粗。 */
+    /** 22 号线版：演示春风楷。 */
     public static ResourceLocation of22(String stationName) {
         return get(CACHE_22, stationName, true);
     }

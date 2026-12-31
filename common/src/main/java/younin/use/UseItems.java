@@ -83,7 +83,7 @@ public final class UseItems {
     public static final RegistrySupplier<Item> STATION_NAME_PROJECTOR_BJ_ITEM = ITEMS.register("station_name_projector_bj",
             () -> new BlockItem(STATION_NAME_PROJECTOR_BJ.get(), new Item.Properties()));
 
-    // ── 站名投影仪（北京、22号线）：同原版，改用演示春风楷加粗渲染 ──
+    // ── 站名投影仪（北京、22号线）：同原版，改用演示春风楷渲染 ──
     public static final RegistrySupplier<Block> STATION_NAME_PROJECTOR_BJ_22 = BLOCKS.register("station_name_projector_bj_22",
             () -> new younin.use.block.BlockStationNameProjectorBj22());
 

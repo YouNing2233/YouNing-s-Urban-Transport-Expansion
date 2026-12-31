@@ -49,7 +49,7 @@
   "item.use.psd_glass_end_beijing": "高站台门玻璃端（北京）",
   "item.use.psd_top_beijing": "屏蔽门吊板（北京）",
   "block.use.station_name_projector_bj": "站名投影仪（北京）",
-  "tooltip.use.station_name_projector_bj": "小型站名投影仪，显示纯黑中文站名（不带「站」字）；用刷子右键切换缩放大小。",
+  "tooltip.use.station_name_projector_bj": "小型站名投影仪，显示纯黑中文站名；用刷子右键切换缩放大小。",
   "block.use.timetable_bj": "列车时刻表（北京）",
   "item.use.timetable_bj": "列车时刻表（北京）",
   "block.use.timetable_bj_22": "列车时刻表（北京、22号线）",
@@ -79,5 +79,5 @@
   "gui.use.entrance_sign.done": "确定",
   "gui.use.entrance_sign.cancel": "取消",
   "block.use.station_name_projector_bj_22": "站名投影仪（北京、22号线）",
-  "tooltip.use.station_name_projector_bj_22": "小型站名投影仪，使用演示春风楷（加粗）显示纯黑站名；用刷子右键切换缩放大小。"
+  "tooltip.use.station_name_projector_bj_22": "小型站名投影仪，使用演示春风楷显示纯黑站名；用刷子右键切换缩放大小。"
 }
