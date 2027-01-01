@@ -6,6 +6,8 @@ import mtr.data.DataConverter;
 import mtr.data.IGui;
 import mtr.data.NameColorDataBase;
 import mtr.data.Platform;
+import mtr.data.RailwayData;
+import mtr.data.Station;
 import mtr.screen.DashboardListSelectorScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -26,9 +28,23 @@ public final class StationNameSelector {
     }
 
     public static void open(BlockPos pos, long currentPlatformId) {
+        // 只列牌位所在站的站台（与 PIDS 配置界面的站台筛选一致）；站名牌是显示「本站」名的，
+        // 列出全存档站台既难找也没意义。方块不在任何站内时回退为全部站台。
+        final Station station = RailwayData.getStation(ClientData.STATIONS, ClientData.DATA_CACHE, pos);
+        Iterable<Platform> platformPool = null;
+        if (station != null && ClientData.DATA_CACHE != null) {
+            try {
+                platformPool = ClientData.DATA_CACHE.requestStationIdToPlatforms(station.id).values();
+            } catch (Exception ignored) {
+            }
+        }
+        if (platformPool == null) {
+            // 方块不在任何站内（或站数据缺失）：回退为全部站台，保持旧行为
+            platformPool = ClientData.PLATFORMS;
+        }
         final List<NameColorDataBase> platforms = new ArrayList<>();
-        if (ClientData.PLATFORMS != null && ClientData.DATA_CACHE != null) {
-            for (final Platform platform : ClientData.PLATFORMS) {
+        if (platformPool != null && ClientData.DATA_CACHE != null) {
+            for (final Platform platform : platformPool) {
                 if (platform == null) {
                     continue;
                 }

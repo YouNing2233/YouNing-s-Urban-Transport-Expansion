@@ -104,9 +104,9 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
 
         // 方向牌 / 站名牌固定跨 2 块（一扇门就是 2 格）；线路图按整组块数
         final int textureBlocks = type == PlateType.ROUTE ? totalBlocks : 2;
-        // 刷子切 arrow_direction 时，线路图跟着左右翻转（与 MTR 的 arrowDirection==2 语义一致）
+        // 与 MTR 原生 RenderRouteBase 完全一致：flip = arrow_direction == 2（右箭头）时线路图镜像
         final int arrowDirection = IBlock.getStatePropertySafe(state, BlockPSDTop.ARROW_DIRECTION);
-        final boolean flipRoute = (arrowDirection & 0b10) != 0;
+        final boolean flipRoute = arrowDirection == 2;
 
         if (type != PlateType.NONE
                 && leftBlocks < textureBlocks

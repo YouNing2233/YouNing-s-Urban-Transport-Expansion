@@ -311,17 +311,44 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
     }
 
     /**
-     * 经过该站台、且不属于本线路的其他线路（按线号去重），照搬屏蔽门吊板
-     * {@code BjPlateTextures.getOtherLines} 的取法：遍历 {@code ClientData.ROUTES}，
-     * 用 {@code containsPlatformId} 过滤，颜色直接取 {@code Route.color}。
-     * 同一条线的上下行两个 Route（id 不同但线号相同）不算换乘。
+     * 该站（不含本线路）的其他线路（按线号去重）。
+     *
+     * <p>换乘按<strong>站</strong>判定（与 MTR 原生一致）：换乘站各线路有各自的站台、站台 id 不同，
+     * 按单个站台 id 用 {@code containsPlatformId} 过滤永远查不到其他线路。
+     * 因此先取本站全部站台 id，再看候选线路是否经过其中任意一个。
+     * 颜色直接取 {@code Route.color}；同一条线的上下行两个 Route（id 不同但线号相同）不算换乘。</p>
      */
     private static List<Route> otherRoutes(long platformId, Route currentRoute) {
         final List<Route> result = new ArrayList<>();
+        final Station station = ClientData.DATA_CACHE == null ? null : ClientData.DATA_CACHE.platformIdToStation.get(platformId);
+        final java.util.Set<Long> stationPlatformIds = new java.util.HashSet<>();
+        if (station != null) {
+            final Map<Long, Platform> stationPlatforms = ClientData.DATA_CACHE.requestStationIdToPlatforms(station.id);
+            if (stationPlatforms != null) {
+                for (final Platform platform : stationPlatforms.values()) {
+                    stationPlatformIds.add(platform.id);
+                }
+            }
+        }
         final String currentNumber = lineNumber(currentRoute.name);
         for (final Route candidate : ClientData.ROUTES) {
-            if (candidate == null || candidate.isHidden || candidate.name == null
-                    || !candidate.containsPlatformId(platformId)) {
+            if (candidate == null || candidate.isHidden || candidate.name == null) {
+                continue;
+            }
+            boolean servesStation;
+            if (stationPlatformIds.isEmpty()) {
+                // 站台查不到所属站（异常数据）时退回按本站台判断
+                servesStation = candidate.containsPlatformId(platformId);
+            } else {
+                servesStation = false;
+                for (final long pid : stationPlatformIds) {
+                    if (candidate.containsPlatformId(pid)) {
+                        servesStation = true;
+                        break;
+                    }
+                }
+            }
+            if (!servesStation) {
                 continue;
             }
             final String number = lineNumber(candidate.name);

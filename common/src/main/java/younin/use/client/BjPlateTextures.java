@@ -3,6 +3,7 @@ package younin.use.client;
 import com.mojang.blaze3d.platform.NativeImage;
 import mtr.client.ClientData;
 import mtr.data.IGui;
+import mtr.data.Platform;
 import mtr.data.Route;
 import mtr.data.Station;
 import net.minecraft.client.Minecraft;
@@ -12,8 +13,10 @@ import younin.use.Use;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static mtr.data.IGui.ARGB_BLACK;
 import static mtr.data.IGui.ARGB_WHITE;
@@ -183,7 +186,10 @@ public final class BjPlateTextures {
     /**
      * 线路图：横跨 {@code blocks} 块吊板的一整幅图，渲染器按块切 UV。
      *
-     * @param flip 站点顺序左右翻转（刷子切换 arrow_direction 时生效）
+     * @param flip 行进方向朝右（刷子切到右箭头 arrow_direction==2 时生效）。
+     *             对齐 MTR 原生 {@code RouteMapGenerator.generateRouteMap} 的语义：
+     *             默认（无箭头 / 左箭头）行进方向朝左——前方站画在左边、终点在最左，已驶过站（灰）在右；
+     *             flip 时整幅镜像，前方站画在右边。
      */
     public static ResourceLocation routeMap(long platformId, int blocks, boolean flip) {
         final Route route = findRoute(platformId);
@@ -228,8 +234,8 @@ public final class BjPlateTextures {
             final int skip = Math.max(1, (int) Math.ceil(nameSpan * 0.85F / Math.max(1F, step)));
             for (int i = 0; i < count; i++) {
                 final long pid = route.platformIds.get(i).platformId;
-                // flip 时站点反序排列（终点在左），站名仍保持 45° 向左上，等价于整幅线路图水平镜像
-                final float x = flip ? x1 - step * i : x0 + step * i;
+                // 行进方向对齐 MTR：默认朝左（终点在左、已过站灰色在右），flip（右箭头）时镜像朝右
+                final float x = flip ? x0 + step * i : x1 - step * i;
                 // 换乘 = 除本线外还有别的线路；同一条线的上下行两个 Route 不算换乘（避免"自己换乘自己"）
                 final List<LineInfo> otherLines = getOtherLines(pid, route);
                 final boolean isTransfer = !otherLines.isEmpty();
@@ -418,12 +424,40 @@ public final class BjPlateTextures {
         return lines.isEmpty() ? null : lines.get(0);
     }
 
-    /** 经过该站台、且<strong>不属于本线路</strong>的其他线路（按线号去重）。 */
+    /**
+     * 该站（不含本线）可换乘的其他线路（按线号去重）。
+     *
+     * <p>换乘按<strong>站</strong>判定，与 MTR 原生 {@code RouteMapGenerator.getInterchangeRoutes}
+     * 一致：换乘站各线路有各自的站台（站台 id 不同），按站台 id 用 {@code containsPlatformId}
+     * 过滤永远查不到其他线路，换乘指针会整幅消失。因此先取本站全部站台 id，
+     * 再遍历线路看是否经过其中任意一个站台。</p>
+     */
     private static List<LineInfo> getOtherLines(long platformId, Route currentRoute) {
         final List<LineInfo> result = new ArrayList<>();
+        final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
+        if (station == null) {
+            return result;
+        }
+        final Set<Long> stationPlatformIds = new HashSet<>();
+        final Map<Long, Platform> stationPlatforms = ClientData.DATA_CACHE.requestStationIdToPlatforms(station.id);
+        if (stationPlatforms != null) {
+            for (final Platform platform : stationPlatforms.values()) {
+                stationPlatformIds.add(platform.id);
+            }
+        }
         final String currentNumber = toLineNumber(currentRoute.name);
         for (Route route : ClientData.ROUTES) {
-            if (!route.containsPlatformId(platformId) || route.isHidden) {
+            if (route.isHidden) {
+                continue;
+            }
+            boolean servesStation = false;
+            for (final long pid : stationPlatformIds) {
+                if (route.containsPlatformId(pid)) {
+                    servesStation = true;
+                    break;
+                }
+            }
+            if (!servesStation) {
                 continue;
             }
             final String number = toLineNumber(route.name);

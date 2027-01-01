@@ -33,6 +33,8 @@ public class RouteSelectorScreen extends ScreenMapper implements IGui {
     private final ScreenMapper previousScreen;
     private final LongConsumer onPick;
     private final long selectedRouteId;
+    /** 非空时只列出经过这些站台（本站全部站台）的线路；null = 不过滤（列全部线路）。 */
+    private final java.util.function.Predicate<mtr.data.Route> routeFilter;
     private final List<NameColorDataBase> routes = new ArrayList<>();
     private final DashboardList list;
 
@@ -41,13 +43,19 @@ public class RouteSelectorScreen extends ScreenMapper implements IGui {
     private int hoverRow = -1;
 
     public RouteSelectorScreen(ScreenMapper previousScreen, long selectedRouteId, LongConsumer onPick) {
+        this(previousScreen, selectedRouteId, onPick, null);
+    }
+
+    public RouteSelectorScreen(ScreenMapper previousScreen, long selectedRouteId, LongConsumer onPick,
+                               java.util.function.Predicate<mtr.data.Route> routeFilter) {
         super(Text.translatable("gui.use.timetable.select_route"));
         this.previousScreen = previousScreen;
         this.onPick = onPick;
         this.selectedRouteId = selectedRouteId;
+        this.routeFilter = routeFilter;
         if (ClientData.ROUTES != null) {
             for (final Route route : ClientData.ROUTES) {
-                if (route != null) {
+                if (route != null && (routeFilter == null || routeFilter.test(route))) {
                     routes.add(route);
                 }
             }

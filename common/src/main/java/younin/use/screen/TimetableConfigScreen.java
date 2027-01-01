@@ -126,7 +126,43 @@ public class TimetableConfigScreen extends ScreenMapper implements IGui {
                 new RouteSelectorScreen(this, selectedRouteId, routeId -> {
                     selectedRouteId = routeId;
                     autoCheckbox.setChecked(routeId == 0L);
-                }));
+                }, routesServingNearbyStation()));
+    }
+
+    /**
+     * 线路过滤：只保留经过本站（牌位所在站）任意站台的线路。
+     * 时刻表显示的是本站的发车信息，别的站/别的线的线路选了也不会来车；
+     * 方块不在任何站内（或站数据缺失）时返回 null，不过滤（列全部线路）。
+     */
+    private java.util.function.Predicate<mtr.data.Route> routesServingNearbyStation() {
+        if (ClientData.STATIONS == null || ClientData.DATA_CACHE == null) {
+            return null;
+        }
+        final mtr.data.Station station =
+                mtr.data.RailwayData.getStation(ClientData.STATIONS, ClientData.DATA_CACHE, blockPos);
+        if (station == null) {
+            return null;
+        }
+        final java.util.Set<Long> stationPlatformIds = new java.util.HashSet<>();
+        try {
+            for (final mtr.data.Platform platform :
+                    ClientData.DATA_CACHE.requestStationIdToPlatforms(station.id).values()) {
+                stationPlatformIds.add(platform.id);
+            }
+        } catch (Exception e) {
+            return null;
+        }
+        if (stationPlatformIds.isEmpty()) {
+            return null;
+        }
+        return route -> {
+            for (final long pid : stationPlatformIds) {
+                if (route.containsPlatformId(pid)) {
+                    return true;
+                }
+            }
+            return false;
+        };
     }
 
     /** 输入框里的分钟数；非法或为空时回退到 0。 */
