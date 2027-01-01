@@ -59,8 +59,7 @@ public class BlockEntranceSignBj extends HorizontalDirectionalBlock implements E
         if (world.isClientSide) {
             final BlockEntity entity = world.getBlockEntity(pos);
             final String exit = entity instanceof Tile tile ? tile.getExit() : "A";
-            net.minecraft.client.Minecraft.getInstance().setScreen(
-                    new younin.use.screen.EntranceExitScreen(pos, exit));
+            younin.use.client.UseClientHooks.openEntranceExit(pos, exit);
         }
         return InteractionResult.SUCCESS;
     }

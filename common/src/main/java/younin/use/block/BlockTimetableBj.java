@@ -1,9 +1,5 @@
 package younin.use.block;
 
-import mtr.client.ClientData;
-import mtr.data.RailwayData;
-import mtr.data.Route;
-import mtr.data.Station;
 import mtr.mappings.BlockEntityClientSerializableMapper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,7 +26,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import younin.use.UseBlockEntityTypes;
 import younin.use.UseItems;
-import younin.use.screen.TimetableConfigScreen;
+import younin.use.client.UseClientHooks;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -113,7 +109,7 @@ public class BlockTimetableBj extends HorizontalDirectionalBlock implements Enti
         }
         if (world.isClientSide) {
             // 配置界面本身就是客户端读写方块实体 + 发包，纯客户端玩家也能用
-            net.minecraft.client.Minecraft.getInstance().setScreen(new TimetableConfigScreen(pos));
+            UseClientHooks.openTimetableConfig(pos);
         }
         return InteractionResult.SUCCESS;
     }
@@ -172,34 +168,4 @@ public class BlockTimetableBj extends HorizontalDirectionalBlock implements Enti
         }
     }
 
-    // ── 客户端：最近站台 / 线路 ──────────────────────────────────
-
-    /** 取方块位置最近的站台（供渲染器与配置界面共用）。 */
-    @Nullable
-    public static Station nearestStation(Level world, BlockPos pos) {
-        if (ClientData.STATIONS == null || ClientData.DATA_CACHE == null) {
-            return null;
-        }
-        return RailwayData.getStation(ClientData.STATIONS, ClientData.DATA_CACHE, pos);
-    }
-
-    /** 自动线路：优先取最近站台经过的第一条线路。 */
-    @Nullable
-    public static Route autoRoute(Level world, BlockPos pos) {
-        final Station station = nearestStation(world, pos);
-        if (station == null || ClientData.DATA_CACHE == null) {
-            return null;
-        }
-        final var routes = ClientData.DATA_CACHE.stationIdToRoutes.get(station.id);
-        if (routes == null || routes.isEmpty()) {
-            return null;
-        }
-        final long firstId = routes.keySet().iterator().next();
-        for (final Route route : ClientData.ROUTES) {
-            if (route.id == firstId) {
-                return route;
-            }
-        }
-        return null;
-    }
 }

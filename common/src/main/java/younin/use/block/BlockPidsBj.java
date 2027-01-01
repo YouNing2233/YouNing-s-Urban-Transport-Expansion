@@ -27,8 +27,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import younin.use.UseBlockEntityTypes;
 import younin.use.UseItems;
-import mtr.client.ClientData;
-import younin.use.client.ScrollingText;
+import younin.use.client.UseClientHooks;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -42,10 +41,8 @@ import java.util.Map;
  *
  * <p>Phase 1: block + base BlockEntity skeleton, inheriting MTR's
  * {@code IPIDS.TileEntityPIDS} for messages/platformIds and extending it with
- * the custom fields the original mod uses (categories, advertisements, scrolling text).
- * The {@code ScrollingText} and {@code ClientCache} dependencies are wired in
- * the {@code BlockEntity} but not used yet; the custom render in a later phase will
- * call them.</p>
+ * the custom fields the original mod uses (categories, advertisements). 本类与 Tile
+ * 不得引用任何客户端类；客户端专用逻辑一律走 {@code younin.use.client.UseClientHooks}。</p>
  *
  * @author ZiYueCommentary (original Mapping-API implementation)
  * @author __Lingxii__ (Architectury multi-platform port)
@@ -100,7 +97,7 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
         if (player.getItemInHand(hand).is(mtr.Items.BRUSH.get())) {
             if (world.isClientSide) {
                 // 配置存在「存数据」的那一半方块上，界面必须拿数据坐标去找 BlockEntity
-                net.minecraft.client.Minecraft.getInstance().setScreen(new younin.use.screen.PidsBjConfigScreen(dataPos));
+                UseClientHooks.openPidsConfig(dataPos);
             } else {
                 entity.setChanged();
             }
@@ -129,8 +126,8 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
      * {@code platformIds}, {@code displayPage}) and adds the tianjin-specific fields
      * (categories, categoryIndex, advertisementIndex, current advertisement).
      *
-     * <p>Phase 1 only sets up data fields; the {@code ScrollingText} field is reserved
-     * for the custom renderer in a later phase.</p>
+     * <p>本类与 Tile 均不得引用任何客户端类（服务端类校验会因此崩服）；
+     * 客户端专用逻辑一律走 {@code younin.use.client.UseClientHooks}。</p>
      */
     public static class TileEntityBlockPidsBj extends IPIDS.TileEntityPIDS {
 
@@ -138,13 +135,6 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
         protected int categoryIndex;
         protected int advertisementIndex;
         public BlockPidsBj.Advertisement advertisement;
-        public final ScrollingText scrollingText;
-        /**
-         * Slim ticker bar used by the Line 2 layout ({@code pids_tianjin_2}).
-         * The original {@link #scrollingText} is sized for a 158 x 47 box, which is far too
-         * tall for the 172 x 8 ticker on the Line 2 board.
-         */
-        public final ScrollingText marqueeText;
         protected boolean useRealTime = true;
         /**
          * When set, the board hides the live arrivals and only shows the first and the last
@@ -184,8 +174,6 @@ public class BlockPidsBj extends BlockPIDSBaseHorizontal {
         protected TileEntityBlockPidsBj(BlockEntityType<?> type, BlockPos pos, BlockState state) {
             super(type, pos, state);
             categories.add("use".hashCode());
-            this.scrollingText = new ScrollingText(158F, 47F, 4, true);
-            this.marqueeText = new ScrollingText(172F, 32F, 4, true);
         }
 
         @Override

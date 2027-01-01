@@ -87,7 +87,7 @@ public class BlockStationNameBj22 extends Block implements EntityBlock {
         if (world.isClientSide) {
             final BlockEntity entity = world.getBlockEntity(pos);
             if (entity instanceof Tile tile) {
-                younin.use.screen.StationNameSelector.open(pos, tile.getPlatformId());
+                younin.use.client.UseClientHooks.openStationNameSelector(pos, tile.getPlatformId());
             }
         }
         return InteractionResult.SUCCESS;

@@ -83,7 +83,7 @@ public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableB
         }
         final Direction facing = state.getValue(BlockTimetableBj.FACING);
 
-        final Station station = BlockTimetableBj.nearestStation(level, pos);
+        final Station station = younin.use.client.UseClientHooks.nearestStation(pos);
         final String[] stationName = splitName(station == null ? "" : station.name);
 
         // 站台决定方向：先按「离方块最近的站台」，找不到再按本站站台里最近的
