@@ -4,7 +4,6 @@ import mtr.block.BlockRouteSignBase;
 import mtr.block.BlockStationNameBase;
 import mtr.block.IBlock;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
@@ -25,7 +24,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import younin.use.UseBlockEntityTypes;
-import younin.use.packet.UsePackets;
 
 /**
  * 站名牌（北京、22号线）：照搬天津地铁「站名牌（天津）」的左右双格贴墙薄板。
@@ -85,12 +83,11 @@ public class BlockStationNameBj22 extends Block implements EntityBlock {
         if (!player.getItemInHand(hand).is(mtr.Items.BRUSH.get())) {
             return InteractionResult.PASS;
         }
-        // 同天津原版：服务端校验刷子并下发「打开选择界面」包，客户端收到后再开界面
-        if (player instanceof ServerPlayer serverPlayer) {
+        // 客户端直接开选择界面（platformId 已由 BE NBT 同步到客户端），保存走 C2S 包
+        if (world.isClientSide) {
             final BlockEntity entity = world.getBlockEntity(pos);
             if (entity instanceof Tile tile) {
-                tile.syncData();
-                UsePackets.openStationNameScreen(serverPlayer, pos, tile.getPlatformId());
+                younin.use.screen.StationNameSelector.open(pos, tile.getPlatformId());
             }
         }
         return InteractionResult.SUCCESS;

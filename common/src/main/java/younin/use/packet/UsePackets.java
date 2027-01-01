@@ -30,11 +30,11 @@ public final class UsePackets {
     }
 
     public static void init() {
+        // 只注册 C2S 接收器：部分服务端的 architectury 类加载与 9.2.14 不完全一致，
+        // registerS2CReceiver 会 NoSuchMethodError 崩服；客户端更新一律走 BE syncData 的 NBT 同步。
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_UPDATE_PIDS_CONFIG, UsePackets::onPidsConfigC2S);
-        NetworkManager.registerReceiver(NetworkManager.Side.S2C, IPacket.PACKET_UPDATE_PIDS_CONFIG, UsePackets::onPidsConfigS2C);
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_UPDATE_TIMETABLE, UsePackets::onTimetableC2S);
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_SET_STATION_NAME_PLATFORM, UsePackets::onStationNamePlatformC2S);
-        NetworkManager.registerReceiver(NetworkManager.Side.S2C, IPacket.PACKET_OPEN_STATION_NAME_SCREEN, UsePackets::onOpenStationNameScreenS2C);
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_SET_ENTRANCE_EXIT, UsePackets::onEntranceExitC2S);
     }
 
@@ -130,43 +130,14 @@ public final class UsePackets {
             tile.applyConfig(config.messages(), config.hideArrival(), config.platformIdSet(), config.displayPage(),
                     config.useRealTime(), config.onlyFirstLastTrain(), config.categoryIds(),
                     config.categoryIndex(), config.advertisementIndex(), true);
-            // 主动回包：玩家自己也收到一份权威值，其它玩家同步看到
-            for (final ServerPlayer target : level.players()) {
-                final FriendlyByteBuf out = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
-                config.write(out);
-                NetworkManager.sendToPlayer(target, IPacket.PACKET_UPDATE_PIDS_CONFIG, out);
-            }
+            // 客户端更新由 applyConfig 内部 syncData() 的 NBT 同步下发（不再用 S2C 包广播）
         });
     }
 
-    private static void onPidsConfigS2C(FriendlyByteBuf buffer, NetworkManager.PacketContext context) {
-        final PidsConfig config = PidsConfig.read(buffer);
-        context.queue(() -> {
-            if (net.minecraft.client.Minecraft.getInstance().level != null
-                    && net.minecraft.client.Minecraft.getInstance().level.getBlockEntity(config.pos())
-                    instanceof BlockPidsBj.TileEntityBlockPidsBj tile) {
-                tile.applyConfig(config.messages(), config.hideArrival(), config.platformIdSet(), config.displayPage(),
-                        config.useRealTime(), config.onlyFirstLastTrain(), config.categoryIds(),
-                        config.categoryIndex(), config.advertisementIndex(), false);
-            }
-        });
-    }
 
     // ── 站名牌（北京、22号线）：选站台（pos + platformId，0=清除）──
 
-    /** 服务端 → 玩家：打开站名牌的站台选择界面（带当前所选站台 id 用于回显）。 */
-    public static void openStationNameScreen(ServerPlayer player, BlockPos pos, long platformId) {
-        final FriendlyByteBuf buffer = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
-        buffer.writeBlockPos(pos);
-        buffer.writeLong(platformId);
-        NetworkManager.sendToPlayer(player, IPacket.PACKET_OPEN_STATION_NAME_SCREEN, buffer);
-    }
 
-    private static void onOpenStationNameScreenS2C(FriendlyByteBuf buffer, NetworkManager.PacketContext context) {
-        final BlockPos pos = buffer.readBlockPos();
-        final long platformId = buffer.readLong();
-        context.queue(() -> younin.use.screen.StationNameSelector.open(pos, platformId));
-    }
 
     public static void sendStationNamePlatform(BlockPos pos, long platformId) {
         final FriendlyByteBuf buffer = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
