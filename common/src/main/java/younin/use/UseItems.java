@@ -27,9 +27,6 @@ public final class UseItems {
     public static final RegistrySupplier<CreativeModeTab> BEIJING_TAB = TABS.register("beijing",
             () -> CreativeTabRegistry.create(Component.translatable("itemGroup.use.beijing"), () -> new ItemStack(UseItems.LOGO_ITEM.get())));
 
-    /** 指示牌（北京）独立页签：避免 46 个长度/单双层变体把「北京地铁」页签挤乱。 */
-    public static final RegistrySupplier<CreativeModeTab> SIGN_TAB = TABS.register("railway_signs",
-            () -> CreativeTabRegistry.create(Component.translatable("itemGroup.use.railway_signs"), () -> new ItemStack(UseItems.RAILWAY_SIGN_WALL_BJ_4_EVEN_ITEM.get())));
 
 
 
@@ -272,102 +269,6 @@ public final class UseItems {
             () -> new younin.use.block.BlockRailwaySignWallBj.Double(7, false));
     public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_DOUBLE_BJ_7_EVEN_ITEM = ITEMS.register("railway_sign_wall_double_bj_7_even",
             () -> new BlockItem(RAILWAY_SIGN_WALL_DOUBLE_BJ_7_EVEN.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_BJ_8_ODD = BLOCKS.register("railway_sign_wall_bj_8_odd",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Single(8, true));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_BJ_8_ODD_ITEM = ITEMS.register("railway_sign_wall_bj_8_odd",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_BJ_8_ODD.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_DOUBLE_BJ_8_ODD = BLOCKS.register("railway_sign_wall_double_bj_8_odd",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Double(8, true));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_DOUBLE_BJ_8_ODD_ITEM = ITEMS.register("railway_sign_wall_double_bj_8_odd",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_DOUBLE_BJ_8_ODD.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_BJ_8_EVEN = BLOCKS.register("railway_sign_wall_bj_8_even",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Single(8, false));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_BJ_8_EVEN_ITEM = ITEMS.register("railway_sign_wall_bj_8_even",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_BJ_8_EVEN.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_DOUBLE_BJ_8_EVEN = BLOCKS.register("railway_sign_wall_double_bj_8_even",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Double(8, false));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_DOUBLE_BJ_8_EVEN_ITEM = ITEMS.register("railway_sign_wall_double_bj_8_even",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_DOUBLE_BJ_8_EVEN.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_BJ_9_ODD = BLOCKS.register("railway_sign_wall_bj_9_odd",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Single(9, true));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_BJ_9_ODD_ITEM = ITEMS.register("railway_sign_wall_bj_9_odd",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_BJ_9_ODD.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_DOUBLE_BJ_9_ODD = BLOCKS.register("railway_sign_wall_double_bj_9_odd",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Double(9, true));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_DOUBLE_BJ_9_ODD_ITEM = ITEMS.register("railway_sign_wall_double_bj_9_odd",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_DOUBLE_BJ_9_ODD.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_BJ_9_EVEN = BLOCKS.register("railway_sign_wall_bj_9_even",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Single(9, false));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_BJ_9_EVEN_ITEM = ITEMS.register("railway_sign_wall_bj_9_even",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_BJ_9_EVEN.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_DOUBLE_BJ_9_EVEN = BLOCKS.register("railway_sign_wall_double_bj_9_even",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Double(9, false));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_DOUBLE_BJ_9_EVEN_ITEM = ITEMS.register("railway_sign_wall_double_bj_9_even",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_DOUBLE_BJ_9_EVEN.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_BJ_10_ODD = BLOCKS.register("railway_sign_wall_bj_10_odd",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Single(10, true));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_BJ_10_ODD_ITEM = ITEMS.register("railway_sign_wall_bj_10_odd",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_BJ_10_ODD.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_DOUBLE_BJ_10_ODD = BLOCKS.register("railway_sign_wall_double_bj_10_odd",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Double(10, true));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_DOUBLE_BJ_10_ODD_ITEM = ITEMS.register("railway_sign_wall_double_bj_10_odd",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_DOUBLE_BJ_10_ODD.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_BJ_10_EVEN = BLOCKS.register("railway_sign_wall_bj_10_even",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Single(10, false));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_BJ_10_EVEN_ITEM = ITEMS.register("railway_sign_wall_bj_10_even",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_BJ_10_EVEN.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_DOUBLE_BJ_10_EVEN = BLOCKS.register("railway_sign_wall_double_bj_10_even",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Double(10, false));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_DOUBLE_BJ_10_EVEN_ITEM = ITEMS.register("railway_sign_wall_double_bj_10_even",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_DOUBLE_BJ_10_EVEN.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_BJ_11_ODD = BLOCKS.register("railway_sign_wall_bj_11_odd",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Single(11, true));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_BJ_11_ODD_ITEM = ITEMS.register("railway_sign_wall_bj_11_odd",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_BJ_11_ODD.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_DOUBLE_BJ_11_ODD = BLOCKS.register("railway_sign_wall_double_bj_11_odd",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Double(11, true));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_DOUBLE_BJ_11_ODD_ITEM = ITEMS.register("railway_sign_wall_double_bj_11_odd",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_DOUBLE_BJ_11_ODD.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_BJ_11_EVEN = BLOCKS.register("railway_sign_wall_bj_11_even",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Single(11, false));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_BJ_11_EVEN_ITEM = ITEMS.register("railway_sign_wall_bj_11_even",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_BJ_11_EVEN.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_DOUBLE_BJ_11_EVEN = BLOCKS.register("railway_sign_wall_double_bj_11_even",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Double(11, false));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_DOUBLE_BJ_11_EVEN_ITEM = ITEMS.register("railway_sign_wall_double_bj_11_even",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_DOUBLE_BJ_11_EVEN.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_BJ_12_ODD = BLOCKS.register("railway_sign_wall_bj_12_odd",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Single(12, true));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_BJ_12_ODD_ITEM = ITEMS.register("railway_sign_wall_bj_12_odd",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_BJ_12_ODD.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_DOUBLE_BJ_12_ODD = BLOCKS.register("railway_sign_wall_double_bj_12_odd",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Double(12, true));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_DOUBLE_BJ_12_ODD_ITEM = ITEMS.register("railway_sign_wall_double_bj_12_odd",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_DOUBLE_BJ_12_ODD.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_BJ_12_EVEN = BLOCKS.register("railway_sign_wall_bj_12_even",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Single(12, false));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_BJ_12_EVEN_ITEM = ITEMS.register("railway_sign_wall_bj_12_even",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_BJ_12_EVEN.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_DOUBLE_BJ_12_EVEN = BLOCKS.register("railway_sign_wall_double_bj_12_even",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Double(12, false));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_DOUBLE_BJ_12_EVEN_ITEM = ITEMS.register("railway_sign_wall_double_bj_12_even",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_DOUBLE_BJ_12_EVEN.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_BJ_13_ODD = BLOCKS.register("railway_sign_wall_bj_13_odd",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Single(13, true));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_BJ_13_ODD_ITEM = ITEMS.register("railway_sign_wall_bj_13_odd",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_BJ_13_ODD.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_DOUBLE_BJ_13_ODD = BLOCKS.register("railway_sign_wall_double_bj_13_odd",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Double(13, true));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_DOUBLE_BJ_13_ODD_ITEM = ITEMS.register("railway_sign_wall_double_bj_13_odd",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_DOUBLE_BJ_13_ODD.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_BJ_13_EVEN = BLOCKS.register("railway_sign_wall_bj_13_even",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Single(13, false));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_BJ_13_EVEN_ITEM = ITEMS.register("railway_sign_wall_bj_13_even",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_BJ_13_EVEN.get(), new Item.Properties()));
-    public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_DOUBLE_BJ_13_EVEN = BLOCKS.register("railway_sign_wall_double_bj_13_even",
-            () -> new younin.use.block.BlockRailwaySignWallBj.Double(13, false));
-    public static final RegistrySupplier<Item> RAILWAY_SIGN_WALL_DOUBLE_BJ_13_EVEN_ITEM = ITEMS.register("railway_sign_wall_double_bj_13_even",
-            () -> new BlockItem(RAILWAY_SIGN_WALL_DOUBLE_BJ_13_EVEN.get(), new Item.Properties()));
     public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_BJ_MIDDLE = BLOCKS.register("railway_sign_wall_bj_middle",
             younin.use.block.BlockRailwaySignWallBj.MiddleSingle::new);
     public static final RegistrySupplier<Block> RAILWAY_SIGN_WALL_DOUBLE_BJ_MIDDLE = BLOCKS.register("railway_sign_wall_double_bj_middle",
@@ -409,8 +310,8 @@ public final class UseItems {
         UseBlockEntityTypes.register();
         CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), LOGO_BJ_FLAT_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get(), STATION_NAME_ENTRANCE_BJ_ITEM.get(), STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM.get(), STATION_NAME_PROJECTOR_BJ_ITEM.get(), STATION_NAME_PROJECTOR_BJ_22_ITEM.get(), PIDS_BJ_POLE_ITEM.get(), TIMETABLE_BJ_ITEM.get(), TIMETABLE_BJ_22_ITEM.get(), AED_CABINET_ITEM.get(), SEAT_STEEL_BJ_ITEM.get(), STATION_NAME_BJ_22_ITEM.get(), ENTRANCE_SIGN_BJ_ITEM.get(), ROUTE_SIGN_BJ_WALL_ITEM.get(), ROUTE_SIGN_BJ_STANDING_ITEM.get(), PSD_DOOR_BEIJING_ITEM.get(), PSD_GLASS_BEIJING_ITEM.get(), PSD_GLASS_END_BEIJING_ITEM.get(), PSD_DOOR_BEIJING_8_ITEM.get());
 
-        CreativeTabRegistry.append(SIGN_TAB, RAILWAY_SIGN_WALL_BJ_2_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_3_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_3_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_4_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_4_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_5_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_5_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_6_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_6_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_7_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_7_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_8_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_8_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_9_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_9_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_10_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_10_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_11_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_11_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_12_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_12_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_13_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_13_EVEN_ITEM.get());
-        CreativeTabRegistry.append(SIGN_TAB, RAILWAY_SIGN_WALL_DOUBLE_BJ_2_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_3_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_3_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_4_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_4_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_5_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_5_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_6_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_6_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_7_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_7_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_8_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_8_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_9_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_9_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_10_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_10_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_11_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_11_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_12_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_12_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_13_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_13_EVEN_ITEM.get());
+        CreativeTabRegistry.append(BEIJING_TAB, RAILWAY_SIGN_WALL_BJ_2_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_3_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_3_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_4_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_4_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_5_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_5_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_6_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_6_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_7_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_7_EVEN_ITEM.get());
+        CreativeTabRegistry.append(BEIJING_TAB, RAILWAY_SIGN_WALL_DOUBLE_BJ_2_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_3_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_3_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_4_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_4_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_5_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_5_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_6_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_6_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_7_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_7_EVEN_ITEM.get());
 
         // CreativeTabRegistry.append(BEIJING_TAB, PSD_DOOR_WIDE_ITEM.get(), APG_DOOR_WIDE_ITEM.get());
     }

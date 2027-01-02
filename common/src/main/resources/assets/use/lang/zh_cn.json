@@ -83,6 +83,5 @@
   "block.use.railway_sign_wall_bj": "指示牌（北京、靠墙）",
   "block.use.railway_sign_wall_double_bj": "指示牌（北京、靠墙、双层）",
   "item.use.railway_sign_wall_bj": "指示牌（北京、靠墙）",
-  "item.use.railway_sign_wall_double_bj": "指示牌（北京、靠墙、双层）",
-  "itemGroup.use.railway_signs": "指示牌（北京）"
+  "item.use.railway_sign_wall_double_bj": "指示牌（北京、靠墙、双层）"
 }
