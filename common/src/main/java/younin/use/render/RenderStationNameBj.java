@@ -70,6 +70,8 @@ public class RenderStationNameBj extends BlockEntityRendererMapper<BlockStationN
                 }
             }
         }
+        // lambda 里要用 effectively final 的变量
+        final Direction wallDir = wall;
 
         final int left = length(level, pos, facing, false);
         final int right = length(level, pos, facing, true);
@@ -102,7 +104,7 @@ public class RenderStationNameBj extends BlockEntityRendererMapper<BlockStationN
         final StoredMatrixTransformations stored = new StoredMatrixTransformations();
         stored.add(m -> {
             m.translate(0.5 + pos.getX(), 0.5 + pos.getY(), 0.5 + pos.getZ());
-            UtilitiesClient.rotateYDegrees(m, -wall.toYRot());
+            UtilitiesClient.rotateYDegrees(m, -wallDir.toYRot());
             UtilitiesClient.rotateZDegrees(m, 180);
             m.translate(0, 0, 0.5F - PLATE_DEPTH);
         });
@@ -112,11 +114,11 @@ public class RenderStationNameBj extends BlockEntityRendererMapper<BlockStationN
                     final int edge = 0xFFFFFFFF;
                     final float hw = 0.5F, hh = SIGN_HEIGHT / 2F, d = PLATE_DEPTH;
                     // 左右侧边
-                    IDrawing.drawTexture(m, vc, -hw, -hh, 0, -hw, hh, d, 0, 0, 1, 1, wall, edge, MAX_LIGHT_GLOWING);
-                    IDrawing.drawTexture(m, vc, hw, -hh, 0, hw, hh, d, 0, 0, 1, 1, wall, edge, MAX_LIGHT_GLOWING);
+                    IDrawing.drawTexture(m, vc, -hw, -hh, 0, -hw, hh, d, 0, 0, 1, 1, wallDir, edge, MAX_LIGHT_GLOWING);
+                    IDrawing.drawTexture(m, vc, hw, -hh, 0, hw, hh, d, 0, 0, 1, 1, wallDir, edge, MAX_LIGHT_GLOWING);
                     // 上下侧边
-                    IDrawing.drawTexture(m, vc, -hw, hh, 0, hw, hh, d, 0, 0, 1, 1, wall, edge, MAX_LIGHT_GLOWING);
-                    IDrawing.drawTexture(m, vc, -hw, -hh, 0, hw, -hh, d, 0, 0, 1, 1, wall, edge, MAX_LIGHT_GLOWING);
+                    IDrawing.drawTexture(m, vc, -hw, hh, 0, hw, hh, d, 0, 0, 1, 1, wallDir, edge, MAX_LIGHT_GLOWING);
+                    IDrawing.drawTexture(m, vc, -hw, -hh, 0, hw, -hh, d, 0, 0, 1, 1, wallDir, edge, MAX_LIGHT_GLOWING);
                 });
     }
 
