@@ -70,8 +70,10 @@ public final class BjPidsTextures {
             }
         }
         final Entry cached = CACHE.get(key);
+        // 用内容 key 的稳定 hash 编号，而不是 CACHE.size()：后者在资源包重载/invalidate 后
+        // 会复用旧 ID，配合 MoreRenderLayers.LIGHT_CACHE（永不清空）可能让走字条绑到错误贴图。
         final ResourceLocation location = cached != null ? cached.location()
-                : new ResourceLocation(Use.MOD_ID, "dynamic/bj_pids_" + CACHE.size());
+                : new ResourceLocation(Use.MOD_ID, "dynamic/bj_pids_" + Integer.toHexString(key.hashCode()));
         final TextureManager textureManager = Minecraft.getInstance().getTextureManager();
         // 先释放同 ID 的旧贴图，否则每 5 秒重烤一次就会漏一张 1920x885 的显存。
         textureManager.release(location);

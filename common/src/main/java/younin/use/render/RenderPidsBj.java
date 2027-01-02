@@ -2,6 +2,7 @@ package younin.use.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import mtr.MTRClient;
 import mtr.block.IBlock;
 import mtr.client.ClientData;
 import mtr.client.IDrawing;
@@ -411,58 +412,70 @@ public class RenderPidsBj<T extends BlockPidsBj.TileEntityBlockPidsBj> extends B
     private static final float MQ_H = 234F;
     /** 走字屏相对背板的 Z 偏移，避免与背板共面导致深度冲突 */
     private static final float MQ_Z = -0.1F;
-    private static final float MQ_SPEED_PX_PER_S = 60F;
-    /** 一条文字从条带下沿走到上沿的时间（毫秒）：换广告的节拍与滚动进度共用同一个值。 */
-    private static long marqueeCycleMs(final int stripH) {
-        return Math.max(1L, (long) ((stripH + MQ_H) / MQ_SPEED_PX_PER_S * 1000F));
-    }
+    /** 滚动速度：像素/游戏刻（20 tick/s 下约 60 px/s，与天津版一致）。 */
+    private static final float MQ_SPEED_PX_PER_TICK = 3F;
     /** 字号按条带高度定：0.47 × 234 ≈ 110px（原来 70px 太小）。 */
     private static final int MQ_FONT_SIZE = Math.round(MQ_H * 0.47F);
     private final boolean rotate90;
     private final boolean doubleSided;
 
-    /** 每块牌子「当前这张广告开始显示」的时刻（毫秒）；按方块位置区分。 */
-    private static final Map<net.minecraft.core.BlockPos, long[]> AD_SWITCH = new HashMap<>();
-    /** 一张广告至少停留这么久（毫秒），避免文案极短时一帧一换。 */
-    private static final long MIN_AD_MS = 3_000L;
+    /**
+     * 每块牌子的走字条状态（对齐天津版 {@code ScrollingText} 的有状态做法）：
+     * 用 {@link MTRClient#getGameTick()} 驱动而非墙钟，换文案/换页时把 ticksOffset 归零；
+     * 状态只放在客户端渲染器里，绝不进公共 TileEntity，避免服务端类校验崩服。
+     */
+    private static final class MarqueeState {
+        private String message = null;
+        private ResourceLocation texture = null;
+        private int stripH = 0;
+        private float ticksOffset = MTRClient.getGameTick();
 
-    /** 滚动条：文字自下而上平移，只画落在条带内的那一截。 */
+        void changeImage(final String message) {
+            if (!message.equals(this.message)) {
+                this.message = message;
+                this.texture = BjPidsTextures.marquee(message, (int) MQ_W, MQ_FONT_SIZE);
+                this.stripH = BjPidsTextures.heightOf(this.texture);
+                this.ticksOffset = MTRClient.getGameTick();
+            }
+        }
+    }
+
+    private static final Map<net.minecraft.core.BlockPos, MarqueeState> MARQUEE_STATES = new HashMap<>();
+    /** 一张广告至少停留 60 tick（3 秒），避免文案极短时一帧一换。 */
+    private static final float MIN_AD_TICKS = 60F;
+
+    /** 滚动条：文字自下而上平移，只画落在条带内的那一截（方向保持竖向，不随天津版横滚）。 */
     private void drawMarquee(final PoseStack matrices, final MultiBufferSource vertexConsumers,
                              final Direction facing, final BlockPidsBj.TileEntityBlockPidsBj entity) {
-        final long now = System.currentTimeMillis();
-        final long[] switchedAt = AD_SWITCH.computeIfAbsent(entity.getBlockPos().immutable(), key -> new long[]{now});
-        // 换广告的节拍按「当前这张」的滚动条走完时间算：换页后从 0 重新计时，
-        // 不能像以前那样用 now / 时长 的商来比对 —— 每张广告文案行数不同、时长不同，
-        // 换页瞬间商必然跳变，于是会被判成「又过了一轮」而立刻再翻一页，表现就是卡在最后一张。
-        final long previousDuration = Math.max(MIN_AD_MS, marqueeCycleMs(
-                BjPidsTextures.heightOf(BjPidsTextures.marquee(marqueeMessage(entity), (int) MQ_W, MQ_FONT_SIZE))));
-        if (now - switchedAt[0] >= previousDuration) {
-            switchedAt[0] = now;
-            nextSlide(entity, currentCategory(entity));
-        }
-
         final String message = marqueeMessage(entity);
-        final ResourceLocation texture = BjPidsTextures.marquee(message, (int) MQ_W, MQ_FONT_SIZE);
-        final int stripH = BjPidsTextures.heightOf(texture);
-        if (stripH <= 0) {
+        final MarqueeState state = MARQUEE_STATES.computeIfAbsent(entity.getBlockPos().immutable(), key -> new MarqueeState());
+        state.changeImage(message);
+        if (state.texture == null || state.stripH <= 0) {
             return;
         }
-        final VertexConsumer consumer = vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true));
 
-        // 滚动进度也用「这张广告已经显示了多久」，换页时文字重新从下沿进场
-        final long cycleMs = Math.max(MIN_AD_MS, marqueeCycleMs(stripH));
-        final float progress = Math.min(1F, (now - switchedAt[0]) / (float) cycleMs);
-        final float scroll = progress * (stripH + MQ_H);
+        final float elapsedTicks = MTRClient.getGameTick() - state.ticksOffset;
+        final float totalScroll = state.stripH + MQ_H;
+        final float cycleTicks = Math.max(MIN_AD_TICKS, totalScroll / MQ_SPEED_PX_PER_TICK);
+        // 滚完一轮（并满足最短停留）才翻到下一张广告，换页后从 0 重新计时
+        if (elapsedTicks >= cycleTicks) {
+            state.ticksOffset = MTRClient.getGameTick();
+            nextSlide(entity, currentCategory(entity));
+            return;
+        }
+
+        final float scroll = Math.min(elapsedTicks * MQ_SPEED_PX_PER_TICK, totalScroll);
         // 条带顶边：scroll=0 时整条在条带底边之外（从下往上进场），scroll 增大则整体上移
         final float y0 = MQ_Y + MQ_H - scroll;
         // 只画落在 [MQ_Y, MQ_Y + MQ_H] 里的那一截，避免文字盖到广告区/边框上
         final float top = Math.max(MQ_Y, y0);
-        final float bottom = Math.min(MQ_Y + MQ_H, y0 + stripH);
+        final float bottom = Math.min(MQ_Y + MQ_H, y0 + state.stripH);
         if (bottom <= top) {
             return;
         }
-        final float v1 = (top - y0) / stripH;
-        final float v2 = (bottom - y0) / stripH;
+        final float v1 = (top - y0) / state.stripH;
+        final float v2 = (bottom - y0) / state.stripH;
+        final VertexConsumer consumer = vertexConsumers.getBuffer(MoreRenderLayers.getLight(state.texture, true));
         IDrawing.drawTexture(matrices, consumer, MQ_X, top, MQ_Z, MQ_X + MQ_W, bottom, MQ_Z,
                 0, v1, 1, v2, facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
     }
