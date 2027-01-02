@@ -99,10 +99,10 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
                 : ClientData.DATA_CACHE.requestStationIdToPlatforms(stationAtPos.id);
 
         // 找线路：先试选中的站台，再试方块所在站台的每个站台
-        Route route = findRoute(platform);
+        Route route = findRoute(platform, station);
         if (route == null && platformsAtPos != null) {
             for (final Map.Entry<Long, Platform> entry : platformsAtPos.entrySet()) {
-                route = findRoute(entry.getValue());
+                route = findRoute(entry.getValue(), stationAtPos);
                 if (route != null) {
                     platform = entry.getValue();
                     station = stationAtPos;
@@ -422,16 +422,40 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
     }
 
     /** 找经过该站台的第一条可见线路。 */
-    static Route findRoute(Platform platform) {
+    static Route findRoute(Platform platform, Station station) {
         if (platform == null) {
             return null;
         }
+        final List<Route> candidates = new ArrayList<>();
         for (final Route candidate : ClientData.ROUTES) {
             if (candidate != null && !candidate.isHidden && candidate.containsPlatformId(platform.id)) {
-                return candidate;
+                candidates.add(candidate);
             }
         }
-        return null;
+        if (candidates.isEmpty()) {
+            return null;
+        }
+        // 同一站台被往返两条线路都包含时（建线时把本站两个站台都加进了同一条线路），
+        // 优先选「不包含本站其它站台」的线路——即专属于所选站台方向的线路，
+        // 否则选「往1」的站台会按遍历顺序显示成「往2」方向的线路。
+        if (candidates.size() > 1 && station != null && ClientData.DATA_CACHE != null) {
+            final Map<Long, Platform> stationPlatforms = ClientData.DATA_CACHE.requestStationIdToPlatforms(station.id);
+            if (stationPlatforms != null && stationPlatforms.size() > 1) {
+                for (final Route candidate : candidates) {
+                    boolean exclusive = true;
+                    for (final Platform sibling : stationPlatforms.values()) {
+                        if (sibling.id != platform.id && candidate.containsPlatformId(sibling.id)) {
+                            exclusive = false;
+                            break;
+                        }
+                    }
+                    if (exclusive) {
+                        return candidate;
+                    }
+                }
+            }
+        }
+        return candidates.get(0);
     }
 
     private static RouteSignCanvas.LineInfo toLineInfo(Route route) {

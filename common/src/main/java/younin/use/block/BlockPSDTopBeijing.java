@@ -77,17 +77,24 @@ public class BlockPSDTopBeijing extends BlockPSDTop
                 }
             } else {
                 // 剪刀：在「完整薄片 none」与「突出挂牌」之间切换，一扇门的 2 格一起切。
-                // 相邻格直接沿用点击格算出的同一内容类型，避免两格各自按下方方块判断而切出不一致的结果。
+                // 每格按自己下方方块算内容类型（门→方向牌、玻璃→线路图、玻璃端→站名牌），
+                // 不能把点击格的类型直接抄给邻格——否则门上方的吊板会被设成玻璃才有的线路图样式。
                 final boolean shouldBePersistent = IBlock.getStatePropertySafe(state, PERSISTENT) == EnumPersistent.NONE;
                 final EnumPersistent targetType = persistentForBelow(world, pos);
                 setState(world, pos, shouldBePersistent);
                 for (Direction direction : new Direction[]{facing.getClockWise(), facing.getCounterClockWise()}) {
                     final BlockPos side = pos.relative(direction);
                     final BlockState sideState = world.getBlockState(side);
-                    if (sideState.getBlock() instanceof BlockPSDTopBeijing) {
-                        final EnumPersistent newValue = shouldBePersistent
-                                ? (targetType == EnumPersistent.NONE ? EnumPersistent.ARROW : targetType)
-                                : EnumPersistent.NONE;
+                    // 12 号线专用吊板自己管理 PERSISTENT（只接受 none/blank），不同步
+                    if (sideState.getBlock() instanceof BlockPSDTopBeijing
+                            && !(sideState.getBlock() instanceof BlockPSDTopStationNameBeijing8)) {
+                        final EnumPersistent newValue;
+                        if (!shouldBePersistent) {
+                            newValue = EnumPersistent.NONE;
+                        } else {
+                            final EnumPersistent sideType = persistentForBelow(world, side);
+                            newValue = sideType == EnumPersistent.NONE ? targetType : sideType;
+                        }
                         if (IBlock.getStatePropertySafe(sideState, PERSISTENT) != newValue) {
                             world.setBlockAndUpdate(side, sideState.setValue(PERSISTENT, newValue));
                         }

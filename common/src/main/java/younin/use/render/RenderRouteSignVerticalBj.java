@@ -83,10 +83,10 @@ public class RenderRouteSignVerticalBj extends BlockEntityRendererMapper<BlockRo
         final Map<Long, Platform> platformsAtPos = stationAtPos == null ? null
                 : ClientData.DATA_CACHE.requestStationIdToPlatforms(stationAtPos.id);
 
-        Route route = RenderRouteSignBj.findRoute(platform);
+        Route route = RenderRouteSignBj.findRoute(platform, station);
         if (route == null && platformsAtPos != null) {
             for (final Map.Entry<Long, Platform> entry : platformsAtPos.entrySet()) {
-                route = RenderRouteSignBj.findRoute(entry.getValue());
+                route = RenderRouteSignBj.findRoute(entry.getValue(), stationAtPos);
                 if (route != null) {
                     platform = entry.getValue();
                     station = stationAtPos;

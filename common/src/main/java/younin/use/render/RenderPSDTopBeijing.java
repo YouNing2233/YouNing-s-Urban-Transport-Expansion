@@ -163,7 +163,17 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
         // PERSISTENT 只负责外观（none=整格 / 其它=半格）
         if (state.getBlock() instanceof younin.use.block.BlockPSDTopStationNameBeijing8) {
             final Block blockBelow = world.getBlockState(pos.below()).getBlock();
-            return blockBelow instanceof younin.use.block.BlockPSDGlassBeijing12 ? PlateType.ROUTE : PlateType.STATION_NAME;
+            if (blockBelow instanceof younin.use.block.BlockPSDGlassBeijing12) {
+                return PlateType.ROUTE;
+            }
+            if (blockBelow.isAir()) {
+                // 玻璃只被拆了上半截、底座还在：继续按底座类型显示，内容不突变
+                final Block blockBase = world.getBlockState(pos.below(2)).getBlock();
+                if (blockBase instanceof younin.use.block.BlockPSDGlassBeijing12) {
+                    return PlateType.ROUTE;
+                }
+            }
+            return PlateType.STATION_NAME;
         }
         final BlockPSDTop.EnumPersistent persistent = IBlock.getStatePropertySafe(state, BlockPSDTop.PERSISTENT);
         if (persistent != BlockPSDTop.EnumPersistent.NONE) {

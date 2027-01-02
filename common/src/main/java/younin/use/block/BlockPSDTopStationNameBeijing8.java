@@ -63,6 +63,13 @@ public class BlockPSDTopStationNameBeijing8 extends BlockPSDTopBeijing
     @Override
     public BlockState updateShape(BlockState state, net.minecraft.core.Direction direction, BlockState newState,
                                   net.minecraft.world.level.LevelAccessor world, BlockPos pos, BlockPos posFrom) {
+        // 自愈：本吊板的 PERSISTENT 只允许 none/blank（刷子无效、剪刀只在两者间切）。
+        // 早期剪刀同步 bug 会把普通吊板的 arrow/route 误写进来，导致玻璃拆除后吊板既不消失、
+        // 内容也错乱；这里遇到非法值直接钳回 none（有支撑则继续正常显示）。
+        EnumPersistent persistent = IBlock.getStatePropertySafe(state, PERSISTENT);
+        if (persistent == EnumPersistent.ARROW || persistent == EnumPersistent.ROUTE) {
+            state = state.setValue(PERSISTENT, EnumPersistent.NONE);
+        }
         // 与普通吊板一致：整格（PERSISTENT=none）失去下方支撑就消失；半格挂牌独立悬挂、保留
         if (direction == net.minecraft.core.Direction.DOWN
                 && IBlock.getStatePropertySafe(state, PERSISTENT) == EnumPersistent.NONE
