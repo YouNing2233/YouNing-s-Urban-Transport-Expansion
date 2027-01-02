@@ -162,11 +162,11 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
         // 12 号线专用吊板：下方是 12 号线玻璃 → 固定 12 号线版线路图；否则（门等）→ 固定站名牌（同原 8 号线款式）。
         // PERSISTENT 只负责外观（none=整格 / 其它=半格）
         if (state.getBlock() instanceof younin.use.block.BlockPSDTopStationNameBeijing8) {
-            final Block blockBelow = world.getBlockState(pos.below()).getBlock();
-            if (blockBelow instanceof younin.use.block.BlockPSDGlassBeijing12) {
+            final BlockState stateBelow = world.getBlockState(pos.below());
+            if (stateBelow.getBlock() instanceof younin.use.block.BlockPSDGlassBeijing12) {
                 return PlateType.ROUTE;
             }
-            if (blockBelow.isAir()) {
+            if (stateBelow.isAir()) {
                 // 玻璃只被拆了上半截、底座还在：继续按底座类型显示，内容不突变
                 final Block blockBase = world.getBlockState(pos.below(2)).getBlock();
                 if (blockBase instanceof younin.use.block.BlockPSDGlassBeijing12) {
