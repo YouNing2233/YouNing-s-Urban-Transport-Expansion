@@ -158,6 +158,16 @@ public final class UseItems {
     public static final RegistrySupplier<Item> ROUTE_SIGN_BJ_STANDING_ITEM = ITEMS.register("route_sign_bj_standing",
             () -> new BlockItem(ROUTE_SIGN_BJ_STANDING.get(), new Item.Properties()));
 
+    /** 北京竖版路线牌（照片样式，独立于旧 S1 版式）：墙上 / 立柱。 */
+    public static final RegistrySupplier<Block> ROUTE_SIGN_BJ_VERTICAL_WALL = BLOCKS.register("route_sign_bj_vertical_wall",
+            younin.use.block.BlockRouteSignBj.VerticalWall::new);
+    public static final RegistrySupplier<Block> ROUTE_SIGN_BJ_VERTICAL_STANDING = BLOCKS.register("route_sign_bj_vertical_standing",
+            younin.use.block.BlockRouteSignBj.VerticalStanding::new);
+    public static final RegistrySupplier<Item> ROUTE_SIGN_BJ_VERTICAL_WALL_ITEM = ITEMS.register("route_sign_bj_vertical_wall",
+            () -> new BlockItem(ROUTE_SIGN_BJ_VERTICAL_WALL.get(), new Item.Properties()));
+    public static final RegistrySupplier<Item> ROUTE_SIGN_BJ_VERTICAL_STANDING_ITEM = ITEMS.register("route_sign_bj_vertical_standing",
+            () -> new BlockItem(ROUTE_SIGN_BJ_VERTICAL_STANDING.get(), new Item.Properties()));
+
     // ── 三扇宽屏蔽门 / 三格吊板（按要求暂停注册）────────────────────
     // 代码仍保留在 block/、item/、render/ 下，恢复时把下面注释放开，
     // 并同步放开 UseBlockEntityTypes 与 UseClient 里对应的行。
@@ -318,7 +328,7 @@ public final class UseItems {
         ITEMS.register();
         TABS.register();
         UseBlockEntityTypes.register();
-        CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), LOGO_BJ_FLAT_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get(), STATION_NAME_ENTRANCE_BJ_ITEM.get(), STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM.get(), STATION_NAME_PROJECTOR_BJ_ITEM.get(), STATION_NAME_PROJECTOR_BJ_22_ITEM.get(), PIDS_BJ_POLE_ITEM.get(), TIMETABLE_BJ_ITEM.get(), TIMETABLE_BJ_22_ITEM.get(), AED_CABINET_ITEM.get(), SEAT_STEEL_BJ_ITEM.get(), STATION_NAME_BJ_22_ITEM.get(), ENTRANCE_SIGN_BJ_ITEM.get(), ROUTE_SIGN_BJ_WALL_ITEM.get(), ROUTE_SIGN_BJ_STANDING_ITEM.get(), PSD_DOOR_BEIJING_ITEM.get(), PSD_GLASS_BEIJING_ITEM.get(), PSD_GLASS_END_BEIJING_ITEM.get(), PSD_DOOR_BEIJING_8_ITEM.get(), PSD_GLASS_BEIJING_12_ITEM.get(), PSD_GLASS_END_BEIJING_12_ITEM.get());
+        CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), LOGO_BJ_FLAT_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get(), STATION_NAME_ENTRANCE_BJ_ITEM.get(), STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM.get(), STATION_NAME_PROJECTOR_BJ_ITEM.get(), STATION_NAME_PROJECTOR_BJ_22_ITEM.get(), PIDS_BJ_POLE_ITEM.get(), TIMETABLE_BJ_ITEM.get(), TIMETABLE_BJ_22_ITEM.get(), AED_CABINET_ITEM.get(), SEAT_STEEL_BJ_ITEM.get(), STATION_NAME_BJ_22_ITEM.get(), ENTRANCE_SIGN_BJ_ITEM.get(), ROUTE_SIGN_BJ_WALL_ITEM.get(), ROUTE_SIGN_BJ_STANDING_ITEM.get(), ROUTE_SIGN_BJ_VERTICAL_WALL_ITEM.get(), ROUTE_SIGN_BJ_VERTICAL_STANDING_ITEM.get(), PSD_DOOR_BEIJING_ITEM.get(), PSD_GLASS_BEIJING_ITEM.get(), PSD_GLASS_END_BEIJING_ITEM.get(), PSD_DOOR_BEIJING_8_ITEM.get(), PSD_GLASS_BEIJING_12_ITEM.get(), PSD_GLASS_END_BEIJING_12_ITEM.get());
 
         CreativeTabRegistry.append(BEIJING_TAB, RAILWAY_SIGN_WALL_BJ_2_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_3_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_3_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_4_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_4_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_5_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_5_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_6_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_6_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_7_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_7_EVEN_ITEM.get());
         CreativeTabRegistry.append(BEIJING_TAB, RAILWAY_SIGN_WALL_DOUBLE_BJ_2_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_3_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_3_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_4_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_4_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_5_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_5_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_6_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_6_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_7_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_7_EVEN_ITEM.get());

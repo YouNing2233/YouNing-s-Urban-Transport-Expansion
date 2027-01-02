@@ -318,7 +318,7 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
      * 因此先取本站全部站台 id，再看候选线路是否经过其中任意一个。
      * 颜色直接取 {@code Route.color}；同一条线的上下行两个 Route（id 不同但线号相同）不算换乘。</p>
      */
-    private static List<Route> otherRoutes(long platformId, Route currentRoute) {
+    static List<Route> otherRoutes(long platformId, Route currentRoute) {
         final List<Route> result = new ArrayList<>();
         final Station station = ClientData.DATA_CACHE == null ? null : ClientData.DATA_CACHE.platformIdToStation.get(platformId);
         final java.util.Set<Long> stationPlatformIds = new java.util.HashSet<>();
@@ -373,7 +373,7 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
     }
 
     /** 线路号：优先取阿拉伯数字；纯中文数字（「一号线」）转成阿拉伯数字，非编号名返回空串。 */
-    private static String lineNumber(String name) {
+    static String lineNumber(String name) {
         if (name == null) {
             return "";
         }
@@ -413,7 +413,7 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
     }
 
     /** 去掉线路名末尾的方向后缀（上行/下行），避免把行车方向渲染进换乘线路名。 */
-    private static String stripDirection(String name) {
+    static String stripDirection(String name) {
         if (name == null) {
             return "";
         }
@@ -432,7 +432,7 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
     }
 
     /** 找经过该站台的第一条可见线路。 */
-    private static Route findRoute(Platform platform) {
+    static Route findRoute(Platform platform) {
         if (platform == null) {
             return null;
         }
@@ -453,7 +453,7 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
         return new RouteSignCanvas.LineInfo(number, suffix.isEmpty() ? "号线" : suffix, latin, route.color);
     }
 
-    private static String[] splitName(String name) {
+    static String[] splitName(String name) {
         return name == null ? new String[]{"", ""} : name.split("\\|", 2);
     }
 

@@ -109,6 +109,17 @@ public final class UseBlockEntityTypes {
             BLOCK_ENTITY_TYPES.register("route_sign_bj_standing", () -> (BlockEntityType) BlockEntityType.Builder
                     .of(younin.use.block.BlockRouteSignBj.TileStanding::new, UseItems.ROUTE_SIGN_BJ_STANDING.get())
                     .build(null));
+    /** 北京竖版路线牌（照片样式，独立于旧 S1 版式）：墙上 / 立柱。 */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static final RegistrySupplier<BlockEntityType<mtr.block.BlockRouteSignBase.TileEntityRouteSignBase>> ROUTE_SIGN_BJ_VERTICAL_WALL =
+            BLOCK_ENTITY_TYPES.register("route_sign_bj_vertical_wall", () -> (BlockEntityType) BlockEntityType.Builder
+                    .of(younin.use.block.BlockRouteSignBj.TileVerticalWall::new, UseItems.ROUTE_SIGN_BJ_VERTICAL_WALL.get())
+                    .build(null));
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static final RegistrySupplier<BlockEntityType<mtr.block.BlockRouteSignBase.TileEntityRouteSignBase>> ROUTE_SIGN_BJ_VERTICAL_STANDING =
+            BLOCK_ENTITY_TYPES.register("route_sign_bj_vertical_standing", () -> (BlockEntityType) BlockEntityType.Builder
+                    .of(younin.use.block.BlockRouteSignBj.TileVerticalStanding::new, UseItems.ROUTE_SIGN_BJ_VERTICAL_STANDING.get())
+                    .build(null));
 
     /** 指示牌（北京、靠墙）：单层与双层各一个 BE 类型，绑定全部长度变体方块。 */
     public static final RegistrySupplier<BlockEntityType<younin.use.block.BlockRailwaySignWallBj.TileSingle>> RAILWAY_SIGN_WALL_BJ =

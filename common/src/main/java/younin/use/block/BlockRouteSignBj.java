@@ -43,6 +43,22 @@ public final class BlockRouteSignBj {
         }
     }
 
+    /** 北京竖版路线牌（照片样式，独立于旧 S1 版式）：墙上。 */
+    public static class VerticalWall extends BlockRouteSignWallMetal {
+        @Override
+        public BlockEntityMapper createBlockEntity(BlockPos pos, BlockState state) {
+            return new TileVerticalWall(pos, state);
+        }
+    }
+
+    /** 北京竖版路线牌（照片样式）：立柱。 */
+    public static class VerticalStanding extends BlockRouteSignStandingMetal {
+        @Override
+        public BlockEntityMapper createBlockEntity(BlockPos pos, BlockState state) {
+            return new TileVerticalStanding(pos, state);
+        }
+    }
+
     /** 共用的持久化基类：双键 NBT + 半格同步。 */
     public abstract static class TileBase extends BlockRouteSignBase.TileEntityRouteSignBase {
         private static final String KEY_OWN = "use_platform_id";
@@ -108,6 +124,18 @@ public final class BlockRouteSignBj {
     public static class TileStanding extends TileBase {
         public TileStanding(BlockPos pos, BlockState state) {
             super(UseBlockEntityTypes.ROUTE_SIGN_BJ_STANDING.get(), pos, state);
+        }
+    }
+
+    public static class TileVerticalWall extends TileBase {
+        public TileVerticalWall(BlockPos pos, BlockState state) {
+            super(UseBlockEntityTypes.ROUTE_SIGN_BJ_VERTICAL_WALL.get(), pos, state);
+        }
+    }
+
+    public static class TileVerticalStanding extends TileBase {
+        public TileVerticalStanding(BlockPos pos, BlockState state) {
+            super(UseBlockEntityTypes.ROUTE_SIGN_BJ_VERTICAL_STANDING.get(), pos, state);
         }
     }
 }

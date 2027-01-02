@@ -53,6 +53,11 @@ public final class UseClient {
                 dispatcher -> new younin.use.render.RenderRouteSignBj(dispatcher));
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.ROUTE_SIGN_BJ_STANDING.get(),
                 dispatcher -> new younin.use.render.RenderRouteSignBj(dispatcher));
+        // 北京竖版路线牌（照片样式，独立于旧 S1 版式）
+        BlockEntityRendererRegistry.register(UseBlockEntityTypes.ROUTE_SIGN_BJ_VERTICAL_WALL.get(),
+                dispatcher -> new younin.use.render.RenderRouteSignVerticalBj(dispatcher));
+        BlockEntityRendererRegistry.register(UseBlockEntityTypes.ROUTE_SIGN_BJ_VERTICAL_STANDING.get(),
+                dispatcher -> new younin.use.render.RenderRouteSignVerticalBj(dispatcher));
 
         // ── 指示牌（北京、靠墙）/（北京、靠墙、双层）：MTR 原生牌面绘制 ──
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.RAILWAY_SIGN_WALL_BJ.get(),
