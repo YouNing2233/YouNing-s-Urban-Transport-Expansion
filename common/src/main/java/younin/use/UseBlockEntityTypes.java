@@ -25,7 +25,7 @@ public final class UseBlockEntityTypes {
                     .of(younin.use.block.BlockPSDDoorBeijing.TileEntityPSDDoorBeijing::new, younin.use.UseItems.PSD_DOOR_BEIJING.get())
                     .build(null));
 
-    /** 高站台门（北京、8 号线）的方块实体。 */
+    /** 高站台门（北京、12 号线）的方块实体（注册 id 沿用历史值 psd_door_beijing_8）。 */
     public static final RegistrySupplier<BlockEntityType<younin.use.block.BlockPSDDoorBeijing8.TileEntityPSDDoorBeijing8>> PSD_DOOR_BEIJING_8 =
             BLOCK_ENTITY_TYPES.register("psd_door_beijing_8", () -> BlockEntityType.Builder
                     .of(younin.use.block.BlockPSDDoorBeijing8.TileEntityPSDDoorBeijing8::new, younin.use.UseItems.PSD_DOOR_BEIJING_8.get())

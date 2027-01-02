@@ -117,7 +117,9 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
             final ResourceLocation texture = switch (type) {
                 case DIRECTION -> BjPlateTextures.directionArrow(platformId, (arrowDirection & 0b01) > 0, (arrowDirection & 0b10) > 0, width / height);
                 case STATION_NAME -> BjPlateTextures.stationNamePlate(platformId, width / height);
-                case ROUTE -> BjPlateTextures.routeMap(platformId, totalBlocks, flipRoute);
+                case ROUTE -> state.getBlock() instanceof younin.use.block.BlockPSDTopStationNameBeijing8
+                        ? BjPlateTextures.routeMap12(platformId, totalBlocks, flipRoute)
+                        : BjPlateTextures.routeMap(platformId, totalBlocks, flipRoute);
                 default -> null;
             };
 
@@ -149,16 +151,16 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
      * 内容类型判定。
      *
      * <ul>
-     *   <li>8 号线专用吊板：恒为样式2 站名牌，{@code PERSISTENT} 只管整格/半格外观。</li>
+     *   <li>12 号线专用吊板：恒为 12 号线版线路图，{@code PERSISTENT} 只管整格/半格外观。</li>
      *   <li>{@code PERSISTENT != none}：{@code PERSISTENT} 已经记住了内容（剪刀剪过），
      *       <strong>不再依赖下方方块</strong>——因此拆掉下方玻璃后仍会显示原来的线路图 / 站名牌 / 方向牌。</li>
      *   <li>{@code PERSISTENT = none}：跟随下方方块（门→方向牌、玻璃端→不显示、玻璃→线路图、什么都没有→不显示）。</li>
      * </ul>
      */
     private static PlateType getPlateType(Level world, BlockPos pos, BlockState state) {
-        // 8 号线专用吊板：内容恒为样式2 站名牌，PERSISTENT 只负责外观（none=整格 / 其它=半格）
+        // 12 号线专用吊板：内容恒为 12 号线版线路图，PERSISTENT 只负责外观（none=整格 / 其它=半格）
         if (state.getBlock() instanceof younin.use.block.BlockPSDTopStationNameBeijing8) {
-            return PlateType.STATION_NAME;
+            return PlateType.ROUTE;
         }
         final BlockPSDTop.EnumPersistent persistent = IBlock.getStatePropertySafe(state, BlockPSDTop.PERSISTENT);
         if (persistent != BlockPSDTop.EnumPersistent.NONE) {

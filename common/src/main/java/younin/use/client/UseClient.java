@@ -64,15 +64,15 @@ public final class UseClient {
         // 门的 blockstate 是 air，完全靠渲染器绘制：缺寄存器就"有碰撞箱但看不见"
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.PSD_DOOR_BEIJING.get(),
                 younin.use.render.RenderBeijingPSDDoor::new);
-        // 高站台门（北京、8 号线）：与 1 号线款同渲染器，仅方块/物品不同
+        // 高站台门（北京、12 号线）：与普通北京款同渲染器，仅方块/物品不同
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.PSD_DOOR_BEIJING_8.get(),
                 younin.use.render.RenderBeijingPSDDoor::new);
         // 玻璃 / 玻璃端是普通模型方块，必须用 cutout，否则透明区域被画成白色
         RenderTypeRegistry.register(RenderType.cutout(),
-                UseItems.PSD_GLASS_BEIJING.get(), UseItems.PSD_GLASS_END_BEIJING.get());
+                UseItems.PSD_GLASS_BEIJING.get(), UseItems.PSD_GLASS_END_BEIJING.get(), UseItems.PSD_GLASS_BEIJING_12.get());
         // 吊板：MTR 原生写的是 mtr:block/psd_top_* 模型，需要 cutout。
         RenderTypeRegistry.register(RenderType.cutout(), UseItems.PSD_TOP_BEIJING.get(), UseItems.PSD_TOP_STATION_NAME_BEIJING_8.get());
-        // 吊板渲染器：北京吊板与 8 号线专用吊板共用同一个 BE 类型，注册一次即可
+        // 吊板渲染器：北京吊板与 12 号线专用吊板共用同一个 BE 类型，注册一次即可
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.PSD_TOP_BEIJING.get(),
                 younin.use.render.RenderPSDTopBeijing::new);
         // ── 三扇宽屏蔽门 / 三格吊板（暂停注册）───────────────────

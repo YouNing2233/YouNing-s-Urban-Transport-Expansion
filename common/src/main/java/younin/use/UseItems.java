@@ -279,13 +279,16 @@ public final class UseItems {
 
     public static final RegistrySupplier<Block> PSD_DOOR_BEIJING = BLOCKS.register("psd_door_beijing",
             () -> new younin.use.block.BlockPSDDoorBeijing());
-    /** 高站台门（北京、8 号线）：结构与 1 号线款一致，仅注册名/物品/物品栏图标不同。 */
+    /** 高站台门（北京、12 号线）：结构与普通北京款一致，注册 id 沿用历史值 {@code psd_door_beijing_8}（原 8 号线，已改名）。 */
     public static final RegistrySupplier<Block> PSD_DOOR_BEIJING_8 = BLOCKS.register("psd_door_beijing_8",
             () -> new younin.use.block.BlockPSDDoorBeijing8());
     public static final RegistrySupplier<Block> PSD_GLASS_BEIJING = BLOCKS.register("psd_glass_beijing",
             () -> new younin.use.block.BlockPSDGlassBeijing());
     public static final RegistrySupplier<Block> PSD_GLASS_END_BEIJING = BLOCKS.register("psd_glass_end_beijing",
             () -> new younin.use.block.BlockPSDGlassEndBeijing());
+    /** 高站台门玻璃（北京、12 号线）：以普通北京玻璃为模板新建的独立方块，上方铺 12 号线线路图专用吊板。 */
+    public static final RegistrySupplier<Block> PSD_GLASS_BEIJING_12 = BLOCKS.register("psd_glass_beijing_12",
+            () -> new younin.use.block.BlockPSDGlassBeijing12());
     public static final RegistrySupplier<Item> PSD_DOOR_BEIJING_ITEM = ITEMS.register("psd_door_beijing",
             () -> new younin.use.item.ItemPSDAPGBeijingBase(PSD_DOOR_BEIJING));
     public static final RegistrySupplier<Item> PSD_DOOR_BEIJING_8_ITEM = ITEMS.register("psd_door_beijing_8",
@@ -294,12 +297,14 @@ public final class UseItems {
             () -> new younin.use.item.ItemPSDAPGBeijingBase(PSD_GLASS_BEIJING));
     public static final RegistrySupplier<Item> PSD_GLASS_END_BEIJING_ITEM = ITEMS.register("psd_glass_end_beijing",
             () -> new younin.use.item.ItemPSDAPGBeijingBase(PSD_GLASS_END_BEIJING));
+    public static final RegistrySupplier<Item> PSD_GLASS_BEIJING_12_ITEM = ITEMS.register("psd_glass_beijing_12",
+            () -> new younin.use.item.ItemPSDAPGBeijingBase(PSD_GLASS_BEIJING_12));
 
     // 吊板不是独立物品：放置门/玻璃/玻璃端时由 ItemPSDAPGBeijingBase 自动放到第 3 格（照抄 TJM）。
     // 方块仍需注册，因为自动放置时要用它的 defaultBlockState()。
     public static final RegistrySupplier<Block> PSD_TOP_BEIJING = BLOCKS.register("psd_top_beijing",
             () -> new younin.use.block.BlockPSDTopBeijing());
-    /** 高站台门（北京、8 号线）专用吊板：固定样式2 站名牌，刷子无效、只能剪刀切。 */
+    /** 高站台门（北京、12 号线）专用吊板：固定北京 PSD 灯箱款线路图，刷子无效、只能剪刀切整格/半格。注册 id 沿用历史值。 */
     public static final RegistrySupplier<Block> PSD_TOP_STATION_NAME_BEIJING_8 = BLOCKS.register("psd_top_station_name_beijing_8",
             () -> new younin.use.block.BlockPSDTopStationNameBeijing8());
 
@@ -308,7 +313,7 @@ public final class UseItems {
         ITEMS.register();
         TABS.register();
         UseBlockEntityTypes.register();
-        CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), LOGO_BJ_FLAT_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get(), STATION_NAME_ENTRANCE_BJ_ITEM.get(), STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM.get(), STATION_NAME_PROJECTOR_BJ_ITEM.get(), STATION_NAME_PROJECTOR_BJ_22_ITEM.get(), PIDS_BJ_POLE_ITEM.get(), TIMETABLE_BJ_ITEM.get(), TIMETABLE_BJ_22_ITEM.get(), AED_CABINET_ITEM.get(), SEAT_STEEL_BJ_ITEM.get(), STATION_NAME_BJ_22_ITEM.get(), ENTRANCE_SIGN_BJ_ITEM.get(), ROUTE_SIGN_BJ_WALL_ITEM.get(), ROUTE_SIGN_BJ_STANDING_ITEM.get(), PSD_DOOR_BEIJING_ITEM.get(), PSD_GLASS_BEIJING_ITEM.get(), PSD_GLASS_END_BEIJING_ITEM.get(), PSD_DOOR_BEIJING_8_ITEM.get());
+        CreativeTabRegistry.append(BEIJING_TAB, LOGO_ITEM.get(), LOGO_BJ_FLAT_ITEM.get(), PIDS_BJ_ITEM.get(), PIDS_BJ_SINGLE_ITEM.get(), STATION_NAME_ENTRANCE_BJ_ITEM.get(), STATION_NAME_ENTRANCE_BJ_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_ITEM.get(), STATION_NAME_ENTRANCE_BJ_LINE4_PINYIN_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_ITEM.get(), STATION_NAME_ENTRANCE_BJ_S1_PINYIN_ITEM.get(), STATION_NAME_PROJECTOR_BJ_ITEM.get(), STATION_NAME_PROJECTOR_BJ_22_ITEM.get(), PIDS_BJ_POLE_ITEM.get(), TIMETABLE_BJ_ITEM.get(), TIMETABLE_BJ_22_ITEM.get(), AED_CABINET_ITEM.get(), SEAT_STEEL_BJ_ITEM.get(), STATION_NAME_BJ_22_ITEM.get(), ENTRANCE_SIGN_BJ_ITEM.get(), ROUTE_SIGN_BJ_WALL_ITEM.get(), ROUTE_SIGN_BJ_STANDING_ITEM.get(), PSD_DOOR_BEIJING_ITEM.get(), PSD_GLASS_BEIJING_ITEM.get(), PSD_GLASS_END_BEIJING_ITEM.get(), PSD_DOOR_BEIJING_8_ITEM.get(), PSD_GLASS_BEIJING_12_ITEM.get());
 
         CreativeTabRegistry.append(BEIJING_TAB, RAILWAY_SIGN_WALL_BJ_2_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_3_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_3_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_4_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_4_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_5_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_5_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_6_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_6_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_BJ_7_ODD_ITEM.get(), RAILWAY_SIGN_WALL_BJ_7_EVEN_ITEM.get());
         CreativeTabRegistry.append(BEIJING_TAB, RAILWAY_SIGN_WALL_DOUBLE_BJ_2_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_3_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_3_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_4_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_4_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_5_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_5_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_6_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_6_EVEN_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_7_ODD_ITEM.get(), RAILWAY_SIGN_WALL_DOUBLE_BJ_7_EVEN_ITEM.get());

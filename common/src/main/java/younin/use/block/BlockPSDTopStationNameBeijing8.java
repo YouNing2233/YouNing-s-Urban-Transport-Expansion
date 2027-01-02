@@ -14,23 +14,26 @@ import static mtr.block.IBlock.SIDE_EXTENDED;
 import static net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
 
 /**
- * 高站台门（北京、8 号线）<strong>专用吊板</strong>：固定显示样式2（站名牌）。
+ * 「高站台门（北京、12 号线）」与「高站台门玻璃（北京、12 号线）」<strong>专用吊板</strong>：固定显示
+ * 12 号线版北京 PSD 灯箱线路图（站名上下交替 + 换乘色带，见 {@code BjPlateTextures#routeMap12}）。
+ * 注册 id 沿用历史值 {@code psd_top_station_name_beijing_8}（最初固定显示站名牌，后改为 12 号线线路图），
+ * 以免已放置方块丢失。
  *
  * <p>与 {@link BlockPSDTopBeijing} 的区别只在右键交互：</p>
  * <ul>
  *   <li><strong>刷子</strong>：完全无反应，不会切出其它样式。</li>
  *   <li><strong>剪刀</strong>：在<strong>整格</strong>（{@code PERSISTENT=none}，默认）与<strong>半格挂牌</strong>
- *       （{@code PERSISTENT=BLANK}）之间互切。内容恒为样式2 站名牌，不随剪刀改变。</li>
+ *       （{@code PERSISTENT=BLANK}）之间互切。内容恒为 12 号线线路图，不随剪刀改变。</li>
  * </ul>
  *
- * <p>外观复用北京吊板的渲染器；渲染器识别本方块后固定画站名牌，{@code PERSISTENT} 只负责整格/半格。</p>
+ * <p>外观复用北京吊板的渲染器；渲染器识别本方块后固定画 12 号线线路图，{@code PERSISTENT} 只负责整格/半格。</p>
  */
 public class BlockPSDTopStationNameBeijing8 extends BlockPSDTopBeijing
 {
-    /** 与 TJM 一致：吊板不单独出物品，借用玻璃的物品图标。 */
+    /** 与 TJM 一致：吊板不单独出物品，借用 12 号线玻璃的物品图标。 */
     @Override
     public net.minecraft.world.item.Item asItem() {
-        return younin.use.UseItems.PSD_GLASS_BEIJING_ITEM.get();
+        return younin.use.UseItems.PSD_GLASS_BEIJING_12_ITEM.get();
     }
 
     @Override
@@ -39,7 +42,7 @@ public class BlockPSDTopStationNameBeijing8 extends BlockPSDTopBeijing
         if (player.isHolding(mtr.Items.BRUSH.get())) {
             return InteractionResult.PASS;
         }
-        // 剪刀：在「整格（none）」与「半格挂牌（blank）」之间互切，内容始终是站名牌
+        // 剪刀：在「整格（none）」与「半格挂牌（blank）」之间互切，内容始终是 12 号线线路图
         if (player.isHolding(net.minecraft.world.item.Items.SHEARS)) {
             return IBlock.checkHoldingItem(world, player, item -> {
                 final EnumPersistent current = IBlock.getStatePropertySafe(state, PERSISTENT);

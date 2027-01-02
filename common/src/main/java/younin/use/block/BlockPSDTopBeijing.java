@@ -177,7 +177,7 @@ public class BlockPSDTopBeijing extends BlockPSDTop
         final BlockState stateBelow = world.getBlockState(pos.below());
         final Block blockBelow = stateBelow.getBlock();
         if (blockBelow instanceof BlockFlagPSDBeijing) {
-            // 门（含 1 号线款 / 8 号线款）读 SIDE；玻璃 / 玻璃端读 SIDE_EXTENDED。
+            // 门（含普通北京款 / 12 号线款）读 SIDE；玻璃 / 玻璃端读 SIDE_EXTENDED。
             if (blockBelow instanceof BlockPSDAPGDoorBase) {
                 side = IBlock.getStatePropertySafe(stateBelow, SIDE);
             } else {

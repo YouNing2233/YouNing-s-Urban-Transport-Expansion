@@ -237,6 +237,33 @@ public final class PlateText implements IGui {
         }
     }
 
+    /**
+     * 黑白贴图（如换乘图标）灰态版本：把深色像素染成 {@code darkColor}、浅色像素保留白色后缩放画上去。
+     * 用于 12 号线版线路图里「已过站」的换乘标。
+     */
+    public static void blitTinted(NativeImage nativeImage, ResourceLocation resource, int x, int y, int width, int height, int darkColor) throws IOException {
+        final NativeImage source = NativeImage.read(NativeImage.Format.RGBA, Utilities.getInputStream(Minecraft.getInstance().getResourceManager().getResource(resource)));
+        final int resourceWidth = source.getWidth();
+        final int resourceHeight = source.getHeight();
+
+        for (int drawX = 0; drawX < width; drawX++) {
+            for (int drawY = 0; drawY < height; drawY++) {
+                final int sourceX = Mth.clamp((int) ((float) drawX / width * resourceWidth), 0, resourceWidth - 1);
+                final int sourceY = Mth.clamp((int) ((float) drawY / height * resourceHeight), 0, resourceHeight - 1);
+                final int pixel = invertColor(source.getPixelRGBA(sourceX, sourceY));
+                final int alpha = (pixel >> 24) & 0xFF;
+                if (alpha > 0) {
+                    final int r = (pixel >> 16) & 0xFF;
+                    final int g = (pixel >> 8) & 0xFF;
+                    final int b = pixel & 0xFF;
+                    final int luminance = (r * 299 + g * 587 + b * 114) / 1000;
+                    final int rgb = luminance < 128 ? (darkColor & RGB_WHITE) : RGB_WHITE;
+                    blendPixel(nativeImage, x + drawX, y + drawY, (alpha << 24) | rgb);
+                }
+            }
+        }
+    }
+
     public static void blendPixel(NativeImage nativeImage, int x, int y, int color) {        if (isInside(nativeImage, x, y)) {
             final float percent = (float) ((color >> 24) & 0xFF) / 0xFF;
             if (percent > 0) {

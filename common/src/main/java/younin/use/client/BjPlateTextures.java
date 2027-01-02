@@ -44,6 +44,10 @@ public final class BjPlateTextures {
     private static final int CURRENT_COLOR = 0xFFE60012;
     private static final int PASSED_DOT_COLOR = 0xFF6E6E6E;
 
+    /** 12 号线版吊版线路图（上下交替站名 + 换乘色带）用色。 */
+    private static final int ROUTE12_INK = 0xFF1F1F1F;
+    private static final int ROUTE12_PASSED = 0xFF9A9A9A;
+
     private static final long TTL_MILLIS = 60_000L;
 
     private static final ResourceLocation ARROW_LEFT = new ResourceLocation(Use.MOD_ID, "textures/block/arrow_left.png");
@@ -279,6 +283,339 @@ public final class BjPlateTextures {
         });
     }
 
+    // ── 12 号线版线路图（吊版专用）──────────────────────────────
+
+    /**
+     * 线网图（北京 PSD 灯箱款式，参考 12 号线苏州桥站台灯箱 / 3 号线条带样式）：
+     * <ul>
+     *   <li>白底；主线为线路色粗横线，已过站一侧整段变灰；</li>
+     *   <li>站名沿路线上下交替，首站（最左）在下，中文粗体在上、英文小字在下，水平居中不旋转；</li>
+     *   <li>换乘站在线上画圆形双箭头换乘标；换乘色带挂在<strong>站名对侧</strong>垂直伸出，末端尖头，
+     *       多条换乘线时并排分色条，色带内白色线号，尖端外「换乘N号线 / Transfer to Line N」；</li>
+     *   <li>当前站用线路色圆角高亮框（白字中英）替换站名，外侧再加一个指向行进方向的箭头；</li>
+     *   <li>右端空白处放大号线路号（如 "12" / "S1"）。</li>
+     * </ul>
+     *
+     * <p>方向语义与 {@link #routeMap} 一致：默认（无箭头 / 左箭头）行进方向朝左——
+     * 路线队尾（终点）画在最左，已驶过站（灰色）在右；{@code flip}（右箭头）整幅镜像。</p>
+     *
+     * @param flip 行进方向朝右时镜像（arrow_direction == 2）
+     */
+    public static ResourceLocation routeMap12(long platformId, int blocks, boolean flip) {
+        final Route route = findRoute(platformId);
+        if (route == null || blocks < 1) {
+            return null;
+        }
+        return get("bj_route12_" + platformId + "_" + blocks + "_" + flip + "_" + routeFingerprint(route), () -> {
+            final int height = PLATE_HEIGHT;
+            final int width = PX_PER_BLOCK * blocks;
+            final NativeImage image = createBoard(width, height);
+            final int count = route.platformIds.size();
+            if (count <= 0) {
+                return image;
+            }
+
+            final int lineColor = ARGB_BLACK | route.color;
+            final float lineY = height * 0.509F;
+            float xFirst = width * 0.060F;
+            float xLast = width * 0.845F;
+            final float step;
+            if (count == 1) {
+                xFirst = width * 0.45F;
+                xLast = xFirst;
+                step = 0;
+            } else {
+                step = (xLast - xFirst) / (count - 1);
+            }
+            // 站距偏窄时整体按比例缩放字号 / 图标 / 色带，尽量不重叠
+            final float f = step <= 0 ? 1F : Math.max(0.55F, Math.min(1F, step / (height * 0.78F)));
+
+            final int lineH = Math.max(6, Math.round(27 * f));
+            final int iconR = Math.round(35 * f);
+            final int dotR = Math.round(23 * f);
+            final int dotRing = Math.max(2, Math.round(4.2F * f));
+            final float nameGap = 27 * f;
+            final int cnSize = Math.max(14, Math.round(56 * f));
+            final int enSize = Math.max(8, Math.round(25 * f));
+            final float cnInkH = cnSize * 0.93F;
+            final float enInkH = enSize * 0.88F;
+            final float nameInnerGap = Math.max(1F, 5 * f);
+            final float tipDist = 154 * f;
+            final int tfCnSize = Math.max(10, Math.round(27 * f));
+            final int tfEnSize = Math.max(7, Math.round(17 * f));
+            final float tfGap = Math.max(1F, 3 * f);
+            final float tfTipGap = 10 * f;
+            final int ribbonBaseW = Math.round(44 * f);
+            final int ribbonStripeAdd = Math.round(15 * f);
+            final int ribbonNumSize = Math.max(9, Math.round(27 * f));
+            final int boxPadX = Math.round(20 * f);
+            final int boxPadY = Math.round(13 * f);
+            final float boxGap = Math.max(1F, 5 * f);
+            final int boxRadius = Math.max(4, Math.round(14 * f));
+            final float arrowH = Math.max(14F, 48 * f);
+            final float arrowGap = 16 * f;
+            final int cnBold = Math.max(1, Math.round(1.6F * f));
+
+            // 当前站下标（platformId 即吊版下方站台的平台）
+            int currentIndex = -1;
+            for (int i = 0; i < count; i++) {
+                if (route.platformIds.get(i).platformId == platformId) {
+                    currentIndex = i;
+                    break;
+                }
+            }
+            // 每个站（路线下标）在画面上的槽位 j：默认队尾（最后一个路线站）在最左
+            final int currentJ = currentIndex < 0 ? -1 : (flip ? currentIndex : count - 1 - currentIndex);
+
+            // 预先算好各站换乘线，避免每个绘制阶段重复遍历线路
+            @SuppressWarnings("unchecked")
+            final List<LineInfo>[] stationLines = new List[count];
+            final long[] stationPids = new long[count];
+            for (int j = 0; j < count; j++) {
+                final int i = flip ? j : count - 1 - j;
+                final long pid = route.platformIds.get(i).platformId;
+                stationPids[j] = pid;
+                stationLines[j] = getOtherLines(pid, route);
+            }
+
+            // 1. 主线 + 已过段灰线（主线从左侧贴边延伸到最右站中心）
+            final int lineTop = Math.round(lineY - lineH / 2F);
+            PlateText.fillRect(image, 0, lineTop, Math.max(1, Math.round(xLast)), lineH, lineColor);
+            if (currentJ >= 0) {
+                final float curX = xFirst + step * currentJ;
+                if (flip) {
+                    PlateText.fillRect(image, 0, lineTop, Math.max(1, Math.round(curX)), lineH, ROUTE12_PASSED);
+                } else {
+                    PlateText.fillRect(image, Math.round(curX), lineTop, Math.max(1, Math.round(xLast - curX)), lineH, ROUTE12_PASSED);
+                }
+            }
+
+            // 2. 换乘色带（压在图标之下；站名在下时向上伸，站名在上时向下伸）
+            for (int j = 0; j < count; j++) {
+                final List<LineInfo> lines = stationLines[j];
+                if (lines.isEmpty()) {
+                    continue;
+                }
+                final boolean passed = currentJ >= 0 && (flip ? j < currentJ : j > currentJ);
+                final float cx = xFirst + step * j;
+                final int direction = (j % 2 == 0) ? -1 : 1;
+                drawRibbon12(image, cx, lineY, direction, lines, passed, iconR, ribbonBaseW, ribbonStripeAdd, tipDist, ribbonNumSize);
+            }
+
+            // 3. 站点圆点 / 换乘图标
+            for (int j = 0; j < count; j++) {
+                final boolean passed = currentJ >= 0 && (flip ? j < currentJ : j > currentJ);
+                final float cx = xFirst + step * j;
+                if (!stationLines[j].isEmpty()) {
+                    PlateText.fillCircle(image, cx, lineY, iconR + 2, ARGB_WHITE);
+                    final int size = Math.round(iconR * 2F);
+                    final int ix = Math.round(cx - iconR);
+                    final int iy = Math.round(lineY - iconR);
+                    try {
+                        if (passed) {
+                            PlateText.blitTinted(image, TRANSFER_ICON, ix, iy, size, size, ROUTE12_PASSED);
+                        } else {
+                            PlateText.blit(image, TRANSFER_ICON, ix, iy, size, size);
+                        }
+                    } catch (Exception e) {
+                        Use.LOGGER.warn("Unable to draw the transfer icon", e);
+                    }
+                } else {
+                    PlateText.fillCircle(image, cx, lineY, dotR, passed ? ROUTE12_PASSED : lineColor);
+                    PlateText.fillCircle(image, cx, lineY, Math.max(1F, dotR - dotRing), ARGB_WHITE);
+                }
+            }
+
+            // 4. 站名 / 当前站高亮框 / 换乘文字
+            for (int j = 0; j < count; j++) {
+                final boolean passed = currentJ >= 0 && (flip ? j < currentJ : j > currentJ);
+                final float cx = xFirst + step * j;
+                final boolean below = (j % 2 == 0);
+                final long pid = stationPids[j];
+                final String cn = getStationNameCn(pid);
+                final String en = getStationNameEn(pid);
+                final int color = passed ? ROUTE12_PASSED : ROUTE12_INK;
+
+                final PlateText.Text cnText = PlateText.createWithUseFont(cn, width, height, cnSize, cnSize, 0, IGui.HorizontalAlignment.CENTER);
+                final PlateText.Text enText = PlateText.createWithUseFont(en, width, height, enSize, enSize, 0, IGui.HorizontalAlignment.CENTER);
+
+                if (j == currentJ) {
+                    // 当前站：线路色圆角高亮框 + 白字中英 + 外侧方向箭头
+                    final float boxW = Math.max(cnText.renderWidth(), enText.renderWidth()) + boxPadX * 2F;
+                    final float boxH = cnInkH + boxGap + enInkH + boxPadY * 2F;
+                    final float boxTop = below ? lineY + nameGap + 2 * f : lineY - nameGap - 2 * f - boxH;
+                    fillRoundedRect12(image, Math.round(cx - boxW / 2F), Math.round(boxTop), Math.round(boxW), Math.round(boxH), boxRadius, lineColor);
+                    drawInkText12(image, cnText, cx, boxTop + boxPadY + cnInkH / 2F, cnSize * 0.67F, ARGB_WHITE, cnBold);
+                    drawInkText12(image, enText, cx, boxTop + boxPadY + cnInkH + boxGap + enInkH / 2F, enSize * 0.76F, ARGB_WHITE, 0);
+
+                    final float arrowW = arrowH * (flip ? 104F / 78F : 104F / 79F);
+                    final float arrowCY = below ? boxTop + boxH + arrowGap + arrowH / 2F : boxTop - arrowGap - arrowH / 2F;
+                    blitArrow(image, Math.round(cx - arrowW / 2F), Math.round(arrowCY - arrowH / 2F),
+                            Math.round(arrowW), Math.round(arrowH), flip);
+                } else {
+                    final float blockH = cnInkH + nameInnerGap + enInkH;
+                    final float blockTop = below ? lineY + nameGap : lineY - nameGap - blockH;
+                    drawInkText12(image, cnText, cx, blockTop + cnInkH / 2F, cnSize * 0.67F, color, cnBold);
+                    drawInkText12(image, enText, cx, blockTop + cnInkH + nameInnerGap + enInkH / 2F, enSize * 0.76F, color, 0);
+                }
+
+                // 换乘文字：在色带尖端外侧（方向与色带一致，永远 中文在上、英文在下）
+                final List<LineInfo> lines = stationLines[j];
+                if (!lines.isEmpty()) {
+                    final int direction = below ? -1 : 1;
+                    final float tipY = lineY + direction * tipDist;
+                    final StringBuilder numsCn = new StringBuilder();
+                    final StringBuilder numsEn = new StringBuilder();
+                    for (int k = 0; k < lines.size(); k++) {
+                        if (k > 0) {
+                            numsCn.append('/');
+                            numsEn.append('/');
+                        }
+                        numsCn.append(lineNameCn12(lines.get(k).number()));
+                        numsEn.append(lines.get(k).number());
+                    }
+                    final String labelCn = "换乘" + numsCn;
+                    final String labelEn = "Transfer to Line " + numsEn;
+                    final PlateText.Text tfCn = PlateText.createWithUseFont(labelCn, width, height, tfCnSize, tfCnSize, 0, IGui.HorizontalAlignment.CENTER);
+                    final PlateText.Text tfEn = PlateText.createWithUseFont(labelEn, width, height, tfEnSize, tfEnSize, 0, IGui.HorizontalAlignment.CENTER);
+                    final float tfCnInkH = tfCnSize * 0.93F;
+                    final float tfEnInkH = tfEnSize * 0.82F;
+                    final int tfColor = passed ? ROUTE12_PASSED : ROUTE12_INK;
+                    final int tfBold = Math.max(1, Math.round(1.2F * f));
+                    if (direction < 0) {
+                        final float enBottom = tipY - tfTipGap;
+                        final float enCY = enBottom - tfEnInkH / 2F;
+                        final float cnCY = enBottom - tfEnInkH - tfGap - tfCnInkH / 2F;
+                        drawInkText12(image, tfCn, cx, cnCY, tfCnSize * 0.67F, tfColor, tfBold);
+                        drawInkText12(image, tfEn, cx, enCY, tfEnSize * 0.72F, tfColor, 0);
+                    } else {
+                        final float cnTop = tipY + tfTipGap;
+                        final float cnCY = cnTop + tfCnInkH / 2F;
+                        final float enCY = cnTop + tfCnInkH + tfGap + tfEnInkH / 2F;
+                        drawInkText12(image, tfCn, cx, cnCY, tfCnSize * 0.67F, tfColor, tfBold);
+                        drawInkText12(image, tfEn, cx, enCY, tfEnSize * 0.72F, tfColor, 0);
+                    }
+                }
+            }
+
+            // 5. 右端大号线路号
+            final String lineLabel = route.name == null ? "" : toLineNumber(route.name);
+            if (!lineLabel.isEmpty()) {
+                final int bigSize = 132;
+                final PlateText.Text bigText = PlateText.createWithUseFont(lineLabel, width, height, bigSize, bigSize, 0, IGui.HorizontalAlignment.CENTER);
+                drawInkText12(image, bigText, width * 0.935F, lineY, bigSize * 0.67F, lineColor, 0);
+            }
+            return image;
+        });
+    }
+
+    /** 12 号线版换乘色带：单线整条 / 多线并排分色条，末端尖头，色带内白字线号（已过站全灰不写号）。 */
+    private static void drawRibbon12(NativeImage image, float cx, float lineY, int direction, List<LineInfo> lines,
+                                     boolean passed, int iconR, int baseW, int stripeAdd, float tipDist, int numSize) {
+        final int n = lines.size();
+        final float w = baseW + stripeAdd * Math.max(0, n - 1);
+        final float halfW = w / 2F;
+        final float yBase = lineY + direction * iconR * 0.30F;
+        final float yTip = lineY + direction * tipDist;
+        final float tipH = w * 0.92F;
+        final float yNeck = yTip - direction * tipH;
+        final float stripeW = w / n;
+        final int yA = Math.round(Math.min(yBase, yNeck));
+        final int yB = Math.round(Math.max(yBase, yNeck));
+
+        for (int k = 0; k < n; k++) {
+            final int color = passed ? ROUTE12_PASSED : (ARGB_BLACK | (lines.get(k).color() & 0xFFFFFF));
+            final float x0 = cx - halfW + k * stripeW;
+            final float x1 = x0 + stripeW;
+            // 竖直矩形段
+            PlateText.fillRect(image, Math.round(x0), yA, Math.max(1, Math.round(x1) - Math.round(x0)), Math.max(1, yB - yA), color);
+            // 尖头段：本条纹矩形与整条三角尖头的交集（顶点 (cx, yTip)，底边在 yNeck 处宽 w）
+            final float bx0 = Math.max(cx - halfW, x0);
+            final float bx1 = Math.min(cx + halfW, x1);
+            if (bx1 > bx0) {
+                final float yEdge0 = ribbonEdgeY12(bx0, cx, halfW, yNeck, yTip);
+                final float yEdge1 = ribbonEdgeY12(bx1, cx, halfW, yNeck, yTip);
+                final boolean apexInside = cx > bx0 + 0.01F && cx < bx1 - 0.01F;
+                final float[] xs;
+                final float[] ys;
+                if (apexInside) {
+                    xs = new float[]{bx0, bx1, bx1, cx, bx0};
+                    ys = new float[]{yNeck, yNeck, yEdge1, yTip, yEdge0};
+                } else {
+                    xs = new float[]{bx0, bx1, bx1, bx0};
+                    ys = new float[]{yNeck, yNeck, yEdge1, yEdge0};
+                }
+                PlateText.fillPolygon(image, xs, ys, color);
+            }
+            // 色带内线号（过长的线名如「首都机场线」放不进色带，跳过只靠外侧文字说明）
+            if (!passed) {
+                final String label = lines.get(k).number();
+                if (label != null && !label.isEmpty() && label.length() <= (n == 1 ? 3 : 2)) {
+                    final int nf = Math.max(8, Math.round(n == 1 ? numSize : (n == 2 ? numSize * 0.80F : numSize * 0.62F)));
+                    final PlateText.Text text = PlateText.createWithUseFont(label, Math.max(1, Math.round(stripeW) - 2),
+                            Math.max(1, yB - yA), nf, nf, 0, IGui.HorizontalAlignment.CENTER);
+                    drawInkText12(image, text, x0 + stripeW / 2F, (yBase + yNeck) / 2F + direction * 3F, nf * 0.67F, ARGB_WHITE, 0);
+                }
+            }
+        }
+    }
+
+
+    /** 换乘线中文名：纯字母数字线号补「号线」（"10"→"10号线"、"S1"→"S1号线"），已带「线」的线名原样保留。 */
+    private static String lineNameCn12(String number) {
+        if (number == null || number.isEmpty()) {
+            return "";
+        }
+        boolean allAlnum = true;
+        for (int i = 0; i < number.length(); i++) {
+            final char c = number.charAt(i);
+            if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))) {
+                allAlnum = false;
+                break;
+            }
+        }
+        if (allAlnum) {
+            return number + "号线";
+        }
+        return number.endsWith("线") ? number : number + "线";
+    }
+
+    /** 色带尖头三角在横坐标 x 处的边缘 y（x 越靠近 cx 越靠近 yTip）。 */
+    private static float ribbonEdgeY12(float x, float cx, float halfW, float yNeck, float yTip) {
+        final float t = halfW <= 0 ? 1F : 1F - Math.abs(x - cx) / halfW;
+        return yNeck + (yTip - yNeck) * Math.max(0F, Math.min(1F, t));
+    }
+
+    /** 以墨迹中心垂直定位的文字绘制（等线体字形在文字框里的视觉中心约在 0.67~0.76 倍字号处）。 */
+    private static void drawInkText12(NativeImage image, PlateText.Text text, float cx, float inkCenterY, float inkOffset, int color, int boldPx) {
+        if (text == null || text.isEmpty()) {
+            return;
+        }
+        final int baseX = Math.round(cx - boldPx / 2F);
+        final int y = Math.round(inkCenterY - inkOffset);
+        for (int k = 0; k <= boldPx; k++) {
+            PlateText.drawString(image, text, baseX + k, y, IGui.HorizontalAlignment.CENTER, IGui.VerticalAlignment.TOP, 0, color, false);
+        }
+    }
+
+    /** 圆角矩形（高亮框）。 */
+    private static void fillRoundedRect12(NativeImage image, int x, int y, int w, int h, int radius, int color) {
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        final int r = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
+        if (r == 0) {
+            PlateText.fillRect(image, x, y, w, h, color);
+            return;
+        }
+        PlateText.fillRect(image, x + r, y, w - 2 * r, h, color);
+        PlateText.fillRect(image, x, y + r, w, h - 2 * r, color);
+        PlateText.fillCircle(image, x + r, y + r, r, color);
+        PlateText.fillCircle(image, x + w - r - 1, y + r, r, color);
+        PlateText.fillCircle(image, x + r, y + h - r - 1, r, color);
+        PlateText.fillCircle(image, x + w - r - 1, y + h - r - 1, r, color);
+    }
+
     /** 换乘指针：多块并排组成一个整体收尖的指针，单条更宽。 */
     private static void drawPointer(NativeImage image, float centerX, float centerY, List<LineInfo> lines, int height, float dotSize) {
         final int count = lines.size();
@@ -504,14 +841,29 @@ public final class BjPlateTextures {
     }
 
     private static String extractNumber(String name) {
-        final StringBuilder digits = new StringBuilder();
-        for (int i = 0; i < name.length(); i++) {
-            final char c = name.charAt(i);
-            if (c >= '0' && c <= '9') {
-                digits.append(c);
+        // 取名称里第一段连续的字母数字（"12号线"→"12"、"S1线"→"S1"、"Line 12"→"12"），
+        // 先跳过不含数字的纯字母段（如 "Line"）。
+        final StringBuilder token = new StringBuilder();
+        for (int i = 0; i <= name.length(); i++) {
+            final char c = i < name.length() ? name.charAt(i) : '\0';
+            final boolean alnum = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+            if (alnum) {
+                token.append(c);
+            } else if (token.length() > 0) {
+                boolean hasDigit = false;
+                for (int k = 0; k < token.length(); k++) {
+                    if (Character.isDigit(token.charAt(k))) {
+                        hasDigit = true;
+                        break;
+                    }
+                }
+                if (hasDigit) {
+                    return token.toString();
+                }
+                token.setLength(0);
             }
         }
-        return digits.toString();
+        return "";
     }
 
     /** 线路号：优先取阿拉伯数字；纯中文数字（"一号线"）则转换，避免显示成 "一号线 号线"。 */
