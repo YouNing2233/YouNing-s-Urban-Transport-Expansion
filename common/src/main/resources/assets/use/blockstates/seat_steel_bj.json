@@ -1,8 +1,49 @@
 {
   "variants": {
-    "facing=south": { "model": "use:block/seat_steel_bj" },
-    "facing=west": { "model": "use:block/seat_steel_bj", "y": 90 },
-    "facing=north": { "model": "use:block/seat_steel_bj", "y": 180 },
-    "facing=east": { "model": "use:block/seat_steel_bj", "y": 270 }
+    "facing=south,part=0": {
+      "model": "use:block/seat_steel_bj_0"
+    },
+    "facing=south,part=1": {
+      "model": "use:block/seat_steel_bj_1"
+    },
+    "facing=south,part=2": {
+      "model": "use:block/seat_steel_bj_2"
+    },
+    "facing=west,part=0": {
+      "model": "use:block/seat_steel_bj_0",
+      "y": 90
+    },
+    "facing=west,part=1": {
+      "model": "use:block/seat_steel_bj_1",
+      "y": 90
+    },
+    "facing=west,part=2": {
+      "model": "use:block/seat_steel_bj_2",
+      "y": 90
+    },
+    "facing=north,part=0": {
+      "model": "use:block/seat_steel_bj_0",
+      "y": 180
+    },
+    "facing=north,part=1": {
+      "model": "use:block/seat_steel_bj_1",
+      "y": 180
+    },
+    "facing=north,part=2": {
+      "model": "use:block/seat_steel_bj_2",
+      "y": 180
+    },
+    "facing=east,part=0": {
+      "model": "use:block/seat_steel_bj_0",
+      "y": 270
+    },
+    "facing=east,part=1": {
+      "model": "use:block/seat_steel_bj_1",
+      "y": 270
+    },
+    "facing=east,part=2": {
+      "model": "use:block/seat_steel_bj_2",
+      "y": 270
+    }
   }
 }
