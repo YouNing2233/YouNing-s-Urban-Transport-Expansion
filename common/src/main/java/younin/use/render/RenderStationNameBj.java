@@ -2,6 +2,7 @@ package younin.use.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import mtr.MTR;
 import mtr.client.ClientCache;
 import mtr.client.ClientData;
 import mtr.client.IDrawing;
@@ -10,7 +11,10 @@ import mtr.data.RailwayData;
 import mtr.data.Station;
 import mtr.mappings.BlockEntityRendererMapper;
 import mtr.mappings.Text;
+import mtr.mappings.UtilitiesClient;
 import mtr.render.MoreRenderLayers;
+import mtr.render.RenderTrains;
+import mtr.render.StoredMatrixTransformations;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,6 +39,8 @@ public class RenderStationNameBj extends BlockEntityRendererMapper<BlockStationN
     /** 牌子高度（格），TJM 的站名牌是半格高、竖直居中。 */
     private static final float SIGN_HEIGHT = 0.5F;
     private static final float SMALL_OFFSET = 0.001F;
+    /** 侧面包边厚度（1px）：让牌面有厚度、贴合墙面/柱面，内缩表面也不再显得悬空。 */
+    private static final float PLATE_DEPTH = 0.0625F;
 
     public RenderStationNameBj(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context context) {
         super(context.getBlockEntityRenderDispatcher());
@@ -85,11 +91,33 @@ public class RenderStationNameBj extends BlockEntityRendererMapper<BlockStationN
         matrices.translate(0.5, 0.5, 0.5);
         matrices.mulPose(Axis.YP.rotationDegrees(-wall.toYRot()));
         matrices.mulPose(Axis.ZP.rotationDegrees(180));
-        matrices.translate(0, 0, 0.5F - SMALL_OFFSET);
+        // 牌面前脸向外突出 PLATE_DEPTH，留出侧面包边的空间
+        matrices.translate(0, 0, 0.5F - PLATE_DEPTH);
         IDrawing.drawTexture(matrices, vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true)),
                 -0.5F, -SIGN_HEIGHT / 2F, 0F, 0.5F, SIGN_HEIGHT / 2F, 0F, u0, 0F, u1, 1F,
                 wall, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
         matrices.popPose();
+
+        // 侧面包边：白色薄边从牌面前脸延伸到墙面，看起来是有厚度的实板
+        final StoredMatrixTransformations stored = new StoredMatrixTransformations();
+        stored.add(m -> {
+            m.translate(0.5 + pos.getX(), 0.5 + pos.getY(), 0.5 + pos.getZ());
+            UtilitiesClient.rotateYDegrees(m, -wall.toYRot());
+            UtilitiesClient.rotateZDegrees(m, 180);
+            m.translate(0, 0, 0.5F - PLATE_DEPTH);
+        });
+        RenderTrains.scheduleRender(new ResourceLocation(MTR.MOD_ID, "textures/block/white.png"), false,
+                RenderTrains.QueuedRenderLayer.LIGHT, (m, vc) -> {
+                    stored.transform(m);
+                    final int edge = 0xFFFFFFFF;
+                    final float hw = 0.5F, hh = SIGN_HEIGHT / 2F, d = PLATE_DEPTH;
+                    // 左右侧边
+                    IDrawing.drawTexture(m, vc, -hw, -hh, 0, -hw, hh, d, 0, 0, 1, 1, wall, edge, MAX_LIGHT_GLOWING);
+                    IDrawing.drawTexture(m, vc, hw, -hh, 0, hw, hh, d, 0, 0, 1, 1, wall, edge, MAX_LIGHT_GLOWING);
+                    // 上下侧边
+                    IDrawing.drawTexture(m, vc, -hw, hh, 0, hw, hh, d, 0, 0, 1, 1, wall, edge, MAX_LIGHT_GLOWING);
+                    IDrawing.drawTexture(m, vc, -hw, -hh, 0, hw, -hh, d, 0, 0, 1, 1, wall, edge, MAX_LIGHT_GLOWING);
+                });
     }
 
     private static int length(Level level, BlockPos pos, Direction facing, boolean clockwise) {
