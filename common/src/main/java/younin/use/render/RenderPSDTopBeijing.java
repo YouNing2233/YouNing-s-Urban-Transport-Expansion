@@ -151,16 +151,19 @@ public class RenderPSDTopBeijing extends BlockEntityRendererMapper<BlockPSDTopBe
      * 内容类型判定。
      *
      * <ul>
-     *   <li>12 号线专用吊板：恒为 12 号线版线路图，{@code PERSISTENT} 只管整格/半格外观。</li>
+     *   <li>12 号线专用吊板：门上方固定站名牌（同原 8 号线款式）；12 号线玻璃上方固定 12 号线版线路图；
+     *       {@code PERSISTENT} 只管整格/半格外观。</li>
      *   <li>{@code PERSISTENT != none}：{@code PERSISTENT} 已经记住了内容（剪刀剪过），
      *       <strong>不再依赖下方方块</strong>——因此拆掉下方玻璃后仍会显示原来的线路图 / 站名牌 / 方向牌。</li>
      *   <li>{@code PERSISTENT = none}：跟随下方方块（门→方向牌、玻璃端→不显示、玻璃→线路图、什么都没有→不显示）。</li>
      * </ul>
      */
     private static PlateType getPlateType(Level world, BlockPos pos, BlockState state) {
-        // 12 号线专用吊板：内容恒为 12 号线版线路图，PERSISTENT 只负责外观（none=整格 / 其它=半格）
+        // 12 号线专用吊板：下方是 12 号线玻璃 → 固定 12 号线版线路图；否则（门等）→ 固定站名牌（同原 8 号线款式）。
+        // PERSISTENT 只负责外观（none=整格 / 其它=半格）
         if (state.getBlock() instanceof younin.use.block.BlockPSDTopStationNameBeijing8) {
-            return PlateType.ROUTE;
+            final Block blockBelow = world.getBlockState(pos.below()).getBlock();
+            return blockBelow instanceof younin.use.block.BlockPSDGlassBeijing12 ? PlateType.ROUTE : PlateType.STATION_NAME;
         }
         final BlockPSDTop.EnumPersistent persistent = IBlock.getStatePropertySafe(state, BlockPSDTop.PERSISTENT);
         if (persistent != BlockPSDTop.EnumPersistent.NONE) {
