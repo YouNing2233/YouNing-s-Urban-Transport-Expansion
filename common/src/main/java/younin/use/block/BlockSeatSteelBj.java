@@ -25,7 +25,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *
  * <p>三格宽 × 一格深的长凳，由 3 个同方块（PART 0/1/2）沿长边拼接而成：
  * 放置时点在中间那格，自动向两侧各补一格；拆任意一段整条一起消失。
- * 长度按 3 格（48 单位）拉长，深度/高度保持真实尺寸（深 0.42 格、高 0.45 格），
+ * 长度按 3 格（48 单位）拉长，深度保持真实尺寸（深 0.42 格），高度略放大到 0.6 格，
  * 模型取自 pbench_delivery（platform_bench.bbmodel），按 x 三等分切为 3 个模型。</p>
  */
 public class BlockSeatSteelBj extends HorizontalDirectionalBlock {
@@ -33,10 +33,10 @@ public class BlockSeatSteelBj extends HorizontalDirectionalBlock {
     /** 长凳三段：0 左、1 中、2 右（沿 facing.getCounterClockWise() 方向递增）。 */
     public static final IntegerProperty PART = IntegerProperty.create("part", 0, 2);
 
-    /** 南北朝向（长边沿 x）：深度 z 4.64..11.36，高 7.2。 */
-    private static final VoxelShape SHAPE_NS = Block.box(0, 0, 4.64, 16, 7.2, 11.36);
-    /** 东西朝向（长边沿 z）：深度 x 4.64..11.36，高 7.2。 */
-    private static final VoxelShape SHAPE_EW = Block.box(4.64, 0, 0, 11.36, 7.2, 16);
+    /** 南北朝向（长边沿 x）：深度 z 4.64..11.36，高 9.6（0.6 格）。 */
+    private static final VoxelShape SHAPE_NS = Block.box(0, 0, 4.64, 16, 9.6, 11.36);
+    /** 东西朝向（长边沿 z）：深度 x 4.64..11.36，高 9.6（0.6 格）。 */
+    private static final VoxelShape SHAPE_EW = Block.box(4.64, 0, 0, 11.36, 9.6, 16);
 
     public BlockSeatSteelBj() {
         super(Properties.of().strength(1.0F).sound(SoundType.METAL).noOcclusion());
