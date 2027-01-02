@@ -145,7 +145,6 @@ public class RenderRouteSignVerticalBj extends BlockEntityRendererMapper<BlockRo
     private static List<BeijingRouteCanvas.Stop> buildStops(Route route, int currentIndex, boolean forward) {
         final List<Route.RoutePlatform> platforms = route.platformIds;
         final List<BeijingRouteCanvas.Stop> result = new ArrayList<>();
-        long lastStationId = -1;
         for (int k = 0; k < platforms.size(); k++) {
             final int index = forward ? k : platforms.size() - 1 - k;
             final long platformId = platforms.get(index).platformId;
@@ -153,13 +152,8 @@ public class RenderRouteSignVerticalBj extends BlockEntityRendererMapper<BlockRo
             if (station == null) {
                 continue;
             }
-            if (!result.isEmpty() && lastStationId == station.id) {
-                if (index == currentIndex) {
-                    result.remove(result.size() - 1);
-                } else {
-                    continue;
-                }
-            }
+            // 与 MTR 原生路线牌/路线详情一致：按线路的站台列表原样逐条显示，
+            // 同一站出现多次（多站台/重复记录）也不合并。
             final String[] name = RenderRouteSignBj.splitName(station.name);
             final List<BeijingRouteCanvas.Line> transfers = new ArrayList<>();
             for (final Route other : RenderRouteSignBj.otherRoutes(platformId, route)) {
@@ -182,7 +176,6 @@ public class RenderRouteSignVerticalBj extends BlockEntityRendererMapper<BlockRo
             }
             result.add(new BeijingRouteCanvas.Stop(name[0], name.length > 1 ? name[1] : "",
                     transfers, index == currentIndex));
-            lastStationId = station.id;
         }
         return result;
     }

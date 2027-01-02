@@ -249,7 +249,6 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
         if (omittedAbove) {
             result.add(RouteSignCanvas.Stop.omitted());
         }
-        long lastStationId = -1;
         for (int i = center - keepAbove; i <= center + keepBelow; i++) {
             final int index = order.get(i);
             final long platformId = platforms.get(index).platformId;
@@ -257,16 +256,8 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
             if (station == null) {
                 continue;
             }
-            // 同一车站在线路上可能有多个平台（上下行/岛式两侧），窗口会把它们
-            // 连续加入，表现为牌面连续两站同名（用户反馈「港滨科创园」重复/重叠）。
-            // 连续同名站只保留一个；若后来者才是当前站，则替换前一个以保住高亮标记。
-            if (!result.isEmpty() && lastStationId == station.id) {
-                if (index == currentIndex) {
-                    result.remove(result.size() - 1);
-                } else {
-                    continue;
-                }
-            }
+            // 与 MTR 原生路线牌/路线详情一致：按线路的站台列表原样逐条显示，
+            // 同一站在线路上出现多次（多站台/重复记录）也不合并，重复站照常占一行。
             final String[] name = splitName(station.name);
             final List<String> transferCn = new ArrayList<>();
             final List<String> transferEn = new ArrayList<>();
@@ -295,7 +286,6 @@ public class RenderRouteSignBj extends BlockEntityRendererMapper<mtr.block.Block
             }
             result.add(new RouteSignCanvas.Stop(name[0], name.length > 1 ? name[1] : "",
                     transferCn, transferEn, transferColor, index == currentIndex));
-            lastStationId = station.id;
         }
         if (omittedBelow) {
             result.add(RouteSignCanvas.Stop.omitted());
