@@ -42,7 +42,6 @@ public final class RenderRailwaySignWallBj {
     public static class Single extends BlockEntityRendererMapper<BlockRailwaySignWallBj.TileSingle> {
         public Single(BlockEntityRendererProvider.Context context) {
             super(context.getBlockEntityRenderDispatcher());
-            super(dispatcher);
         }
 
         @Override
@@ -122,7 +121,6 @@ public final class RenderRailwaySignWallBj {
     public static class Double extends BlockEntityRendererMapper<BlockRailwaySignWallBj.TileDouble> {
         public Double(BlockEntityRendererProvider.Context context) {
             super(context.getBlockEntityRenderDispatcher());
-            super(dispatcher);
         }
 
         @Override
