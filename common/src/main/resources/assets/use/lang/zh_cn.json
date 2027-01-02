@@ -48,6 +48,8 @@
   "item.use.psd_glass_beijing": "高站台门玻璃（北京）",
   "block.use.psd_glass_beijing_12": "高站台门玻璃（北京、12号线）",
   "item.use.psd_glass_beijing_12": "高站台门玻璃（北京、12号线）",
+  "block.use.psd_glass_end_beijing_12": "高站台门玻璃端（北京、12号线）",
+  "item.use.psd_glass_end_beijing_12": "高站台门玻璃端（北京、12号线）",
   "item.use.psd_glass_end_beijing": "高站台门玻璃端（北京）",
   "item.use.psd_top_beijing": "屏蔽门吊板（北京）",
   "block.use.station_name_projector_bj": "站名投影仪（北京）",

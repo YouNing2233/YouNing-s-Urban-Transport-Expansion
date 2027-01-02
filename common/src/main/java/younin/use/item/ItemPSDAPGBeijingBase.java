@@ -69,7 +69,7 @@ public class ItemPSDAPGBeijingBase extends Item implements IBlock
             // 12 号线门与 12 号线玻璃铺 12 号线专用吊板（固定线路图、刷子无效）；其余仍铺普通北京吊板。
             final BlockPos topPos = newPos.above(2);
             final BlockState topState = younin.use.block.BlockPSDTopBeijing.getActualState(world, topPos);
-            if (block instanceof younin.use.block.BlockPSDDoorBeijing8 || block instanceof younin.use.block.BlockPSDGlassBeijing12) {
+            if (block instanceof younin.use.block.BlockPSDDoorBeijing8 || block instanceof younin.use.block.BlockPSDGlassBeijing12 || block instanceof younin.use.block.BlockPSDGlassEndBeijing12) {
                 // 换用专用吊板：PERSISTENT 保持 none（整格模型），内容由渲染器固定为 12 号线线路图
                 BlockState special = younin.use.UseItems.PSD_TOP_STATION_NAME_BEIJING_8.get().defaultBlockState()
                         .setValue(mtr.block.BlockPSDTop.PERSISTENT, mtr.block.BlockPSDTop.EnumPersistent.NONE);

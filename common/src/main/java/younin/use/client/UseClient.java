@@ -69,7 +69,7 @@ public final class UseClient {
                 younin.use.render.RenderBeijingPSDDoor::new);
         // 玻璃 / 玻璃端是普通模型方块，必须用 cutout，否则透明区域被画成白色
         RenderTypeRegistry.register(RenderType.cutout(),
-                UseItems.PSD_GLASS_BEIJING.get(), UseItems.PSD_GLASS_END_BEIJING.get(), UseItems.PSD_GLASS_BEIJING_12.get());
+                UseItems.PSD_GLASS_BEIJING.get(), UseItems.PSD_GLASS_END_BEIJING.get(), UseItems.PSD_GLASS_BEIJING_12.get(), UseItems.PSD_GLASS_END_BEIJING_12.get());
         // 吊板：MTR 原生写的是 mtr:block/psd_top_* 模型，需要 cutout。
         RenderTypeRegistry.register(RenderType.cutout(), UseItems.PSD_TOP_BEIJING.get(), UseItems.PSD_TOP_STATION_NAME_BEIJING_8.get());
         // 吊板渲染器：北京吊板与 12 号线专用吊板共用同一个 BE 类型，注册一次即可
