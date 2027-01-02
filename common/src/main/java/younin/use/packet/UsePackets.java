@@ -219,10 +219,8 @@ public final class UsePackets {
         }
         final ServerPlayer player = (ServerPlayer) context.getPlayer();
         player.server.execute(() -> {
-            final BlockEntity entity = player.serverLevel().getBlockEntity(pos);
-            if (entity instanceof younin.use.block.BlockRailwaySignWallBj.TileSingle tile) {
-                tile.setData(selectedIds, signIds);
-            }
+            final ServerLevel level = player.serverLevel();
+            younin.use.block.BlockRailwaySignWallBj.applySignData(level, pos, selectedIds, signIds);
         });
     }
 
@@ -266,10 +264,8 @@ public final class UsePackets {
         }
         final ServerPlayer player = (ServerPlayer) context.getPlayer();
         player.server.execute(() -> {
-            final BlockEntity entity = player.serverLevel().getBlockEntity(pos);
-            if (entity instanceof younin.use.block.BlockRailwaySignWallBj.TileDouble tile) {
-                tile.setData(selectedIdsList, signIds);
-            }
+            final ServerLevel level = player.serverLevel();
+            younin.use.block.BlockRailwaySignWallBj.applySignDataDouble(level, pos, selectedIdsList, signIds);
         });
     }
 

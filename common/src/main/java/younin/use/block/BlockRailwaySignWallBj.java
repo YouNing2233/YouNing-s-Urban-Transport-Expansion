@@ -8,6 +8,7 @@ import mtr.mappings.EntityBlockMapper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -24,6 +25,7 @@ import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
@@ -67,13 +69,16 @@ public abstract class BlockRailwaySignWallBj extends BlockDirectionalMapper
 
     public static final float SMALL_SIGN_PERCENTAGE = 0.75F;
 
+    /** 是否靠墙端（放置时直接靠墙的那一端）：true 的端模型向墙侧延伸到方块边界。 */
+    public static final BooleanProperty MOUNTED = BooleanProperty.create("mounted");
+
     protected BlockRailwaySignWallBj(Properties properties, int length, boolean isOdd, boolean doubleSided, boolean isMiddle) {
         super(properties);
         this.length = length;
         this.isOdd = isOdd;
         this.doubleSided = doubleSided;
         this.isMiddle = isMiddle;
-        registerDefaultState(defaultBlockState().setValue(WATERLOGGED, false));
+        registerDefaultState(defaultBlockState().setValue(WATERLOGGED, false).setValue(MOUNTED, true));
     }
 
     @Override
@@ -82,9 +87,20 @@ public abstract class BlockRailwaySignWallBj extends BlockDirectionalMapper
             return InteractionResult.PASS;
         }
         if (world.isClientSide) {
-            final BlockPos endPos = findEnd(world, pos, state);
-            if (endPos != null) {
-                UseClientHooks.openRailwaySignWallBj(endPos, doubleSided);
+            final List<BlockPos> ends = findEnds(world, pos, state);
+            BlockPos preferred = null;
+            for (final BlockPos end : ends) {
+                final BlockEntity be = world.getBlockEntity(end);
+                if (be instanceof TileSingle tile && tile.hasAnySignIds()) {
+                    preferred = end;
+                    break;
+                }
+            }
+            if (preferred == null && !ends.isEmpty()) {
+                preferred = ends.get(0);
+            }
+            if (preferred != null) {
+                UseClientHooks.openRailwaySignWallBj(preferred, doubleSided);
             }
         }
         return InteractionResult.SUCCESS;
@@ -102,16 +118,20 @@ public abstract class BlockRailwaySignWallBj extends BlockDirectionalMapper
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        final Direction facing = ctx.getHorizontalDirection();
-        return IBlock.isReplaceable(ctx, facing.getClockWise(), getMiddleLength() + 2)
-                ? defaultBlockState().setValue(FACING, facing) : null;
+        // 贴在墙上放置时：牌身沿点击面的法线方向（垂直于墙）伸出，牌面正对通道；
+        // 点在竖直面上（如地面）时退回旧逻辑：牌面朝玩家、牌身向一侧伸出。
+        final Direction clicked = ctx.getClickedFace();
+        final Direction chainDir = clicked.getAxis().isHorizontal() ? clicked : ctx.getHorizontalDirection().getClockWise();
+        return IBlock.isReplaceable(ctx, chainDir, getMiddleLength() + 2)
+                ? defaultBlockState().setValue(FACING, chainDir.getCounterClockWise()).setValue(MOUNTED, true) : null;
     }
 
     @Override
     public void playerWillDestroy(Level world, BlockPos pos, BlockState state, Player player) {
-        final BlockPos endPos = findEnd(world, pos, state);
-        if (endPos != null) {
-            IBlock.onBreakCreative(world, player, endPos);
+        for (final BlockPos endPos : findEnds(world, pos, state)) {
+            if (!endPos.equals(pos)) {
+                IBlock.onBreakCreative(world, player, endPos);
+            }
         }
         super.playerWillDestroy(world, pos, state, player);
     }
@@ -129,7 +149,7 @@ public abstract class BlockRailwaySignWallBj extends BlockDirectionalMapper
         }
         // 另一端用本方块自身（FACING 反向），与 TJM IRailwaySign.setPlacedBy 一致
         world.setBlock(pos.relative(facing.getClockWise(), getMiddleLength() + 1),
-                state.getBlock().defaultBlockState().setValue(FACING, facing.getOpposite()), 3);
+                state.getBlock().defaultBlockState().setValue(FACING, facing.getOpposite()).setValue(MOUNTED, false), 3);
         world.updateNeighborsAt(pos, net.minecraft.world.level.block.Blocks.AIR);
         state.updateNeighbourShapes(world, pos, 3);
     }
@@ -140,8 +160,9 @@ public abstract class BlockRailwaySignWallBj extends BlockDirectionalMapper
         if (isMiddle) {
             return IBlock.getVoxelShapeByDirection(0, 0, 7, 16, doubleSided ? 16 : 9, 9, facing);
         }
-        // 与 TJM 天津版牌面底板一致，仅去掉 pole 竖杆
-        return IBlock.getVoxelShapeByDirection(getXStart() - 0.5, 0, 7, 16, doubleSided ? 16 : 9, 9, facing);
+        // 靠墙端（mounted）模型延伸到方块靠墙边界 0，自由端保持 TJM 原始范围
+        final double x1 = isMounted(state) ? 0 : getXStart() - 0.5;
+        return IBlock.getVoxelShapeByDirection(x1, 0, 7, 16, doubleSided ? 16 : 9, 9, facing);
     }
 
     /** 与 TJM BlockRailwaySignTianjin.getXStart 一致（决定端块牌面横向起点）。 */
@@ -161,21 +182,56 @@ public abstract class BlockRailwaySignWallBj extends BlockDirectionalMapper
     /** 中间块（无 BE，所有长度共用）。 */
     protected abstract Block middleBlock();
 
-    /** 从任意一格沿牌身找到持 BE 的起点端块（FACING 与当前端相反）。 */
-    private static BlockPos findEnd(Level world, BlockPos pos, BlockState state) {
+    public boolean isMounted(BlockState state) {
+        return !isMiddle && state.getValue(MOUNTED);
+    }
+
+    /** 从任意一格沿牌身轴向往返扫描，返回该组牌的所有端块（各持一个 BE，分别渲染两个面）。 */
+    public static List<BlockPos> findEnds(Level world, BlockPos pos, BlockState state) {
+        final List<BlockPos> result = new ArrayList<>();
         final Direction facing = IBlock.getStatePropertySafe(state, FACING);
-        final Direction along = facing.getClockWise();
-        for (int i = 1; i < 16; i++) {
-            final BlockPos check = pos.relative(along, i);
-            final BlockState checkState = world.getBlockState(check);
-            if (!(checkState.getBlock() instanceof BlockRailwaySignWallBj sign)) {
-                return null;
-            }
-            if (!sign.isMiddle && IBlock.getStatePropertySafe(checkState, FACING) == facing.getOpposite()) {
-                return check;
+        if (state.getBlock() instanceof BlockRailwaySignWallBj sign && !sign.isMiddle) {
+            result.add(pos);
+        }
+        for (final Direction dir : new Direction[]{facing.getClockWise(), facing.getCounterClockWise()}) {
+            for (int i = 1; i < 16; i++) {
+                final BlockPos check = pos.relative(dir, i);
+                final BlockState checkState = world.getBlockState(check);
+                if (!(checkState.getBlock() instanceof BlockRailwaySignWallBj sign)) {
+                    break;
+                }
+                if (!sign.isMiddle) {
+                    if (!result.contains(check)) {
+                        result.add(check);
+                    }
+                    break;
+                }
             }
         }
-        return null;
+        return result;
+    }
+
+    /** 服务端保存单层牌面：两个端块 BE 一起写入并各自 syncData，正反两面都显示。 */
+    public static void applySignData(Level world, BlockPos pos, Set<Long> selectedIds, String[] signIds) {
+        for (final BlockPos end : findEnds(world, pos, world.getBlockState(pos))) {
+            final BlockEntity be = world.getBlockEntity(end);
+            if (be instanceof TileDouble) {
+                continue;
+            }
+            if (be instanceof TileSingle tile) {
+                tile.setData(selectedIds, signIds);
+            }
+        }
+    }
+
+    /** 服务端保存双层牌面：两个端块 BE 一起写入并各自 syncData。 */
+    public static void applySignDataDouble(Level world, BlockPos pos, List<Set<Long>> selectedIds, String[][] signIds) {
+        for (final BlockPos end : findEnds(world, pos, world.getBlockState(pos))) {
+            final BlockEntity be = world.getBlockEntity(end);
+            if (be instanceof TileDouble tile) {
+                tile.setData(selectedIds, signIds);
+            }
+        }
     }
 
     @Override
@@ -198,7 +254,7 @@ public abstract class BlockRailwaySignWallBj extends BlockDirectionalMapper
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, WATERLOGGED);
+        builder.add(FACING, WATERLOGGED, MOUNTED);
     }
 
     @Override
@@ -327,6 +383,15 @@ public abstract class BlockRailwaySignWallBj extends BlockDirectionalMapper
         public String[] getSignIds() {
             return signIds;
         }
+
+        public boolean hasAnySignIds() {
+            for (final String signId : signIds) {
+                if (signId != null) {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 
     /** 双层牌 BE：上下两行各一套 signIds 与 selectedIds。 */
@@ -385,6 +450,18 @@ public abstract class BlockRailwaySignWallBj extends BlockDirectionalMapper
 
         public String[][] getSignIds2() {
             return signIds2;
+        }
+
+        @Override
+        public boolean hasAnySignIds() {
+            for (final String[] row : signIds2) {
+                for (final String signId : row) {
+                    if (signId != null) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
     }
 }

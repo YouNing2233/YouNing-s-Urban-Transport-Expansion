@@ -89,6 +89,11 @@ public final class RenderRailwaySignWallBj {
                         stored.transform(matricesNew);
                         IDrawing.drawTexture(matricesNew, vertexConsumer, 0, 0, IGui.SMALL_OFFSET,
                                 0.5F * signIds.length, 0.5F, IGui.SMALL_OFFSET, facing, bg, IGui.MAX_LIGHT_GLOWING);
+                        if (block.isMounted(state)) {
+                            // 靠墙端把底板延伸到方块靠墙边界，使牌面与墙严丝合缝
+                            IDrawing.drawTexture(matricesNew, vertexConsumer, -0.5F, 0, IGui.SMALL_OFFSET,
+                                    0, 0.5F, IGui.SMALL_OFFSET, facing, bg, IGui.MAX_LIGHT_GLOWING);
+                        }
                         matricesNew.popPose();
                     });
             for (int i = 0; i < signIds.length; i++) {
@@ -172,6 +177,13 @@ public final class RenderRailwaySignWallBj {
                                 0.5F * signIds[0].length, 0.5F, IGui.SMALL_OFFSET, facing, bg[0], IGui.MAX_LIGHT_GLOWING);
                         IDrawing.drawTexture(matricesNew, vertexConsumer, 0, 0.5F, IGui.SMALL_OFFSET,
                                 0.5F * signIds[1].length, 1F, IGui.SMALL_OFFSET, facing, bg[1], IGui.MAX_LIGHT_GLOWING);
+                        if (block.isMounted(state)) {
+                            // 靠墙端把底板延伸到方块靠墙边界，使牌面与墙严丝合缝（上下两行各补一条）
+                            IDrawing.drawTexture(matricesNew, vertexConsumer, -0.5F, 0, IGui.SMALL_OFFSET,
+                                    0, 0.5F, IGui.SMALL_OFFSET, facing, bg[0], IGui.MAX_LIGHT_GLOWING);
+                            IDrawing.drawTexture(matricesNew, vertexConsumer, -0.5F, 0.5F, IGui.SMALL_OFFSET,
+                                    0, 1F, IGui.SMALL_OFFSET, facing, bg[1], IGui.MAX_LIGHT_GLOWING);
+                        }
                         matricesNew.popPose();
                     });
             for (int i = 0; i < 2; i++) {

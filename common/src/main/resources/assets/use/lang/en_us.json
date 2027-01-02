@@ -83,5 +83,6 @@
   "block.use.railway_sign_wall_bj": "Railway Sign (Beijing, Wall)",
   "block.use.railway_sign_wall_double_bj": "Railway Sign (Beijing, Wall, Double)",
   "item.use.railway_sign_wall_bj": "Railway Sign (Beijing, Wall)",
-  "item.use.railway_sign_wall_double_bj": "Railway Sign (Beijing, Wall, Double)"
+  "item.use.railway_sign_wall_double_bj": "Railway Sign (Beijing, Wall, Double)",
+  "itemGroup.use.railway_signs": "Railway Signs (Beijing)"
 }
