@@ -41,9 +41,22 @@ public class BlockEntranceSignBj extends HorizontalDirectionalBlock implements E
         builder.add(FACING);
     }
 
+    /**
+     * 放置：必须点墙的侧面（与站名牌一致），FACING 指向墙内。
+     * 此前用玩家视角方向（getHorizontalDirection），边走边放时朝向会偏离墙面，
+     * 牌面斜着浮在空中；现在牌面永远垂直于所点的墙面。
+     */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection());
+        final Direction face = ctx.getClickedFace();
+        if (face.getAxis().isVertical()) {
+            return null;
+        }
+        final Direction facing = face.getOpposite();
+        if (ctx.getLevel().getBlockState(ctx.getClickedPos().relative(facing)).isAir()) {
+            return null;
+        }
+        return defaultBlockState().setValue(FACING, facing);
     }
 
     @Override

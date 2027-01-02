@@ -53,6 +53,18 @@ public class RenderStationNameBj extends BlockEntityRendererMapper<BlockStationN
         }
         final Direction facing = state.getValue(BlockStationNameBj.FACING);
 
+        // 牌面始终贴墙：优先用 FACING（指向墙）；若该侧是空气（链式放置时点在邻牌侧面、
+        // 朝向指错），扫描四周水平邻块，把有实体方块的一侧当作墙面，牌面垂直贴上去。
+        Direction wall = facing;
+        if (level.getBlockState(pos.relative(wall)).isAir()) {
+            for (final Direction d : Direction.Plane.HORIZONTAL) {
+                if (!level.getBlockState(pos.relative(d)).isAir()) {
+                    wall = d;
+                    break;
+                }
+            }
+        }
+
         final int left = length(level, pos, facing, false);
         final int right = length(level, pos, facing, true);
         final int total = Math.max(1, left + right - 1);
@@ -71,12 +83,12 @@ public class RenderStationNameBj extends BlockEntityRendererMapper<BlockStationN
 
         matrices.pushPose();
         matrices.translate(0.5, 0.5, 0.5);
-        matrices.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
+        matrices.mulPose(Axis.YP.rotationDegrees(-wall.toYRot()));
         matrices.mulPose(Axis.ZP.rotationDegrees(180));
         matrices.translate(0, 0, 0.5F - SMALL_OFFSET);
         IDrawing.drawTexture(matrices, vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true)),
                 -0.5F, -SIGN_HEIGHT / 2F, 0F, 0.5F, SIGN_HEIGHT / 2F, 0F, u0, 0F, u1, 1F,
-                facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
+                wall, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
         matrices.popPose();
     }
 

@@ -112,9 +112,10 @@ public class RenderTimetableBj extends BlockEntityRendererMapper<BlockTimetableB
         matrices.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
         matrices.mulPose(Axis.ZP.rotationDegrees(180));
         matrices.translate(0, 0, 0.5F - SMALL_OFFSET);
-        IDrawing.drawTexture(matrices, vertexConsumers.getBuffer(MoreRenderLayers.getLight(texture, true)),
+        // 不发光：用普通 exterior 层、按环境光照（此前 getLight + MAX_LIGHT_GLOWING 是自发光，黑夜也亮）
+        IDrawing.drawTexture(matrices, vertexConsumers.getBuffer(MoreRenderLayers.getExterior(texture)),
                 -0.5F, -0.5F, 0F, 0.5F, 0.5F, 0F, 0F, 0F, 1F, 1F,
-                facing, 0xFFFFFFFF, MAX_LIGHT_GLOWING);
+                facing, 0xFFFFFFFF, light);
         matrices.popPose();
     }
 

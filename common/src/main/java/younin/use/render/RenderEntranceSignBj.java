@@ -64,6 +64,18 @@ public class RenderEntranceSignBj extends BlockEntityRendererMapper<BlockEntranc
         final Direction facing = IBlock.getStatePropertySafe(state, BlockEntranceSignBj.FACING);
         final String exit = entity.getExit();
 
+        // 牌面始终贴墙：优先用 FACING（指向墙）；若该侧是空气（旧版本按玩家视角放置、
+        // 或链式放置导致朝向指错），扫描四周水平邻块，把有实体方块的一侧当作墙面。
+        Direction wall = facing;
+        if (level.getBlockState(pos.relative(wall)).isAir()) {
+            for (final Direction d : Direction.Plane.HORIZONTAL) {
+                if (!level.getBlockState(pos.relative(d)).isAir()) {
+                    wall = d;
+                    break;
+                }
+            }
+        }
+
         ResourceLocation texture = null;
         if (ClientData.DATA_CACHE != null) {
             final Station station = RailwayData.getStation(ClientData.STATIONS, ClientData.DATA_CACHE, pos);
@@ -81,11 +93,12 @@ public class RenderEntranceSignBj extends BlockEntityRendererMapper<BlockEntranc
 
         matrices.pushPose();
         matrices.translate(0.5, 1.0, 0.5);
-        matrices.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
+        matrices.mulPose(Axis.YP.rotationDegrees(-wall.toYRot()));
         matrices.mulPose(Axis.ZP.rotationDegrees(180));
-        matrices.translate(-0.5, 0, 0.43F + SMALL_OFFSET * 2);
+        // 0.5 - SMALL_OFFSET：牌面正好贴在墙侧块面上（此前 0.43 会留出 1px 缝隙）
+        matrices.translate(-0.5, 0, 0.5F - SMALL_OFFSET);
         final VertexConsumer consumer = vertexConsumers.getBuffer(MoreRenderLayers.getExterior(texture));
-        IDrawing.drawTexture(matrices, consumer, 0, 0, 1F, 1F, 0, 0, 1, 1, facing, 0xFFFFFFFF, light);
+        IDrawing.drawTexture(matrices, consumer, 0, 0, 1F, 1F, 0, 0, 1, 1, wall, 0xFFFFFFFF, light);
         matrices.popPose();
     }
 
