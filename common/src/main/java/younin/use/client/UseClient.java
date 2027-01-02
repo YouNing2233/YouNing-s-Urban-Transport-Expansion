@@ -54,6 +54,12 @@ public final class UseClient {
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.ROUTE_SIGN_BJ_STANDING.get(),
                 dispatcher -> new younin.use.render.RenderRouteSignBj(dispatcher));
 
+        // ── 指示牌（北京、靠墙）/（北京、靠墙、双层）：MTR 原生牌面绘制 ──
+        BlockEntityRendererRegistry.register(UseBlockEntityTypes.RAILWAY_SIGN_WALL_BJ.get(),
+                younin.use.render.RenderRailwaySignWallBj.Single::new);
+        BlockEntityRendererRegistry.register(UseBlockEntityTypes.RAILWAY_SIGN_WALL_DOUBLE_BJ.get(),
+                younin.use.render.RenderRailwaySignWallBj.Double::new);
+
         // ── 北京高站台门三件套 + 吊板 ─────────────────────────────
         // 门的 blockstate 是 air，完全靠渲染器绘制：缺寄存器就"有碰撞箱但看不见"
         BlockEntityRendererRegistry.register(UseBlockEntityTypes.PSD_DOOR_BEIJING.get(),

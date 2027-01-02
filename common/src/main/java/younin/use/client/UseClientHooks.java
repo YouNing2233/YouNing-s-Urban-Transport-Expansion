@@ -8,6 +8,8 @@ import mtr.data.Route;
 import mtr.data.Station;
 import younin.use.screen.EntranceExitScreen;
 import younin.use.screen.PidsBjConfigScreen;
+import younin.use.screen.RailwaySignWallBjDoubleScreen;
+import younin.use.screen.RailwaySignWallBjScreen;
 import younin.use.screen.StationNameSelector;
 import younin.use.screen.TimetableConfigScreen;
 
@@ -45,6 +47,12 @@ public final class UseClientHooks {
     /** 站名牌（北京、22号线）：刷子右键打开 MTR 原生站台选择器。 */
     public static void openStationNameSelector(BlockPos pos, long platformId) {
         StationNameSelector.open(pos, platformId);
+    }
+
+    /** 指示牌（北京、靠墙）/（双层）：刷子右键打开标牌配置界面。 */
+    public static void openRailwaySignWallBj(BlockPos pos, boolean doubleSided) {
+        Minecraft.getInstance().setScreen(doubleSided
+                ? new RailwaySignWallBjDoubleScreen(pos) : new RailwaySignWallBjScreen(pos));
     }
 
     /** 时刻表：取方块位置最近的站台（原 BlockTimetableBj.nearestStation，仅客户端使用）。 */

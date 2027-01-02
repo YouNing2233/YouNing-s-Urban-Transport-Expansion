@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import younin.use.block.BlockPidsBj;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -36,6 +37,8 @@ public final class UsePackets {
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_UPDATE_TIMETABLE, UsePackets::onTimetableC2S);
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_SET_STATION_NAME_PLATFORM, UsePackets::onStationNamePlatformC2S);
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_SET_ENTRANCE_EXIT, UsePackets::onEntranceExitC2S);
+        NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_SET_RAILWAY_SIGN_WALL_BJ, UsePackets::onRailwaySignWallBjC2S);
+        NetworkManager.registerReceiver(NetworkManager.Side.C2S, IPacket.PACKET_SET_RAILWAY_SIGN_WALL_DOUBLE_BJ, UsePackets::onRailwaySignWallBjDoubleC2S);
     }
 
     /** PIDS 配置的一份完整快照（客户端 → 服务端 → 所有客户端）。 */
@@ -182,6 +185,90 @@ public final class UsePackets {
                 tile.setExit(exit);
             } else {
                 younin.use.Use.LOGGER.warn("[USE] entrance sign exit failed: no tile at {} (entity={})", pos, entity);
+            }
+        });
+    }
+
+    // ── 指示牌（北京、靠墙）/（北京、靠墙、双层）：标牌配置 ──
+
+    public static void sendRailwaySignWallBj(BlockPos pos, Set<Long> selectedIds, String[] signIds) {
+        final FriendlyByteBuf buffer = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        buffer.writeBlockPos(pos);
+        buffer.writeVarInt(selectedIds.size());
+        for (final long id : selectedIds) {
+            buffer.writeLong(id);
+        }
+        buffer.writeVarInt(signIds.length);
+        for (final String signId : signIds) {
+            buffer.writeUtf(signId == null ? "" : signId, 512);
+        }
+        NetworkManager.sendToServer(IPacket.PACKET_SET_RAILWAY_SIGN_WALL_BJ, buffer);
+    }
+
+    private static void onRailwaySignWallBjC2S(FriendlyByteBuf buffer, NetworkManager.PacketContext context) {
+        final BlockPos pos = buffer.readBlockPos();
+        final Set<Long> selectedIds = new HashSet<>();
+        final int selectedCount = buffer.readVarInt();
+        for (int i = 0; i < selectedCount; i++) {
+            selectedIds.add(buffer.readLong());
+        }
+        final String[] signIds = new String[buffer.readVarInt()];
+        for (int i = 0; i < signIds.length; i++) {
+            final String s = buffer.readUtf(512);
+            signIds[i] = s.isEmpty() ? null : s;
+        }
+        final ServerPlayer player = (ServerPlayer) context.getPlayer();
+        player.server.execute(() -> {
+            final BlockEntity entity = player.serverLevel().getBlockEntity(pos);
+            if (entity instanceof younin.use.block.BlockRailwaySignWallBj.TileSingle tile) {
+                tile.setData(selectedIds, signIds);
+            }
+        });
+    }
+
+    public static void sendRailwaySignWallBjDouble(BlockPos pos, List<Set<Long>> selectedIdsList, String[][] signIds) {
+        final FriendlyByteBuf buffer = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        buffer.writeBlockPos(pos);
+        for (int line = 0; line < 2; line++) {
+            final Set<Long> selectedIds = selectedIdsList.get(line);
+            buffer.writeVarInt(selectedIds.size());
+            for (final long id : selectedIds) {
+                buffer.writeLong(id);
+            }
+        }
+        for (int line = 0; line < 2; line++) {
+            buffer.writeVarInt(signIds[line].length);
+            for (final String signId : signIds[line]) {
+                buffer.writeUtf(signId == null ? "" : signId, 512);
+            }
+        }
+        NetworkManager.sendToServer(IPacket.PACKET_SET_RAILWAY_SIGN_WALL_DOUBLE_BJ, buffer);
+    }
+
+    private static void onRailwaySignWallBjDoubleC2S(FriendlyByteBuf buffer, NetworkManager.PacketContext context) {
+        final BlockPos pos = buffer.readBlockPos();
+        final List<Set<Long>> selectedIdsList = new java.util.ArrayList<>();
+        for (int line = 0; line < 2; line++) {
+            final Set<Long> set = new HashSet<>();
+            final int count = buffer.readVarInt();
+            for (int i = 0; i < count; i++) {
+                set.add(buffer.readLong());
+            }
+            selectedIdsList.add(set);
+        }
+        final String[][] signIds = new String[2][];
+        for (int line = 0; line < 2; line++) {
+            signIds[line] = new String[buffer.readVarInt()];
+            for (int i = 0; i < signIds[line].length; i++) {
+                final String s = buffer.readUtf(512);
+                signIds[line][i] = s.isEmpty() ? null : s;
+            }
+        }
+        final ServerPlayer player = (ServerPlayer) context.getPlayer();
+        player.server.execute(() -> {
+            final BlockEntity entity = player.serverLevel().getBlockEntity(pos);
+            if (entity instanceof younin.use.block.BlockRailwaySignWallBj.TileDouble tile) {
+                tile.setData(selectedIdsList, signIds);
             }
         });
     }

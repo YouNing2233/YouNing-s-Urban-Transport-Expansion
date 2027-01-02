@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "use:block/railway_sign_wall_bj_end_full"
+		},
+		"facing=east": {
+			"model": "use:block/railway_sign_wall_bj_end_full",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "use:block/railway_sign_wall_bj_end_full",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "use:block/railway_sign_wall_bj_end_full",
+			"y": 270
+		}
+	}
+}

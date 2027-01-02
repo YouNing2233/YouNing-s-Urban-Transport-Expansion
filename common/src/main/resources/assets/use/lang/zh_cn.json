@@ -79,5 +79,9 @@
   "gui.use.entrance_sign.done": "确定",
   "gui.use.entrance_sign.cancel": "取消",
   "block.use.station_name_projector_bj_22": "站名投影仪（北京、22号线）",
-  "tooltip.use.station_name_projector_bj_22": "小型站名投影仪，使用演示春风楷显示纯黑站名；用刷子右键切换缩放大小。"
+  "tooltip.use.station_name_projector_bj_22": "小型站名投影仪，使用演示春风楷显示纯黑站名；用刷子右键切换缩放大小。",
+  "block.use.railway_sign_wall_bj": "指示牌（北京、靠墙）",
+  "block.use.railway_sign_wall_double_bj": "指示牌（北京、靠墙、双层）",
+  "item.use.railway_sign_wall_bj": "指示牌（北京、靠墙）",
+  "item.use.railway_sign_wall_double_bj": "指示牌（北京、靠墙、双层）"
 }

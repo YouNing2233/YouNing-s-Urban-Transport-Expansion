@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "use:block/railway_sign_wall_double_bj_end_half"
+		},
+		"facing=east": {
+			"model": "use:block/railway_sign_wall_double_bj_end_half",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "use:block/railway_sign_wall_double_bj_end_half",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "use:block/railway_sign_wall_double_bj_end_half",
+			"y": 270
+		}
+	}
+}

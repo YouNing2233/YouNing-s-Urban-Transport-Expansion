@@ -79,5 +79,9 @@
   "gui.use.entrance_sign.done": "Done",
   "gui.use.entrance_sign.cancel": "Cancel",
   "block.use.station_name_projector_bj_22": "Station Name Projector (Beijing, Line 22)",
-  "tooltip.use.station_name_projector_bj_22": "Small station name projector using Slide Chunfeng script; right-click with brush to change scale."
+  "tooltip.use.station_name_projector_bj_22": "Small station name projector using Slide Chunfeng script; right-click with brush to change scale.",
+  "block.use.railway_sign_wall_bj": "Railway Sign (Beijing, Wall)",
+  "block.use.railway_sign_wall_double_bj": "Railway Sign (Beijing, Wall, Double)",
+  "item.use.railway_sign_wall_bj": "Railway Sign (Beijing, Wall)",
+  "item.use.railway_sign_wall_double_bj": "Railway Sign (Beijing, Wall, Double)"
 }

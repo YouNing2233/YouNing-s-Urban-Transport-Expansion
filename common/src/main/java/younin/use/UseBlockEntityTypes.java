@@ -110,6 +110,18 @@ public final class UseBlockEntityTypes {
                     .of(younin.use.block.BlockRouteSignBj.TileStanding::new, UseItems.ROUTE_SIGN_BJ_STANDING.get())
                     .build(null));
 
+    /** 指示牌（北京、靠墙）：单层与双层各一个 BE 类型，绑定全部长度变体方块。 */
+    public static final RegistrySupplier<BlockEntityType<younin.use.block.BlockRailwaySignWallBj.TileSingle>> RAILWAY_SIGN_WALL_BJ =
+            BLOCK_ENTITY_TYPES.register("railway_sign_wall_bj", () -> BlockEntityType.Builder
+                    .of(younin.use.block.BlockRailwaySignWallBj.TileSingle::new,
+                            UseItems.RAILWAY_SIGN_WALL_BJ_2_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_BJ_3_ODD.get(), UseItems.RAILWAY_SIGN_WALL_BJ_3_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_BJ_4_ODD.get(), UseItems.RAILWAY_SIGN_WALL_BJ_4_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_BJ_5_ODD.get(), UseItems.RAILWAY_SIGN_WALL_BJ_5_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_BJ_6_ODD.get(), UseItems.RAILWAY_SIGN_WALL_BJ_6_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_BJ_7_ODD.get(), UseItems.RAILWAY_SIGN_WALL_BJ_7_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_BJ_8_ODD.get(), UseItems.RAILWAY_SIGN_WALL_BJ_8_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_BJ_9_ODD.get(), UseItems.RAILWAY_SIGN_WALL_BJ_9_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_BJ_10_ODD.get(), UseItems.RAILWAY_SIGN_WALL_BJ_10_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_BJ_11_ODD.get(), UseItems.RAILWAY_SIGN_WALL_BJ_11_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_BJ_12_ODD.get(), UseItems.RAILWAY_SIGN_WALL_BJ_12_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_BJ_13_ODD.get(), UseItems.RAILWAY_SIGN_WALL_BJ_13_EVEN.get())
+                    .build(null));
+    public static final RegistrySupplier<BlockEntityType<younin.use.block.BlockRailwaySignWallBj.TileDouble>> RAILWAY_SIGN_WALL_DOUBLE_BJ =
+            BLOCK_ENTITY_TYPES.register("railway_sign_wall_double_bj", () -> BlockEntityType.Builder
+                    .of(younin.use.block.BlockRailwaySignWallBj.TileDouble::new,
+                            UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_2_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_3_ODD.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_3_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_4_ODD.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_4_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_5_ODD.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_5_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_6_ODD.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_6_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_7_ODD.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_7_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_8_ODD.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_8_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_9_ODD.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_9_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_10_ODD.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_10_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_11_ODD.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_11_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_12_ODD.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_12_EVEN.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_13_ODD.get(), UseItems.RAILWAY_SIGN_WALL_DOUBLE_BJ_13_EVEN.get())
+                    .build(null));
+
     private UseBlockEntityTypes() {
     }
 
