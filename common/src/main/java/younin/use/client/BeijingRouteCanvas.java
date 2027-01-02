@@ -85,20 +85,6 @@ public final class BeijingRouteCanvas {
     private void header(Graphics2D g, Stop dest, int mask, Color route, double h) {
         g.setColor(route.darker());
         g.fill(new Rectangle2D.Double(0, 0, 640, h));
-        // 斜向浅色条纹（左下到右上，与照片一致）
-        g.setColor(new Color(255, 236, 236, 30));
-        final double period = 640 * 0.076;
-        final double stripe = period * 0.44;
-        final double shear = h * 0.38;
-        for (double x = -shear - period; x < 640 + period; x += period) {
-            final Path2D band = new Path2D.Double();
-            band.moveTo(x, h);
-            band.lineTo(x + stripe, h);
-            band.lineTo(x + stripe + shear, 0);
-            band.lineTo(x + shear, 0);
-            band.closePath();
-            g.fill(band);
-        }
         g.setColor(Color.WHITE);
         double s = h / 375;
         if ((mask & 1) != 0) arrow(g, 50, h * .273, 1.7 * s, 0);
