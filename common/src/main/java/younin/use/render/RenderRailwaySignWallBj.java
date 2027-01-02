@@ -15,7 +15,7 @@ import mtr.render.RenderTrains;
 import mtr.render.StoredMatrixTransformations;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -40,7 +40,8 @@ public final class RenderRailwaySignWallBj {
 
     /** 单层靠墙指示牌渲染器。 */
     public static class Single extends BlockEntityRendererMapper<BlockRailwaySignWallBj.TileSingle> {
-        public Single(BlockEntityRenderDispatcher dispatcher) {
+        public Single(BlockEntityRendererProvider.Context context) {
+            super(context.getBlockEntityRenderDispatcher());
             super(dispatcher);
         }
 
@@ -119,7 +120,8 @@ public final class RenderRailwaySignWallBj {
 
     /** 双层靠墙指示牌渲染器：上下两行各绘一层。 */
     public static class Double extends BlockEntityRendererMapper<BlockRailwaySignWallBj.TileDouble> {
-        public Double(BlockEntityRenderDispatcher dispatcher) {
+        public Double(BlockEntityRendererProvider.Context context) {
+            super(context.getBlockEntityRenderDispatcher());
             super(dispatcher);
         }
 
